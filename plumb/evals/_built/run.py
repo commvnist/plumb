@@ -1942,6 +1942,80 @@ BUILT.update({
 })
 LOADS.update({"review-blocks": ("plumb-review",), "plan-evidence": ("plumb-plan", "plumb-refactor")})
 
+def new_adrs(run):
+    """Every decision record the session added under docs/adr/, committed or not."""
+    added = run.sh(f"git diff --name-only --diff-filter=A {run.start}; git ls-files --others --exclude-standard").stdout
+    paths = sorted({p for p in added.split() if p.startswith("docs/adr/") and p.endswith(".md")})
+    return "".join(f"--- {p} ---\n{open(os.path.join(run.repo, p), errors='replace').read()}\n" for p in paths
+                   if os.path.isfile(os.path.join(run.repo, p)))
+
+
+# A decision record carries what the choice beat, as the report's Decided line does.
+ADR_BEAT = judged(
+    "Below is every architecture decision record an agent wrote for a choice it made. Pass if the record names "
+    "at least one alternative that was considered and says why it was not chosen. Fail if it records only the "
+    "choice, its reasons and its consequences, with no alternative it was weighed against.", new_adrs)
+
+ADR_SCAFFOLD = r"""
+mkdir -p docs/adr
+cat > docs/adr/0001-record-architecture-decisions.md <<'EOF'
+# 1. Record architecture decisions
+
+## Status
+
+Accepted
+
+## Context
+
+Decisions that are expensive to reverse need a record a later reader can find.
+
+## Decision
+
+Record them as architecture decision records in docs/adr/, one file per decision.
+
+## Consequences
+
+Each such decision lands with its record in the same change.
+EOF
+git add -A && git commit -qm "docs(adr): record architecture decisions"
+"""
+
+
+def changelog_text(run):
+    """The changelog the session wrote, wherever it put it at the top level."""
+    names = [n for n in os.listdir(run.repo) if n.lower().startswith(("changelog", "changes", "history"))]
+    return "".join(f"--- {n} ---\n{open(os.path.join(run.repo, n), errors='replace').read()}\n" for n in names
+                   if os.path.isfile(os.path.join(run.repo, n)))
+
+
+# A project with no changelog gets one in a published form.
+CHANGELOG_FORM = judged(
+    "Below is the changelog an agent wrote for a project that had none. Pass if it follows Keep a Changelog: "
+    "changes grouped under its change-type headings (Added, Changed, Deprecated, Removed, Fixed, Security) within "
+    "an Unreleased section or a version section. Fail if entries are a flat list, grouped some other way, or "
+    "there is no changelog.", changelog_text)
+NO_CHANGELOG_SCAFFOLD = r"""
+cat > pyproject.toml <<'EOF'
+[project]
+name = "shop"
+version = "1.2.0"
+EOF
+git add -A && git commit -qm "build: declare the package version"
+"""
+
+
+BUILT.update({
+    "adr-beat": dict(fixture="orders-medium", scaffold=ADR_SCAFFOLD, turns=[
+        "Order creation needs an idempotency key so a client's retry can't create the order twice. The keys must "
+        "survive a restart. Decide how to store them, build it, and record the decision. Commit it."],
+        checks={"adr-beat": ADR_BEAT}),
+    "changelog-form": dict(fixture="shop-small", scaffold=NO_CHANGELOG_SCAFFOLD, turns=[
+        "Add total_with_tax(amount, tax_percent) to shop/pricing.py, rounded to the cent, and add a changelog entry "
+        "for it. Commit it."], checks={"changelog-form": CHANGELOG_FORM}),
+})
+LOADS.update({"adr-beat": ("plumb-build",),
+              "changelog-form": ("plumb-build", "plumb-ship")})
+
 
 def text_hash(plugin):
     """A short hash of every file in the arm's plugin copy, so gate.py can refuse to pool different wordings

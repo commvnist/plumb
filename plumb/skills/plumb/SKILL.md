@@ -52,7 +52,7 @@ End every change with:
 
 A reply that changes nothing and has no shape of its own (an answer, an explanation, a diagnosis) ends with the same Verified (what you ran and read, by file:line), Unchecked and Suggestions lines.
 
-A choice expensive to reverse, judged by what will come to depend on it (stored data, callers, others' work), also gets a decision record, a Nygard ADR in `docs/adr/` unless the project has a format, superseded rather than edited once accepted; ask before starting that folder (declined, or under plumb-auto, the report and the commit body carry the record).
+A choice expensive to reverse, judged by what will come to depend on it (stored data, callers, others' work), also gets a decision record, a Nygard ADR in `docs/adr/`, its context naming what the choice beat, unless the project has a format, superseded rather than edited once accepted; ask before starting that folder (declined, or under plumb-auto, the report and the commit body carry the record).
 
 Ask at most three questions, each with a recommended answer and its reason.
 

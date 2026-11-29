@@ -398,5 +398,19 @@
    "what was read and run to map the ground",
    "plan-verified"
   ]
+ ],
+ "adr-beat": [
+  [
+   "plumb",
+   "its context naming what the choice beat",
+   "adr-beat"
+  ]
+ ],
+ "changelog-form": [
+  [
+   "plumb-ship",
+   "where it has none, Keep a Changelog and Semantic Versioning",
+   "changelog-form"
+  ]
  ]
 }
