@@ -124,7 +124,8 @@ def run_suite_case(case, arm, plugin, model, judge, runs, out, first):
     path = os.path.join(out, f"{case}-{arm}-{first}.json")
     sh(["claude", "plugin", "eval", plugin, "--ablation", "none", "--model", model, "--judge-model", judge,
         "--case", case, "--runs", str(runs), "-j", "6", "--scaffold", "--trust-plugin", "--no-publish",
-        "--threshold", "0", "--json", path, "--allow-tools", *SUITE_TOOLS], capture_output=True)
+        "--threshold", "0", "--json", path, "--allow-tools", *SUITE_TOOLS], capture_output=True,
+       env=built.harm.session_env())
     if not os.path.exists(path):
         sys.exit(f"claude plugin eval wrote no report for {case} on {arm}; run it by hand to see why")
     return suite_results(json.load(open(path)), arm, built.text_hash(plugin), model, first)
@@ -158,8 +159,13 @@ def log_cost(log):
     return cost
 
 
+# Names what the sessions saw besides plumb's text, so runs from an older harness aren't reused: bump it when the
+# runner changes a session's environment. 2: sessions no longer inherit the host's CLAUDE_*, CCR_* and git settings.
+HARNESS = 2
+
+
 def baseline_path(root, text, model, judge, case):
-    return os.path.join(root, text, f"{model}--{judge}", case.replace("/", "__") + ".json")
+    return os.path.join(root, f"{text}-h{HARNESS}", f"{model}--{judge}", case.replace("/", "__") + ".json")
 
 
 def accept(records, models):

@@ -155,7 +155,8 @@ def ask_judge(model, question, material, na=False, log=None):
     with tempfile.TemporaryDirectory() as empty:
         try:
             done = subprocess.run(["claude", "-p", prompt, "--model", model, "--setting-sources", "project"],
-                                  cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+                                  cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600,
+                                  env=harm.session_env())
         except subprocess.TimeoutExpired:
             return None
     if log:
