@@ -39,7 +39,7 @@ STATIC = [["python3", "scripts/lint_skills.py"], ["python3", "scripts/check_refs
           ["python3", "plumb/evals/_fixtures/write_cases.py", "--check"], ["python3", "scripts/test_lint_skills.py"],
           ["python3", "scripts/test_fast_select.py"],
           ["python3", "scripts/test_graders.py"], ["python3", "scripts/test_discrimination.py"],
-          ["python3", "scripts/test_sim.py"]]
+          ["python3", "scripts/test_sim.py"], ["python3", "scripts/test_session_env.py"]]
 # A feature's case passes in at least this share of runs on each model, from the first stage of runs (ADR 14).
 ACCEPT, FIRST_STAGE = 2 / 3, 6
 SUITE_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
@@ -160,7 +160,7 @@ def log_cost(log):
 
 
 # Names what the sessions saw besides plumb's text, so runs from an older harness aren't reused: bump it when the
-# runner changes a session's environment. 2: sessions no longer inherit the host's CLAUDE_*, CCR_* and git settings.
+# runner changes a session's environment. 2: sessions run without the host's CLAUDE_*, CCR_* and global git settings.
 HARNESS = 2
 
 

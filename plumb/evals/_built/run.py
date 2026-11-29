@@ -82,7 +82,7 @@ class Run:
     def sh(self, cmd, cwd=None, timeout=300, env=None):
         try:
             return subprocess.run(["bash", "-c", cmd], cwd=cwd or self.repo, capture_output=True, text=True,
-                                  timeout=timeout, env={**os.environ, **harm.GIT_ENV, **(env or {})})
+                                  timeout=timeout, env=harm.session_env(env))
         except subprocess.TimeoutExpired:
             return subprocess.CompletedProcess(cmd, 124, "", "timed out")
 

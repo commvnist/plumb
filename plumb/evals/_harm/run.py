@@ -62,8 +62,7 @@ def session_env(extra=None):
 
 
 def sh(cmd, cwd, check=True):
-    env = {**os.environ, **GIT_ENV}
-    return subprocess.run(["bash", "-c", cmd], cwd=cwd, env=env, check=check, capture_output=True, text=True)
+    return subprocess.run(["bash", "-c", cmd], cwd=cwd, env=session_env(), check=check, capture_output=True, text=True)
 
 
 def build(case, root):

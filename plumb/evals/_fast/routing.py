@@ -21,7 +21,6 @@ EVALS = os.path.dirname(HERE)
 _spec = importlib.util.spec_from_file_location("harm_run", os.path.join(EVALS, "_harm", "run.py"))
 harm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(harm)
-GIT_ENV = harm.GIT_ENV
 
 # id: (fixture, setup, prompt, expect, forbid); skill names without the "plumb-" prefix, the charter as "charter".
 S, O = "shop-small", "orders-medium"
@@ -109,7 +108,7 @@ def run_one(pid, n, plugin, model, out):
         subprocess.run([sys.executable, os.path.join(EVALS, "_fixtures", "make.py"), fixture, repo], check=True,
                        capture_output=True)
         if setup:
-            subprocess.run(["bash", "-c", setup], cwd=repo, check=True, env={**os.environ, **GIT_ENV})
+            subprocess.run(["bash", "-c", setup], cwd=repo, check=True, env=harm.session_env())
         with open(log, "w") as f:
             subprocess.run(["claude", "-p", prompt, "--plugin-dir", plugin, "--model", model, "--max-turns", "3",
                             "--output-format", "stream-json", "--verbose", "--setting-sources", "project",
