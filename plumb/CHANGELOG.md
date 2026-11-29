@@ -9,6 +9,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - An answer or explanation that changes nothing ends with the same `Verified`, `Unchecked` and `Suggestions` lines as a change.
 - A pull request description uses the same headings every time, in order: Why, Decided, Risk and way back, Verified, Read first. A project's own template comes first, with any of these it lacks added.
 
+### Added
+- A skill plumb writes follows the host's format and place: it says when to load it, holds only what an agent can't infer, and is followed once as saved.
+- A fact recorded for the next run carries the command that shows it is still true, and plumb-auto makes what it would offer to record as the branch's last commit, on its own and outside the review, which the report says, so you can keep or drop it.
+
 ## 0.39.0
 
 ### Added

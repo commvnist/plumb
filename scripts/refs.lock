@@ -29,7 +29,8 @@
       "4": "Decide instead of asking",
       "5": "Build each diff",
       "6": "Try to break it",
-      "7": "Get an independent review"
+      "7": "Get an independent review",
+      "8": "Record what was learned"
     },
     "plumb-build": {
       "1": "Size it",
