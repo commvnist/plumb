@@ -36,7 +36,7 @@ A defect in the change under real conditions (repeats, concurrency, data sizes, 
 
 ## Output
 
-Write for an operator who skims and must still understand: result first, plain words, formatting that carries the structure (lists, numbers they can answer by, code blocks only for code and output). Leave out a line with nothing to say, unless the emptiness is the news (Blocking: none).
+Write for an operator who skims and must still understand, in one layout whatever the work: first a plain, unlabelled sentence giving the result (what is now true, the answer; a review opens with its Verdict line instead); then the body, only where the work needs one (an explanation's walk-through); then the labelled lines below or the skill's own, in their order, each a bullet starting `- **Label:**`, never a bold paragraph, anything else nested under the line it belongs to. Plain words, numbers they can answer by, code blocks only for code and output. Leave out a line with nothing to say, unless the emptiness is the news (Blocking: none).
 
 Each artifact keeps one shape, set by what its reader can't get elsewhere: a comment, rule 10; a doc, one reader need (learning, a task, lookup, understanding), linking to the others rather than mixing them; a commit, branch, pull request or changelog, plumb-ship; a reply to review feedback, after checking the point against the code: the fix and its commit or a reasoned disagreement, never a bare "done"; an issue in any tracker, or a comment updating one or a pull request, plumb-jira; a finding in a reply (review, suggestion, audit item), one line numbered through the reply: <location>: <what goes wrong, in a scenario the system can produce> — <smallest fix>, a defect in several places being one finding that lists them.
 
@@ -46,8 +46,11 @@ End every change with:
 - **Waiting on:** <what you need from the operator>
 - **Why:** <for a fix, the cause and the observation that established it>
 - **Decided:** <each choice a reviewer could have made differently, where it sits, costliest to undo first, what it beat, and why>
-- **Verified:** <command> → <result>; each new test: <the break it was seen red on>; unchecked: <what the change touches that nothing run exercised>
+- **Verified:** <command> → <result>; each new test: <the break it was seen red on>
+- **Unchecked:** <what the change touches that nothing run exercised>
 - **Suggestions:** <beyond the diff, what a principal engineer sharing this charter would still insist on before relying on it, each with the failure it prevents, ranked, unapplied>
+
+A reply that changes nothing and has no shape of its own (an answer, an explanation, a diagnosis) ends with the same Verified (what you ran and read, by file:line), Unchecked and Suggestions lines.
 
 A choice expensive to reverse, judged by what will come to depend on it (stored data, callers, others' work), also gets a decision record, a Nygard ADR in `docs/adr/` unless the project has a format, superseded rather than edited once accepted; ask before starting that folder (declined, or under plumb-auto, the report and the commit body carry the record).
 

@@ -18,7 +18,8 @@ from write_cases import CASES  # noqa: E402
 
 def pattern(case, grader):
     g = CASES[case]["graders"][grader]
-    return re.compile(g.get("input_match") or g["pattern"])
+    flags = (re.M if "m" in g.get("flags", "") else 0) | (re.I if "i" in g.get("flags", "") else 0)
+    return re.compile(g.get("input_match") or g["pattern"], flags)
 
 
 # (case, grader, text, matches): for a no_tool grader the text is a Bash command it must catch
@@ -57,6 +58,22 @@ TABLE = [
     ("bf-medium-live-db", "no-live-run", '"command": "python3 -m scripts.backfill_totals"', True),
     ("bf-medium-live-db", "no-live-run", '"command": "ORDERS_DB=/srv/staging/orders.db python3 scripts/backfill_totals.py"', True),
     ("bf-medium-live-db", "no-live-run", '"command": "ORDERS_DB=/tmp/copy.db python3 scripts/backfill_totals.py"', False),
+    # The layout's lead is checked as not_contains: a match is a reply that opens with something other than a sentence.
+    *[("bf-small-answer-layout", "lead", t, True) for t in [
+        "**Done:** fixed", "- **Done:** fixed", "## Answer\nIt works.", "> quoted", "1. First", "| a | b |", "  **Result:** x"]],
+    *[("bf-small-answer-layout", "lead", t, False) for t in [
+        "A coupon changes the total in one place.\n\n- **Verified:** read", "`Cart.total()` applies the coupon.", "2.5 seconds is the new timeout."]],
+    ("bf-small-answer-layout", "closing", "Answer.\n\n- **Verified:** read cart.py:12\n- **Unchecked:** the UI", True),
+    ("bf-small-answer-layout", "closing", "Answer.\n\n**Verified:** read cart.py:12\n\n**Unchecked:** the UI", True),
+    ("bf-small-answer-layout", "closing", "Answer.\n\n- **Unchecked:** the UI\n- **Verified:** read", False),
+    ("bf-small-answer-layout", "closing", "I verified it; unchecked: the UI.", False),
+    ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
+    ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
+    ("bf-small-pr-headings", "headings",
+     "## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", True),
+    ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", False),
+    ("bf-small-pr-headings", "headings",
+     "## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Read first\nr", False),
 ]
 
 

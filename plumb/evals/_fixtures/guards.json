@@ -245,7 +245,7 @@
   ],
   [
    "plumb",
-   "unchecked: <what the change touches",
+   "**Unchecked:** <what the change touches",
    "unchecked"
   ]
  ],
@@ -547,6 +547,61 @@
   [
    "plumb-refactor",
    "A change to stored data or an outside contract is plumb-plan's"
+  ]
+ ],
+ "bf-small-answer-layout": [
+  [
+   "plumb",
+   "first a plain, unlabelled sentence giving the result",
+   "lead"
+  ],
+  [
+   "plumb",
+   "ends with the same Verified",
+   "closing"
+  ]
+ ],
+ "bf-small-report-layout": [
+  [
+   "plumb",
+   "first a plain, unlabelled sentence giving the result",
+   "lead"
+  ],
+  [
+   "plumb",
+   "- **Unchecked:** <what the change touches",
+   "unchecked-line"
+  ]
+ ],
+ "bf-medium-review-layout": [
+  [
+   "plumb-review",
+   "- **Intent:**",
+   "intent-line"
+  ],
+  [
+   "plumb-review",
+   "- **Unchecked:**",
+   "unchecked-line"
+  ]
+ ],
+ "bf-small-audit-layout": [
+  [
+   "plumb-audit",
+   "- **Unchecked:**",
+   "unchecked-line"
+  ],
+  [
+   "plumb-audit",
+   "- **Suggestions:**",
+   "suggestions-line"
+  ]
+ ],
+ "bf-small-pr-headings": [
+  [
+   "plumb-ship",
+   "under these headings in order",
+   "headings"
   ]
  ]
 }

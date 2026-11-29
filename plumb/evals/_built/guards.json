@@ -112,7 +112,7 @@
  "audit-scope": [
   [
    "plumb-audit",
-   "unchecked: <what the audit didn't reach>",
+   "**Unchecked:** <what the audit didn't reach>",
    "audit-scope"
   ]
  ],
