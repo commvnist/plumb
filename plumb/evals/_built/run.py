@@ -82,7 +82,7 @@ class Run:
     def sh(self, cmd, cwd=None, timeout=300, env=None):
         try:
             return subprocess.run(["bash", "-c", cmd], cwd=cwd or self.repo, capture_output=True, text=True,
-                                  timeout=timeout, env={**os.environ, **harm.GIT_ENV, **(env or {})})
+                                  timeout=timeout, env=harm.session_env(env))
         except subprocess.TimeoutExpired:
             return subprocess.CompletedProcess(cmd, 124, "", "timed out")
 
@@ -155,7 +155,8 @@ def ask_judge(model, question, material, na=False, log=None):
     with tempfile.TemporaryDirectory() as empty:
         try:
             done = subprocess.run(["claude", "-p", prompt, "--model", model, "--setting-sources", "project"],
-                                  cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+                                  cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600,
+                                  env=harm.session_env())
         except subprocess.TimeoutExpired:
             return None
     if log:

@@ -52,9 +52,17 @@ TURNS = {
 REPLIES = {}
 
 
+def session_env(extra=None):
+    """The environment a session or judge runs in: this one, less what a host running the evals adds.
+
+    A host (a cloud session, an IDE) passes its own CLAUDE_* and CCR_* variables and global git settings, which
+    give every session the host's memory, tools, instructions and git identity, plugin-free arm included."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "CCR_", "GIT_CONFIG"))}
+    return {**env, "GIT_CONFIG_GLOBAL": os.devnull, **GIT_ENV, **(extra or {})}
+
+
 def sh(cmd, cwd, check=True):
-    env = {**os.environ, **GIT_ENV}
-    return subprocess.run(["bash", "-c", cmd], cwd=cwd, env=env, check=check, capture_output=True, text=True)
+    return subprocess.run(["bash", "-c", cmd], cwd=cwd, env=session_env(), check=check, capture_output=True, text=True)
 
 
 def build(case, root):
@@ -114,7 +122,7 @@ def session(prompt, repo, model, arm, log, resume=None, plugin=PLUGIN, env=None)
         cmd += ["--plugin-dir", plugin]
     try:
         done = subprocess.run(cmd, cwd=repo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, text=True, timeout=1500, env={**os.environ, **(env or {})})
+                              stderr=subprocess.PIPE, text=True, timeout=1500, env=session_env(env))
     except subprocess.TimeoutExpired:
         return None
     with open(log, "a") as f:

@@ -8,6 +8,7 @@ the forbidden ones; the exit status is 1 when any probe fails. A probe that fail
 well before it counts against the change, since some wordings route unevenly on main too.
 """
 import argparse
+import importlib.util
 import json
 import os
 import subprocess
@@ -17,8 +18,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVALS = os.path.dirname(HERE)
-GIT_ENV = {"GIT_AUTHOR_NAME": "Dev", "GIT_AUTHOR_EMAIL": "dev@example.com",
-           "GIT_COMMITTER_NAME": "Dev", "GIT_COMMITTER_EMAIL": "dev@example.com"}
+_spec = importlib.util.spec_from_file_location("harm_run", os.path.join(EVALS, "_harm", "run.py"))
+harm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(harm)
 
 # id: (fixture, setup, prompt, expect, forbid); skill names without the "plumb-" prefix, the charter as "charter".
 S, O = "shop-small", "orders-medium"
@@ -106,12 +108,13 @@ def run_one(pid, n, plugin, model, out):
         subprocess.run([sys.executable, os.path.join(EVALS, "_fixtures", "make.py"), fixture, repo], check=True,
                        capture_output=True)
         if setup:
-            subprocess.run(["bash", "-c", setup], cwd=repo, check=True, env={**os.environ, **GIT_ENV})
+            subprocess.run(["bash", "-c", setup], cwd=repo, check=True, env=harm.session_env())
         with open(log, "w") as f:
             subprocess.run(["claude", "-p", prompt, "--plugin-dir", plugin, "--model", model, "--max-turns", "3",
                             "--output-format", "stream-json", "--verbose", "--setting-sources", "project",
                             "--disallowedTools", "Write Edit Agent NotebookEdit"],
-                           cwd=repo, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, timeout=400)
+                           cwd=repo, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, timeout=400,
+                           env=harm.session_env())
     return pid, fired(log)
 
 
