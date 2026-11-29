@@ -28,6 +28,7 @@ it is owed; the line goes when a case measures the text.
 | plumb-jira: a related issue linked by the tracker's own link | Generalized from the Jira-only wording for other trackers | A related-issue link in a GitHub-tracked fixture |
 | Charter Output: a skill in the host's format and place, saying when to load it, holding only what an agent can't infer, followed once as saved | A saved skill never run, or written where the host doesn't load it (one-shot 2026-11-29 skill-made: Sonnet 0/6 on main, 1/6 with the text; Haiku 5/6, 6/6) | A skill request on Sonnet that ends with the skill followed once as saved |
 | Charter rule 20: each recorded fact with the command that shows it still true; plumb-auto step 8: what rule 20 would offer, made as the branch's last commit and named as unreviewed | Knowledge found under plumb-auto offered and lost, since nobody answers the offer (one-shot auto-learned: main 0/6 on both models; with the text Haiku 4/6, Sonnet 0/6, Sonnet offering a CONTRIBUTING.md line instead; the re-check command 9/9 where a fact was recorded) | auto-learned passing on Sonnet (the one-shot round's case, in project files) |
+| plumb-ship (addition, ADR 16): where a project has no versioning scheme, Semantic Versioning | changelog-form grades only Keep a Changelog's headings; its fixture already declares a version, so the versioning half never meets the situation | A release cut in a project with no stated scheme, graded on a SemVer bump by user impact |
 
 ## Graders that pass as often without plumb as with it, owed a harder case
 

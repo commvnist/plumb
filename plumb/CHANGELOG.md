@@ -2,6 +2,12 @@
 
 What changes for people using plumb. Versions follow semantic versioning; in Claude Code, run `/plugin marketplace update plumb-marketplace`, then `claude plugin update plumb@plumb-marketplace` in a terminal, to pick up a new one.
 
+## Unreleased
+
+### Changed
+- A decision record names, in its context, what the choice beat, as the report's Decided line does.
+- Where a project keeps no changelog or versioning scheme, plumb-ship uses Keep a Changelog and Semantic Versioning.
+
 ## 0.41.0
 
 ### Changed
