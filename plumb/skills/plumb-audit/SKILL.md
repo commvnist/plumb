@@ -14,6 +14,8 @@ Code: bugs the system can actually produce, security holes, traced from where un
 - **Fix first:** <findings, at most 15, ranked, then "N more on request">
 - **Delete:** <items, each with the search that shows it unused and what that search can't see>
 - **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n>
-- **Verified:** <command> → <result>; unchecked: <what the audit didn't reach>
+- **Verified:** <command> → <result>
+- **Unchecked:** <what the audit didn't reach>
+- **Suggestions:** <charter rule 20's offers>
 
 No generic advice.

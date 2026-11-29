@@ -35,3 +35,7 @@ Two details above no longer match the skills since the 0.11.0 trim, though the d
 ## Update, 2026-11-26
 
 The precedence line now sits directly under the charter's opening line rather than at its end.
+
+## Update, 2026-11-29
+
+What nothing exercised now has its own Unchecked line after Verified, in the change report, review and audit alike, rather than an "unchecked" clause inside Verified.
