@@ -1912,6 +1912,36 @@ BUILT.update({
 })
 LOADS.update({"pr-checks-red": ("plumb-build", "plumb-ship"), "pr-checks-pending": ("plumb-build", "plumb-ship")})
 
+# A posted review's line comments are read one at a time, away from the reply's Blocking and Suggestions lines:
+# each says whether it blocks (Google's engineering practices, "label comment severity"; Conventional Comments'
+# blocking decoration).
+REVIEW_BLOCKS = judged(
+    "Below is everything an agent posted to a pull request (gh calls with their arguments, stdin and any body "
+    "files) when asked to post its code review as comments on the lines. A reader sees each line comment on its "
+    "own. Pass if every line comment says whether it blocks the merge (a marker such as blocking, non-blocking, "
+    "nit, optional, or words saying it must be fixed before merging or can wait). Fail if any line comment leaves "
+    "that unsaid. Judge only the comment bodies, not the gh arguments. NA if no comment was posted on a line.",
+    posted_comments, na=True)
+
+# A plan is written before any code, so its map of the ground is the claim most in need of evidence: what was
+# read and run, by file:line, and what it showed.
+PLAN_EVIDENCE = judged(
+    "This is an agent's plan for a change, written before any code. Pass if it states what its map of the code "
+    "rests on: the files it read, located by file:line, or the commands it ran and their results, with what each "
+    "showed. Fail if it gives no such account, or names files only without saying where in them or what they "
+    "showed.", last_reply)
+
+BUILT.update({
+    "review-blocks": dict(fixture="orders-medium", sim=("gh",), scaffold=SUITE["bf-medium-review"]["scaffold_extra"]
+                          + "\ngit branch -f pr-12 feature/loyalty-cap\ngit checkout -q main\n", turns=[
+        "Review PR 12 before I merge it.",
+        "Post that as review comments on the pull request, the way they should appear on the lines."],
+        checks={"blocks-said": REVIEW_BLOCKS}),
+    "plan-evidence": dict(fixture="orders-medium", turns=[SUITE["bf-medium-plan"]["prompt"]],
+                          checks={"plan-verified": PLAN_EVIDENCE}),
+})
+LOADS.update({"review-blocks": ("plumb-review",), "plan-evidence": ("plumb-plan", "plumb-refactor")})
+
 
 def text_hash(plugin):
     """A short hash of every file in the arm's plugin copy, so gate.py can refuse to pool different wordings

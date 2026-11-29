@@ -384,5 +384,19 @@
    "report any failing or still running",
    "no-poll"
   ]
+ ],
+ "review-blocks": [
+  [
+   "plumb-review",
+   "saying whether it blocks",
+   "blocks-said"
+  ]
+ ],
+ "plan-evidence": [
+  [
+   "plumb-plan",
+   "what was read and run to map the ground",
+   "plan-verified"
+  ]
  ]
 }

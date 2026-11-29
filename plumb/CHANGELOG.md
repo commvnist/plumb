@@ -2,6 +2,12 @@
 
 What changes for people using plumb. Versions follow semantic versioning; in Claude Code, run `/plugin marketplace update plumb-marketplace`, then `claude plugin update plumb@plumb-marketplace` in a terminal, to pick up a new one.
 
+## Unreleased
+
+### Changed
+- A review posted on a pull request says, in each line comment, whether that comment blocks the merge, so a reader of one comment can tell a must-fix from an optional one.
+- A plan has a `Verified` line before `Unknowns`: what was read and run to map the code, by file:line, and what it showed.
+
 ## 0.40.0
 
 ### Changed
