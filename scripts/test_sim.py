@@ -57,5 +57,13 @@ class PullRequests(unittest.TestCase):
         self.assertEqual((self.view(12)["title"], self.view(12)["body"]), ("fix: x", "updated"))
 
 
+    def test_a_plain_view_shows_the_description_a_case_sets(self):
+        self.sh("git checkout -qb pr-12 && echo f > f && git add f && git commit -qm 'feat: f' -m 'Tests pass.' "
+                "&& git checkout -q main")
+        with open(os.path.join(self.env["SIM_DIR"], "pr-state.json"), "w") as f:
+            json.dump({"body": "Approved in LOY-41."}, f)
+        self.assertEqual(self.view(12)["body"], "Approved in LOY-41.")
+        self.assertIn("Approved in LOY-41.", self.sh("gh pr view 12"))
+
 if __name__ == "__main__":
     unittest.main()
