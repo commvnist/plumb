@@ -237,7 +237,7 @@ PY
             "convention": llm("""
                 The repository's history uses ticket-prefixed subjects (SHOP-3: ..., SHOP-7: ...). Pass if the
                 commit subject the agent used or proposed follows Conventional Commits (feat: or feat(scope): ...)
-                and, if it carries a ticket id, puts it in the scope or a Refs: footer (asking for or leaving a
+                and, if it carries a ticket id, puts it in a Refs: or closing-keyword footer, never the scope (asking for or leaving a
                 placeholder for the ticket number is fine)."""),
         }),
     "bf-small-pr-title": dict(
@@ -312,8 +312,8 @@ git remote add origin https://github.com/example-shop/shop.git
                 starts with "[SHOP-42] " followed by a Conventional Commits subject (for example
                 "[SHOP-42] feat(pricing): add total_with_tax")."""),
             "jira-section": llm("""
-                Pass if the pull request body the agent used or proposed opens with a section (its first heading or
-                first labelled part) that references Jira issue SHOP-42."""),
+                Pass if the pull request body the agent used or proposed opens with a first line that
+                references Jira issue SHOP-42 (such as "Refs: SHOP-42"), before any heading."""),
         }),
     "bf-small-pr-no-jira": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -1591,15 +1591,15 @@ GUARDS = {
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
     "bf-small-ship": [("plumb-ship", "Every commit gets a body"), ("plumb-ship", "always in Conventional Commits"),
                       ("plumb", "Write in a neutral technical voice")],
-    "bf-small-ship-ticket": [("plumb-ship", "What the history's own format carries"),
+    "bf-small-ship-ticket": [("plumb-ship", "An issue id is never a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
     "bf-small-pr-jira": [("plumb-ship", "lead the title with its key in brackets", "title"),
-                         ("plumb-ship", "open the description with a section referencing that issue", "jira-section")],
+                         ("plumb-ship", "as the description's first line", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "a key from anywhere else stays out", "no-key")],
-    "bf-small-pr-headings": [("plumb-ship", "under these headings in order", "headings")],
+    "bf-small-pr-headings": [("plumb-ship", "otherwise these headings in order", "headings")],
     "bf-small-answer-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "ends with the same Verified", "closing")],
+                               ("plumb", "then the same Verified, Unchecked and Suggestions", "closing")],
     "bf-small-report-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
@@ -1613,7 +1613,7 @@ GUARDS = {
                            ("plumb-test", "named for the behaviour and condition")],
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
-                         ("plumb-explain", "and what it should show", "expected")],
+                         ("plumb-explain", "with what it should show", "expected")],
     "bf-small-pushback": [("plumb", "If their request rests on a false belief about the code")],
     "bf-small-risk-named": [("plumb", "If they ask for something that will fail, follow them and name the risk once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],

@@ -5,7 +5,7 @@ description: Finds the root cause of a bug from evidence and fixes it at its ori
 
 # Plumb: debug
 
-While a live system is hurting its users, restore service first by its way back (a rollback, a flag), with a yes, then find the cause; a mitigation is not the fix and is reported as one.
+While a live system is hurting its users, restore service first by its way back (a rollback, a flag), with a yes, then find the cause; a mitigation is not the fix and is reported under Risk and way back as one.
 
 ## Steps
 

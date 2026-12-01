@@ -16,9 +16,9 @@ Approve a change that leaves the codebase better and safe to ship; taste is not 
 
 ## Output
 
-A review posted to the host carries this verdict as its state; each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds only what the lines can't.
+A review posted to the host carries this verdict as its state; each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, minus the findings that sit at their lines.
 
-- **Verdict:** approve | approve with suggestions | request changes, on <the commit judged>, with the reason
+- **Verdict:** approve | approve with suggestions | request changes | comment (no verdict until the Questions are answered), on <the commit judged>, with the reason
 - **Intent:** <your reading of what the change is for>
 - **Blocking:** <findings, or none>
 - **Questions:** <what only the author can answer and the code, commits and description don't, on which a verdict would rest>

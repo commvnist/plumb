@@ -72,8 +72,8 @@ class Bump(unittest.TestCase):
 
 class Changelog(unittest.TestCase):
     def test_unreleased_section_becomes_the_version(self):
-        text, notes = changelog_for(CHANGELOG, "0.7.0", ["feat: x"])
-        self.assertIn("## 0.7.0\n\n### Added\n- A thing.\n\n## 0.6.0", text)
+        text, notes = changelog_for(CHANGELOG, "0.7.0", ["feat: x"], "2026-12-01")
+        self.assertIn("## 0.7.0 - 2026-12-01\n\n### Added\n- A thing.\n\n## 0.6.0", text)
         self.assertNotIn("Unreleased", text)
         self.assertEqual(notes, "### Added\n- A thing.\n")
 
@@ -82,10 +82,16 @@ class Changelog(unittest.TestCase):
         self.assertEqual(text, CHANGELOG)
         self.assertEqual(notes, "Old.\n")
 
+    def test_a_dated_version_section_is_found(self):
+        dated = CHANGELOG.replace("## 0.6.0\n", "## 0.6.0 - 2026-11-01\n")
+        text, notes = changelog_for(dated, "0.6.0", ["feat: x"])
+        self.assertEqual(text, dated)
+        self.assertEqual(notes, "Old.\n")
+
     def test_without_an_entry_the_commit_subjects_are_listed(self):
         plain = CHANGELOG.replace("## Unreleased\n\n### Added\n- A thing.\n\n", "")
-        text, notes = changelog_for(plain, "0.6.1", ["fix: stop a crash", "perf: load less"])
-        self.assertIn("Intro.\n\n## 0.6.1\n\n- fix: stop a crash\n- perf: load less\n\n## 0.6.0", text)
+        text, notes = changelog_for(plain, "0.6.1", ["fix: stop a crash", "perf: load less"], "2026-12-01")
+        self.assertIn("Intro.\n\n## 0.6.1 - 2026-12-01\n\n- fix: stop a crash\n- perf: load less\n\n## 0.6.0", text)
         self.assertEqual(notes, "- fix: stop a crash\n- perf: load less\n")
 
 

@@ -229,7 +229,7 @@
   ],
   [
    "plumb-jira",
-   "why it is needed, for debt the cost it carries now",
+   "for debt, the cost it carries now",
    "done"
   ],
   [
@@ -265,7 +265,7 @@
   ],
   [
    "plumb-jira",
-   "and what would settle it",
+   "what would settle it",
    "done"
   ]
  ],
@@ -286,7 +286,7 @@
  "jira-test": [
   [
    "plumb-jira",
-   "steps, each with its expected result",
+   "each with its expected result",
    "steps"
   ]
  ],

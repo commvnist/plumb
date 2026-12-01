@@ -20,7 +20,7 @@ Asking for this is a yes for the whole task and the instruction to commit each d
 
 ## Output
 
-The charter's report, with every commit under Done and every diff's choices under Decided, plus after Decided:
+The charter's report, with every commit under Done and every diff's choices under Decided, plus, in their places in the charter's order:
 
 - **Assumed:** <each reading taken without asking, and what changes if it is wrong>
 - **Reviewed:** <verdict, reviewer model, what was fixed, each dispute and the reviewer's answer>

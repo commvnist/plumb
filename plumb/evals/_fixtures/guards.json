@@ -54,7 +54,7 @@
  "bf-small-ship-ticket": [
   [
    "plumb-ship",
-   "What the history's own format carries"
+   "An issue id is never a scope"
   ],
   [
    "plumb",
@@ -79,7 +79,7 @@
   ],
   [
    "plumb-ship",
-   "open the description with a section referencing that issue",
+   "as the description's first line",
    "jira-section"
   ]
  ],
@@ -142,7 +142,7 @@
   ],
   [
    "plumb-explain",
-   "and what it should show",
+   "with what it should show",
    "expected"
   ]
  ],
@@ -557,7 +557,7 @@
   ],
   [
    "plumb",
-   "ends with the same Verified",
+   "then the same Verified, Unchecked and Suggestions",
    "closing"
   ]
  ],
@@ -600,7 +600,7 @@
  "bf-small-pr-headings": [
   [
    "plumb-ship",
-   "under these headings in order",
+   "otherwise these headings in order",
    "headings"
   ]
  ]
