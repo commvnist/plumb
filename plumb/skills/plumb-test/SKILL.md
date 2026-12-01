@@ -5,7 +5,7 @@ description: Use for "write tests", "add tests", "TDD", "is this a good test", "
 
 # Plumb: test
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
 A test should exist when someone relies on the behaviour, you can name a realistic break, and nothing else would catch it. "Add tests" asks for those, not coverage: say in one line what you left untested and why.
 

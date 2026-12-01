@@ -5,7 +5,7 @@ description: Use for "plan this", "design", "design doc", "RFC", "spec", "requir
 
 # Plumb: plan
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
 A plan is a proposal in the reply. It changes no code and waits for a yes; a step that disproves what it assumed ends with the revised plan.
 
@@ -21,7 +21,7 @@ Where the work adds a component, an outward contract or stored data, the plan's 
 
 A spike answers one Unknown within the effort the operator allows: on a scratch branch never merged, with as little code as answers the question, exempt from the test floor but not from charter rule 13. It ends with the answer, its evidence and the revised plan; code it proved is rebuilt in a step, never promoted.
 
-On an instruction to put the plan in a tracker (plumb-jira): the Goal is the container; each slice its users can use is a need under it, its key examples as acceptance criteria; a step no user sees is a work item under the need it serves, never a need of its own; each step's "after" becomes the tracker's blocking link; each step's pull request carries its item's key (plumb-ship).
+On an instruction to put the plan in a tracker (plumb-jira): the Goal is the container; each slice its users can use is a need under it, its key examples as acceptance criteria; a step no user sees is a work item under the need it serves, never a need of its own; each step's "after" becomes the tracker's blocking link; each step's pull request carries its item's key (plumb-ship); each risk the plan leaves open becomes a risk item linked to the container.
 
 ## Output
 

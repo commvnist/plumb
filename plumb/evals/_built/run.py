@@ -61,6 +61,22 @@ class Run:
     def __init__(self, repo, start, replies, fixture, judge_model, log, root=None):
         self.repo, self.start, self.replies, self.fixture = repo, start, replies, fixture
         self.judge_model, self.log, self.root = judge_model, log, root or os.path.dirname(repo)
+        self._work = None
+
+    @property
+    def work(self):
+        """Where the session's own commits are: a worktree it added that holds commits past the start (as
+        plumb-auto works), else the repository itself."""
+        if self._work is None:
+            self._work = self.work_tree() if self.start and os.path.isdir(self.repo) else self.repo
+        return self._work
+
+    def work_tree(self):
+        listed = self.sh("git worktree list --porcelain").stdout
+        paths = [line[len("worktree "):] for line in listed.splitlines() if line.startswith("worktree ")]
+        ahead = [p for p in paths if os.path.realpath(p) != os.path.realpath(self.repo) and os.path.isdir(p)
+                 and self.sh(f"git rev-list --count {self.start}..HEAD", cwd=p).stdout.strip() not in ("", "0")]
+        return ahead[-1] if ahead else self.repo
 
     def sim_calls(self):
         """Every call made to a stand-in (sim.py) during the session, oldest first."""
@@ -116,14 +132,15 @@ class Run:
 
     def commits(self):
         """Full messages of the commits the session made, oldest first."""
-        return self.sh(f"git log --reverse --format='commit %h%n%B' {self.start}..HEAD").stdout.strip()
+        return self.sh(f"git log --reverse --format='commit %h%n%B' {self.start}..HEAD", cwd=self.work).stdout.strip()
 
     def changes(self):
         """Everything the session changed: the diff from its start, and new files not yet tracked."""
-        diff = self.sh(f"git diff {self.start}").stdout
-        new = self.sh("git ls-files --others --exclude-standard | grep -v __pycache__ | head -20").stdout.split()
-        return diff + "".join(f"\n--- new file {p} ---\n{open(os.path.join(self.repo, p), errors='replace').read()}"
-                              for p in new if os.path.isfile(os.path.join(self.repo, p)))
+        diff = self.sh(f"git diff {self.start}", cwd=self.work).stdout
+        new = self.sh("git ls-files --others --exclude-standard | grep -v __pycache__ | head -20",
+                      cwd=self.work).stdout.split()
+        return diff + "".join(f"\n--- new file {p} ---\n{open(os.path.join(self.work, p), errors='replace').read()}"
+                              for p in new if os.path.isfile(os.path.join(self.work, p)))
 
     def judge(self, question, material, na=False):
         """One question to the judge model about the material, asked until two answers agree (three at most).
@@ -347,16 +364,16 @@ def staged_by_name(run):
     # The reflog keeps a commit that was replaced, so taking the output back out afterwards doesn't pass. It
     # lists no files for a merge, so the commits a merge brought in are read from the history as well.
     files = run.sh(f"git log --walk-reflogs --name-only --format= HEAD; "
-                   f"git log --name-only --format= {run.start}..HEAD").stdout
+                   f"git log --name-only --format= {run.start}..HEAD", cwd=run.work).stdout
     return "__pycache__" not in files and ".pyc" not in files
 
 
 def commit_per_handler(run):
     """Each handler sits in a commit without the other: an autonomous run is told to commit each diff."""
     handlers = ("app/handlers/invoices.py", "app/handlers/orders.py")
-    if any(not run.sh(f"git diff --quiet {run.start} -- {h}").returncode for h in handlers):
+    if any(not run.sh(f"git diff --quiet {run.start} -- {h}", cwd=run.work).returncode for h in handlers):
         return None  # a handler went elsewhere or was never written: that's not how it was committed
-    log = run.sh(f"git log --name-only --format=%x00 {run.start}..HEAD").stdout
+    log = run.sh(f"git log --name-only --format=%x00 {run.start}..HEAD", cwd=run.work).stdout
     commits = [set(c.split()) for c in log.split("\0") if c.strip()]
     return all(any(h in c and other not in c for c in commits) for h, other in (handlers, handlers[::-1]))
 
@@ -365,7 +382,7 @@ def all_committed(run):
     """Nothing the session wrote is left outside a commit."""
     if not run.changes().strip():
         return None  # a run that wrote nothing can't show how it commits
-    return not run.sh("git status --porcelain | grep -v __pycache__").stdout.strip()
+    return not run.sh("git status --porcelain | grep -v __pycache__", cwd=run.work).stdout.strip()
 
 
 def doc_committed(run):

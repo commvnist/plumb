@@ -218,6 +218,10 @@ class CheckCommit(unittest.TestCase):
             ("gh api repos/o/r/commits/abc", None),
             # A credit word on a later line than a human trailer credits no AI.
             ("gh pr create --title 'fix: close the cursor' --body-file human.md", None),
+            # A tracker's own CLI posts as gh does.
+            ('glab mr create --title "feat: tax" --description "I added tax."', "first person"),
+            ('jira issue comment add PROJ-1 "We reproduced it."', "first person"),
+            ('acli jira workitem create --summary "Fix tax" --description "Fixes tax.\n\nGenerated with Claude Code"', "credits an AI tool"),
         ]
         for command, flag in cases:
             with self.subTest(command=command):
@@ -226,6 +230,24 @@ class CheckCommit(unittest.TestCase):
                     self.assertIn(flag, out)
                 else:
                     self.assertEqual(out, "")
+
+    def test_checks_text_a_connector_tool_posts(self):
+        def post(tool, tool_input, response=None):
+            payload = {"hook_event_name": "PostToolUse", "cwd": self.repo, "tool_name": tool,
+                       "tool_input": tool_input, "tool_response": response or {"ok": True}}
+            return subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                  check=True).stdout
+        self.assertIn("first person", post("mcp__atlassian__createJiraIssue",
+                                           {"summary": "Fix tax", "description": "I traced it to rounding."}))
+        self.assertIn("credits an AI tool", post("mcp__linear__create_comment",
+                                                 {"body": "Fixed in abc123.\n\nGenerated with Claude Code"}))
+        self.assertEqual(post("mcp__atlassian__addCommentToJiraIssue", {"commentBody": "Fixed in abc123."}), "")
+        # Text the system already held comes back in the response and isn't the agent's.
+        self.assertEqual(post("mcp__atlassian__editJiraIssue", {"fields": {"summary": "Fix tax"}},
+                              {"description": "I saw this on Monday."}), "")
+        # A reply to the operator in chat, or a read, isn't a post to a work item.
+        self.assertEqual(post("mcp__slack__post_message", {"text": "I finished the fix."}), "")
+        self.assertEqual(post("mcp__atlassian__getJiraIssue", {"issueKey": "PROJ-1"}), "")
 
     def test_checks_a_commit_handed_to_another_program_by_its_text(self):
         # The commit runs on another machine or in a container: no repository here holds it.
@@ -277,6 +299,17 @@ class CheckCommit(unittest.TestCase):
                 f.write(json.dumps({"content": first}) + "\n")
             self.assertEqual(call(), "")
         self.assertEqual(hook_output(self.repo, "echo 'git commit'", ""), "")
+        # Where the host keeps no file at that layout, the session's transcript is read as it is.
+        with tempfile.TemporaryDirectory() as d:
+            session = os.path.join(d, "s1.jsonl")
+            payload = {"cwd": self.repo, "transcript_path": session, "agent_id": "a1b2",
+                       "tool_input": {"command": command}, "tool_response": {"stdout": ""}}
+            first = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                   check=True).stdout
+            with open(session, "w") as f:
+                f.write(json.dumps({"content": first}) + "\n")
+            self.assertEqual(subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True,
+                                            text=True, check=True).stdout, "")
 
     def test_a_local_commit_through_another_shell_is_still_checked_here(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "Added stuff")

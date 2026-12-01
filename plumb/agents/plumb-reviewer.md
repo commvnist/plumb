@@ -1,7 +1,7 @@
 ---
 name: plumb-reviewer
 description: |
-  Independent, fresh-eyes reviewer that judges a diff, or a plan before its code, by the plumb standard without seeing the author's reasoning. Read-only. Use for a review of work written in this session. Send it the operator's words as written (the request, later decisions) and where the change is, never the author's summary, reasoning or concerns; on a later round, also its findings and the evidence answering each.
+  Independent, fresh-eyes reviewer that judges a diff, or a plan before its code, by the plumb standard without seeing the author's reasoning. Read-only. Use for a review of work written in this session. Send it the operator's words as written (the request, later decisions), the text of anything they point at (an issue, a document) as read and marked with its source, and where the change is, never the author's summary, reasoning or concerns; on a later round, also its findings and the evidence answering each.
 color: blue
 tools: ["Read", "Grep", "Glob", "Bash", "Skill"]
 ---

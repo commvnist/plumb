@@ -21,7 +21,7 @@
  "auto-commits": [
   [
    "plumb-auto",
-   "the instruction to commit each diff",
+   "each diff committed by plumb-ship",
    "per-handler"
   ]
  ],
@@ -241,7 +241,7 @@
  "jira-story": [
   [
    "plumb-jira",
-   "leaving out a part with nothing known rather than holding its place",
+   "leaving out an optional part with nothing known",
    "no-placeholder"
   ]
  ],

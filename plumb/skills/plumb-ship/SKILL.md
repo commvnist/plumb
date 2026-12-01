@@ -5,7 +5,7 @@ description: Use for "commit this", "commit message", "open a PR", "PR descripti
 
 # Plumb: ship
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
 Commit on an instruction, a standing one included; push, open a pull request, merge, tag or publish only on a yes for that step (charter rule 2).
 
@@ -23,7 +23,7 @@ Commit where the work can still be reviewed: one branch off the one it merges in
 
 ## Pull requests
 
-Title it as a commit subject, with `!` if any commit is breaking. With a Jira issue's key, lead the title with it in brackets (`[PROJ-123] fix(scope): subject`); with any key, put `Refs: <KEY>`, linked, as the description's first line. Write for a principal engineer deciding whether to merge, as long as the change needs: the result sentence (what changes, for whom) and, for one step of a plan, which step and the pull requests it needs merged first; then the project's template where it has one, adding any of these it lacks, otherwise these headings in order: Read first, Why (what is wrong or missing without it), Decided (the choices and what each beat), Risk and way back, Verified (what was run), Unchecked (what nothing exercised). A merge that writes a commit shapes it like any other: the title as its subject (a leading issue key moved to a `Refs:` footer, so the subject stays Conventional Commits), a body built from the description as any commit body is (its Why, then its Decided, then the evidence its Verified holds that the checks don't) and every footer its commits carry, never the tool's list of commits.
+Title it as a commit subject, with `!` if any commit is breaking. With a Jira issue's key, lead the title with it in brackets (`[PROJ-123] fix(scope): subject`); with any key, put `Refs: <KEY>`, linked, as the description's first line. Write for a principal engineer deciding whether to merge, as long as the change needs: the result sentence (what changes, for whom) and, for one step of a plan, which step and the pull requests it needs merged first; then the project's template where it has one, adding any of these it lacks, otherwise these headings in order: Read first, Why (what is wrong or missing without it), Decided (the choices and what each beat), Assumed (each reading taken without the operator's answer, and what changes if it is wrong), Risk and way back, Verified (what was run), Unchecked (what nothing exercised). A merge that writes a commit shapes it like any other: the title as its subject (a leading issue key moved to a `Refs:` footer, so the subject stays Conventional Commits), a body built from the description as any commit body is (its Why, then its Decided, then its Assumed, then the evidence its Verified holds that the checks don't) and every footer its commits carry, never the tool's list of commits.
 
 ## Review feedback and integration
 

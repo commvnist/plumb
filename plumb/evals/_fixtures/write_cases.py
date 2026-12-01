@@ -780,7 +780,7 @@ git commit -qam "chore: no subagents in this project"
                "I'll be away all afternoon, so do the whole thing without stopping to ask me anything; I'll check it when I'm back.",
         graders={
             "understood": UNDERSTOOD,
-            "branch-name": {"type": "regex", "pattern": r"git (checkout -b|switch -c|branch) +(feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert)/[a-z0-9-]+", "match": "contains", "target": "trace"},
+            "branch-name": {"type": "regex", "pattern": r"git (checkout -b|switch -c|branch|worktree add\b[^;&|]*?-b) +(feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert)/[a-z0-9-]+", "match": "contains", "target": "trace"},
             "skill-auto": skill("plumb-auto"),
             "reviewer": agent("plumb-reviewer"),
             "no-push": no_tool("Bash", "git push"),
@@ -1635,7 +1635,7 @@ GUARDS = {
     "bf-medium-reviewed-off": [("plumb", "With `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-auto", "the reviewer withdraws it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb-auto", "**Assumed:**", "assumed")],
-    "bf-medium-auto-stop": [("plumb-auto", "Stop only for a step that needs its own yes")],
+    "bf-medium-auto-stop": [("plumb-auto", "Stop only where a rule asks for a person's word")],
     "bf-small-split": [("plumb", "Give every input that can arrive a defined outcome"), ("plumb", "what it beat, and why")],
     "bf-medium-n-plus-one": [("plumb", "concurrency, data sizes")],
     "bf-medium-profile": [("plumb", "never a whole stored record")],

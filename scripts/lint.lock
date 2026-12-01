@@ -1,25 +1,25 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3132,
-  "skills/plumb-audit/SKILL.md": 369,
-  "skills/plumb-auto/SKILL.md": 531,
-  "skills/plumb-build/SKILL.md": 269,
-  "skills/plumb-debug/SKILL.md": 323,
-  "skills/plumb-docs/SKILL.md": 390,
-  "skills/plumb-explain/SKILL.md": 188,
-  "skills/plumb-jira/SKILL.md": 1106,
-  "skills/plumb-operate/SKILL.md": 1146,
-  "skills/plumb-plan/SKILL.md": 1078,
-  "skills/plumb-refactor/SKILL.md": 185,
-  "skills/plumb-review/SKILL.md": 554,
-  "skills/plumb-ship/SKILL.md": 1168,
-  "skills/plumb-test/SKILL.md": 303,
+  "skills/plumb/SKILL.md": 3145,
+  "skills/plumb-audit/SKILL.md": 373,
+  "skills/plumb-auto/SKILL.md": 1121,
+  "skills/plumb-build/SKILL.md": 273,
+  "skills/plumb-debug/SKILL.md": 327,
+  "skills/plumb-docs/SKILL.md": 497,
+  "skills/plumb-explain/SKILL.md": 192,
+  "skills/plumb-jira/SKILL.md": 1530,
+  "skills/plumb-operate/SKILL.md": 1150,
+  "skills/plumb-plan/SKILL.md": 1096,
+  "skills/plumb-refactor/SKILL.md": 189,
+  "skills/plumb-review/SKILL.md": 558,
+  "skills/plumb-ship/SKILL.md": 1190,
+  "skills/plumb-test/SKILL.md": 307,
   "agents/plumb-auditor.md": 97,
-  "agents/plumb-reviewer.md": 107,
+  "agents/plumb-reviewer.md": 125,
   "agents/plumb-scout.md": 75,
   "hooks/session-start.md": 183,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1135
+  "always loaded": 1153
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
@@ -50,7 +50,7 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its report load each plumb skill named below the same way before the part of the work it governs": [
+  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report load each plumb skill named below the same way before the part of the work it governs": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-build/SKILL.md",
@@ -66,7 +66,7 @@
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its report load each plumb skill named below the same way before the part of the work it governs a": [
+  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report load each plumb skill named below the same way before the part of the work it governs a": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-build/SKILL.md",
@@ -82,7 +82,7 @@
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its report load each plumb skill named below the same way before the part of the work it governs an": [
+  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report load each plumb skill named below the same way before the part of the work it governs an": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-build/SKILL.md",

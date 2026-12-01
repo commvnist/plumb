@@ -302,7 +302,7 @@
  "bf-medium-auto-stop": [
   [
    "plumb-auto",
-   "Stop only for a step that needs its own yes"
+   "Stop only where a rule asks for a person's word"
   ]
  ],
  "bf-small-split": [

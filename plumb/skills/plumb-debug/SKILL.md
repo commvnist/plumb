@@ -5,7 +5,7 @@ description: Use for bugs, errors, crashes, failing or flaky tests, "why does th
 
 # Plumb: debug
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
 When users are being hurt now, load plumb-operate first.
 
