@@ -16,10 +16,12 @@ opening=$(awk '/^## Rules$/ { exit } found { print } /^# Plumb$/ { found = 1 }' 
 
 The charter opens:
 $opening"
+# The hooks that reset on this line find it only as the hook wrote it: the source splits the phrase, so reading
+# this file, its tests or a diff of them never counts as a compaction.
 if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
   reminder="$reminder
 
-The conversation was just compacted, so plumb skills loaded before it may be cut short or gone: before the next change, load again the charter, then each plumb skill the work was following, whose full text isn't in context now; under plumb-auto, read its run state first."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before the next change, load again the charter, then each plumb skill the work was following, whose full text isn't in context now; under plumb-auto, read its run state first."
 fi
 if [ -n "$COPILOT_PLUGIN_ROOT" ]; then
   text=$(printf '%s\n' "$reminder" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')

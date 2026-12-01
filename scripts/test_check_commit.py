@@ -221,6 +221,7 @@ class CheckCommit(unittest.TestCase):
             # A tracker's own CLI posts as gh does.
             ('glab mr create --title "feat: tax" --description "I added tax."', "first person"),
             ('jira issue comment add PROJ-1 "We reproduced it."', "first person"),
+            ('acli jira workitem search --jql "text ~ \\"my order\\""', None),
             ('acli jira workitem create --summary "Fix tax" --description "Fixes tax.\n\nGenerated with Claude Code"', "credits an AI tool"),
         ]
         for command, flag in cases:
@@ -261,6 +262,10 @@ class CheckCommit(unittest.TestCase):
         self.assertIn("first person", post("mcp__github__merge_pull_request", {
             "pull_number": 4, "commit_title": "fix: close the cursor", "commit_message": "I closed it."}))
         self.assertEqual(post("mcp__github__merge_pull_request", {"pull_number": 4}), "")
+        self.assertIn("default title", post("mcp__github__merge_pull_request",
+                                            {"pull_number": 4, "commit_message": "Why it merges."}))
+        # A message beside a branch is a commit's only for a tool that writes files or commits.
+        self.assertEqual(post("mcp__slack__send_message", {"branch": "main", "message": "deploying now"}), "")
 
     def test_checks_a_commit_handed_to_another_program_by_its_text(self):
         # The commit runs on another machine or in a container: no repository here holds it.

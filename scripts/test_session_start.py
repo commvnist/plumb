@@ -46,7 +46,7 @@ class SessionStart(unittest.TestCase):
                 self.assertTrue(text.strip().startswith(expected_reminder()))
                 self.assertIn("compacted", text)
                 # charter-gate.sh resets on this line where the host writes no boundary entry of its own.
-                self.assertIn("The conversation was just compacted", text)
+                self.assertIn("The conversation was just " "compacted", text)
                 self.assertNotIn("compacted", run(copilot, source="resume"))
 
 

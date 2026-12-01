@@ -54,7 +54,7 @@ class Checks(unittest.TestCase):
 
     def test_skill_over_the_size_bound(self):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "word " * 4100)})
-        self.assertTrue(any("over 5000" in e for e in errors), errors)
+        self.assertTrue(any("over 4500" in e for e in errors), errors)
 
     def test_repeat_shared_by_two_files(self):
         line = "one two three four five six seven eight nine"

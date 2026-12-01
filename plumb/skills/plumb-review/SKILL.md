@@ -7,7 +7,7 @@ description: Use for "review this", "code review", "review my PR", "check my wor
 
 Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
-Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Work this session wrote, or a plan it made, goes to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and its verdict is reported as given; this skill is what that agent follows, reviewing here. Where no agent can start, review here (charter, on agents).
+Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Asked to review work this session wrote, or a plan it made, send it to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and report its verdict as given; a phase skill's own self-review stays in the session; this skill is what that agent follows, reviewing here. Where no agent can start, review here (charter, on agents).
 
 ## Steps
 
@@ -18,7 +18,7 @@ Approve a change that leaves the codebase better and safe to ship; taste is not 
 
 ## Output
 
-A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, minus the findings that sit at their lines.
+A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, minus the findings that sit at their lines and Reviewed, which stays in the reply (charter rule 19).
 
 - **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the Questions are answered), on <the commit judged>, with the reason
 - **Intent:** <your reading of what the change is for>

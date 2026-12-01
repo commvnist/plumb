@@ -86,8 +86,12 @@ class CharterGate(unittest.TestCase):
         refusal = {"type": "tool_result", "is_error": True, "content": first["permissionDecisionReason"]}
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, boundary, refusal]))
         # On a host without Claude Code's boundary entry, session-start.sh's compaction line marks it.
-        plumb_line = "The conversation was just compacted, so plumb skills loaded before it may be cut short or gone"
+        plumb_line = "The conversation was just " "compacted, so plumb skills loaded before it may be cut short or gone"
         self.assertTrue(held("Edit", {"file_path": "a.py"}, [loaded, plumb_line, "go on"]))
+        # Reading the hook that writes the line (its source, its tests, a diff) is no compaction.
+        with open(os.path.join(ROOT, "hooks", "session-start.sh")) as f:
+            source = f.read()
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, source]))
 
     def test_reads_a_subagents_own_transcript(self):
         # A subagent's call carries the session's transcript path and the agent's id.

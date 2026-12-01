@@ -21,8 +21,9 @@ transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.
 # A subagent's calls arrive with the session's transcript and the agent's id; its own context, refusals
 # included, is in the agent's transcript beside it.
 agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head -n 1 | sed 's/.*: *"//; s/"$//')
-# That layout is Claude Code's; where the file isn't there, the given transcript is read as it is.
-[ -n "$agent" ] && [ -r "${transcript%.jsonl}/subagents/agent-$agent.jsonl" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
+# That layout is Claude Code's. Where the file isn't there, the agent's own context can't be read, so the call
+# goes through: the session's transcript wouldn't show this agent's refusals, and it would be held every time.
+[ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 [ -r "$transcript" ] || exit 0
 
 # A compaction replaces everything before it with a summary, so only what follows the last one is in the
@@ -36,7 +37,7 @@ charter="$(dirname "$0")/../skills/plumb/SKILL.md"
 marker=$(awk 'found && NF { print; exit } /^## Rules$/ { found = 1 }' "$charter")
 [ -n "$marker" ] || exit 0
 seen=$(awk -v m="$marker" -v r="$reason" '
-  index($0, "\"subtype\":\"compact_boundary\"") || index($0, "The conversation was just compacted") { charter = 0; held = 0; next }
+  index($0, "\"subtype\":\"compact_boundary\"") || index($0, "The conversation was just " "compacted") { charter = 0; held = 0; next }
   index($0, "\"isCompactSummary\":true") { next }
   index($0, m) { charter = 1 }
   index($0, r) { held = 1 }

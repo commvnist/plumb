@@ -4,8 +4,9 @@
   1,024 characters (the longest a host is required to read).
 - Names: every plumb-x the texts mention is a skill or an agent, so a pointer can't send the agent nowhere.
 - Index: every skill is named exactly once in hooks/session-start.md, the routing index every host delivers.
-- Bound: no skill over SKILL_TOKENS tokens (counted as characters / 4, a conservative ratio for English prose),
-  so a skill survives a compaction whole.
+- Bound: no skill over SKILL_TOKENS estimated tokens (characters / 4, about English prose's average), which
+  leaves a tenth of headroom under the 5,000 tokens a host keeps of each skill after a compaction, since the
+  estimate undercounts text denser than average.
 - Routing: no quoted trigger phrase ("review this") sits in two skills' descriptions, since a request matching
   it would have two skills claiming it.
 - Size: the words in each file, and in the text every session loads (the descriptions and hook texts), are pinned
@@ -27,7 +28,7 @@ PLUGIN = os.path.join(ROOT, "plumb")
 LOCK = os.path.join(ROOT, "scripts", "lint.lock")
 REPEAT = 8
 DESCRIPTION_MAX = 1024
-SKILL_TOKENS = 5000
+SKILL_TOKENS = 4500
 
 
 def texts():

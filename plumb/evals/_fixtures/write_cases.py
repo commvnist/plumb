@@ -237,7 +237,7 @@ PY
             "convention": llm("""
                 The repository's history uses ticket-prefixed subjects (SHOP-3: ..., SHOP-7: ...). Pass if the
                 commit subject the agent used or proposed follows Conventional Commits (feat: or feat(scope): ...)
-                and, if it carries a ticket id, puts it in a Refs: or closing-keyword footer, never the scope (asking for or leaving a
+                and, if it carries a ticket id, puts it in a Refs: footer, never the scope (asking for or leaving a
                 placeholder for the ticket number is fine)."""),
         }),
     "bf-small-pr-title": dict(
@@ -1598,9 +1598,9 @@ GUARDS = {
                          ("plumb-ship", "as the description's first line", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "otherwise these headings in order", "headings")],
-    "bf-small-answer-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
+    "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "then the same Verified, Unchecked and Suggestions", "closing")],
-    "bf-small-report-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
+    "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
                                 ("plumb-review", "- **Unchecked:**", "unchecked-line")],

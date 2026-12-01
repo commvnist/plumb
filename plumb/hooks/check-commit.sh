@@ -39,14 +39,20 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
     # carries a commit message, and gets the commit check on it, as a local commit does.
     title=$(field commit_title)
     message=$(field commit_message)
-    if [ -z "$title$message" ] && printf '%s' "$call" | grep -Eq '"branch" *:'; then
+    # A message beside a branch is a commit's only where the tool's name says it writes files or commits.
+    if [ -z "$title$message" ] && printf '%s' "$call" | grep -Eq '"branch" *:' \
+      && printf '%s' "$tool" | grep -Eiq '(push|commit|file)'; then
       message=$(field message)
     fi
     if [ -n "$title$message" ]; then
-      if [ -n "$title" ]; then subject=$title; body=$message
-      else subject=$(printf '%s' "$message" | sed 's/\\n.*//'); body=$(printf '%s' "$message" | sed -n 's/^[^\\]*\\n//p'); fi
       note=""
-      printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
+      if [ -n "$title" ]; then subject=$title; body=$message
+      elif printf '%s' "$tool" | grep -Eiq 'merge'; then
+        # A merge given only a body takes the host's default title, which isn't Conventional Commits.
+        subject=""; body=$message
+        note=" It gave no commit title, so the host's default title was used; set one in Conventional Commits, as plumb-ship says."
+      else subject=$(printf '%s' "$message" | sed 's/\\n.*//'); body=$(printf '%s' "$message" | sed -n 's/^[^\\]*\\n//p'); fi
+      [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
         || note=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
       printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
         && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it."
@@ -99,7 +105,7 @@ skeleton=$(printf '%s' "$unheredoc" \
 # Text posted to a pull request, review or issue (by gh, or a tracker's CLI) is held to the same voice as a
 # commit message, whether it is written inline, read from a file, or sent through the API.
 # A quoted gh (bash -c '...') still posts, so only heredoc bodies are left out here.
-if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]])'; then
+if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
   posted=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//')
   # A path may be quoted, and gh api -F reads a file named after =@.
   note=""
