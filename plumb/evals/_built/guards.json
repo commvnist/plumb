@@ -126,7 +126,7 @@
  "pr-template": [
   [
    "plumb-ship",
-   "what was run and what nothing exercised",
+   "Unchecked (what nothing exercised)",
    "pr-verified"
   ]
  ],
@@ -388,7 +388,7 @@
  "review-blocks": [
   [
    "plumb-review",
-   "saying in its own words whether it blocks",
+   "opening with its label in the project's convention",
    "blocks-said"
   ]
  ],
@@ -402,7 +402,7 @@
  "adr-beat": [
   [
    "plumb",
-   "its context naming what the choice beat",
+   "options considered",
    "adr-beat"
   ]
  ],

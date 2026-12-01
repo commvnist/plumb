@@ -7,7 +7,7 @@ description: Packages finished work for review and release: commits, pull reques
 
 Never commit, push, open a pull request, merge or deploy without an instruction to do that specific thing. When something you were told to send can't leave, give the complete text you would have sent, ready to send as is.
 
-Ship only what the project's checks have passed on as it stands. If one fails, don't ship: report it and ask before changing code you didn't write. Deploy only with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped; name first what shows failure, release to the smallest share the deploy allows, and at that sign go back first, under the same instruction.
+Ship only what the project's checks have passed on as it stands. A failure the change caused blocks it; one shown to predate it (the same failure on the base) needs a yes that names it, and is reported; ask before changing code you didn't write. Deploy only with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped; name first what shows failure, release to the smallest share the deploy allows, and at that sign go back first, under the same instruction.
 
 What leaves is done only once the host's checks on it pass: after each push, read them and report any failing or still running, without waiting on them.
 
@@ -21,7 +21,7 @@ Commit where the work can still be reviewed: one branch off the one it merges in
 
 ## Pull requests
 
-Title it as a commit subject, with `!` if any commit is breaking. When the operator's own words name the Jira issue the work is for, lead the title with its key in brackets (`[PROJ-123] fix(scope): subject`) and open the description with a section referencing that issue; a key from anywhere else stays out. Write for a principal engineer deciding whether to merge, as long as the change needs, in the project's template where it has one, adding any of these it lacks, otherwise under these headings in order: Why (what is wrong or missing without it), Decided (the choices and what each beat), Risk and way back, Verified (what was run and what nothing exercised), Read first. A merge that writes a commit shapes it like any other: the title as its subject, the description's why as its body and every footer its commits carry, never the tool's list of commits.
+Title it as a commit subject, with `!` if any commit is breaking. When the operator's own words name the Jira issue the work is for, lead the title with its key in brackets (`[PROJ-123] fix(scope): subject`) and open the description with a section referencing that issue, and carry the key in the branch name; a key from anywhere else stays out. Write for a principal engineer deciding whether to merge, as long as the change needs, in the project's template where it has one, adding any of these it lacks, otherwise under these headings in order: Read first, Why (what is wrong or missing without it), Decided (the choices and what each beat), Risk and way back, Verified (what was run), Unchecked (what nothing exercised). A merge that writes a commit shapes it like any other: the title as its subject (a leading issue key moved to a `Refs:` footer, so the subject stays Conventional Commits), the description's why as its body and every footer its commits carry, never the tool's list of commits.
 
 ## Changelogs and releases
 

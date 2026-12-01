@@ -4,7 +4,9 @@ One engineering philosophy across the whole development lifecycle.
 
 Plumb is not for vibe coding. It is a way of working between an agent and its operator: the operator stays on top of every line, decision and reason, can overturn any choice the agent made, and becomes a better engineer from the suggestions it offers.
 
-**The reviewer is the customer.** Every change is the smallest complete diff that does the job, proven by evidence rather than claims, with one purpose per diff. Everything else (cleanups, extra tests, refactors, hardening) is offered as suggestions.
+**Plumb is plumb: work done with plumb is true to the line.** It is correct; every claim rests on a run a skeptic can repeat; every choice names what it beat and why. A principal engineer who reviews it finds nothing to correct, and the operator who reads it understands all of it and can overturn any of it. That is the bar every rule, step and format in plumb is held to.
+
+Every change is the smallest complete diff that does the job, proven by evidence rather than claims, with one purpose per diff. Everything else (cleanups, extra tests, refactors, hardening) is offered as suggestions.
 
 ## Skills
 
@@ -14,7 +16,7 @@ Plumb is not for vibe coding. It is a way of working between an agent and its op
 | `plumb-plan` | design | Breaks large work into small, independently mergeable diffs |
 | `plumb-build` | implement | Smallest complete change, proof, self-review, suggestions |
 | `plumb-test` | test | When a test should exist and what a good one is |
-| `plumb-debug` | fix | Evidence to root cause to origin fix to one regression test |
+| `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test; restores service first while users are hurting |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
 | `plumb-ship` | release | Commits, pull requests, merges, changelogs, releases and deploys, only when asked |
@@ -40,7 +42,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what was verified, what nothing checked, and any suggestions; an answer or explanation ends with what was verified, what nothing checked and any suggestions. Plan, review and audit use their own labels in the same layout. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, numbered where you might answer by number.
+Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what was verified, what nothing checked, and any suggestions; an answer or explanation ends with what was verified, what nothing checked and any suggestions. Every format (report, plan, review, audit, pull request) draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, numbered where you might answer by number.
 
 A report for a small change reads like this:
 
@@ -56,7 +58,7 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 
 Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (Nygard ADRs in `docs/adr/` unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's minimal form in `docs/adr/`, proposed until the operator accepts them, unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 

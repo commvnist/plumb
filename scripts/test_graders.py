@@ -70,10 +70,10 @@ TABLE = [
     ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
     ("bf-small-pr-headings", "headings",
-     "## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", True),
-    ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", False),
+     "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
+    ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", False),
     ("bf-small-pr-headings", "headings",
-     "## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Read first\nr", False),
+     "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
 ]
 
 

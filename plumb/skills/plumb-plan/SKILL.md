@@ -16,11 +16,11 @@ A plan is a proposal in the reply. It changes no code and waits for a yes; a ste
 
 ## Output
 
-- **Goal:** <the outcomes, and what would show each met>
+- **Goal:** <the outcomes, what would show each met, and what is explicitly not a goal>
 - **Steps:** one numbered line per diff: <commit subject> — <what it delivers> — ~<n> lines — <its way back once shipped, or why it has none>
-- **Decisions:** one line each: <decision>: <choice>, because <reason, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
+- **Waiting on:** <a yes, and any questions>
+- **Decided:** one line each: <decision>: <choice>, because <reason, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
 - **Verified:** <what was read and run to map the ground, by file:line, and what it showed>
 - **Unknowns:** <each no read settles now, and the step that settles it (a throwaway spike where the answer would change the plan)>
-- **Waiting on:** <a yes, and any questions>
 
 No time estimates.

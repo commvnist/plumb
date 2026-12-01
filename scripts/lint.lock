@@ -1,16 +1,16 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 1654,
+  "skills/plumb/SKILL.md": 1880,
   "skills/plumb-audit/SKILL.md": 247,
   "skills/plumb-auto/SKILL.md": 485,
   "skills/plumb-build/SKILL.md": 153,
-  "skills/plumb-debug/SKILL.md": 187,
+  "skills/plumb-debug/SKILL.md": 224,
   "skills/plumb-explain/SKILL.md": 141,
   "skills/plumb-jira/SKILL.md": 1106,
-  "skills/plumb-plan/SKILL.md": 333,
+  "skills/plumb-plan/SKILL.md": 339,
   "skills/plumb-refactor/SKILL.md": 139,
-  "skills/plumb-review/SKILL.md": 280,
-  "skills/plumb-ship/SKILL.md": 592,
+  "skills/plumb-review/SKILL.md": 331,
+  "skills/plumb-ship/SKILL.md": 635,
   "skills/plumb-test/SKILL.md": 182,
   "agents/plumb-auditor.md": 87,
   "agents/plumb-reviewer.md": 86,
@@ -20,13 +20,17 @@
   "always loaded": 749
  },
  "repeats": {
-  "- **unchecked ** <what the change touches that nothing run exercised>": [
+  "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
    "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "- **verified ** <command> <result> - **unchecked ** <what the": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-review/SKILL.md"
+  ],
+  "change touches that nothing run exercised> - **suggestions **": [
+   "skills/plumb-review/SKILL.md",
+   "skills/plumb/SKILL.md"
   ],
   "the search that shows it unused and what that search can't": [
    "skills/plumb-audit/SKILL.md",
