@@ -16,3 +16,5 @@ Load `plumb`, the charter, before this skill's first step if it isn't loaded: th
 5. **Prove it** by plumb-test: the check passes with the change and fails as charter rule 16 says.
 6. **Try to break it:** name the likeliest way it is wrong (a misread request, an untried input, an unrun caller, what it shares state with) and check it; what was tried goes under Verified.
 7. **Review your own diff as its reviewer,** reading the diff itself, never your memory of it, then report.
+
+**Upgrades.** A dependency or platform moves across versions that break callers by first clearing the deprecations the current version reports, then crossing one step the upstream supports at a time, by its own upgrade tooling where it has some, the checks green after each; one too large for a single diff is planned (plumb-plan). Each move is its own change, as charter rule 5 says.

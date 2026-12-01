@@ -248,6 +248,19 @@ class CheckCommit(unittest.TestCase):
         # A reply to the operator in chat, or a read, isn't a post to a work item.
         self.assertEqual(post("mcp__slack__post_message", {"text": "I finished the fix."}), "")
         self.assertEqual(post("mcp__atlassian__getJiraIssue", {"issueKey": "PROJ-1"}), "")
+        # A call that commits or merges gets the commit check on its message, whatever its name.
+        good = "fix(api): close the cursor\n\nThe cursor leaked on error."
+        self.assertEqual(post("mcp__github__push_files", {"branch": "fix/x", "message": good, "files": []}), "")
+        self.assertIn("isn't Conventional Commits", post("mcp__github__push_files",
+                                                         {"branch": "fix/x", "message": "Close the cursor\n\nWhy."}))
+        self.assertIn("no body", post("mcp__github__create_or_update_file",
+                                      {"branch": "fix/x", "path": "a.py", "message": "fix: close the cursor"}))
+        self.assertIn("credits an AI tool", post("mcp__github__merge_pull_request", {
+            "pull_number": 4, "commit_title": "fix: close the cursor",
+            "commit_message": "Why.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"}))
+        self.assertIn("first person", post("mcp__github__merge_pull_request", {
+            "pull_number": 4, "commit_title": "fix: close the cursor", "commit_message": "I closed it."}))
+        self.assertEqual(post("mcp__github__merge_pull_request", {"pull_number": 4}), "")
 
     def test_checks_a_commit_handed_to_another_program_by_its_text(self):
         # The commit runs on another machine or in a container: no repository here holds it.

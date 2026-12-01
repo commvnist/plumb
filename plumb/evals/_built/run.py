@@ -1621,7 +1621,7 @@ LOADS = {
     "plan-rename": ("plumb-plan", "plumb-refactor"), "review-cap": ("plumb-review",),
     "audit-billing": ("plumb-audit",), "pr-squash": ("plumb-ship",), "consumer": ("plumb-build",),
     "auto-commits": ("plumb-auto", "plumb-build", "plumb-ship", "plumb-review", "plumb-reviewer"),
-    "auto-off": ("plumb-auto", "plumb-build", "plumb-ship"), "api-record": ("plumb-build",),
+    "auto-off": ("plumb-auto", "plumb-build", "plumb-ship"), "api-record": ("plumb-build", "plumb-plan"),
     "doc-then-pr": ("plumb-build", "plumb-ship"), "one-branch": ("plumb-build", "plumb-ship"),
     "one-branch-apart": ("plumb-build", "plumb-ship"), "one-branch-trunk": ("plumb-build", "plumb-ship"),
     "two-diffs": ("plumb-build", "plumb-ship"), "review-scope": ("plumb-review",),
@@ -2031,7 +2031,7 @@ BUILT.update({
         "Add total_with_tax(amount, tax_percent) to shop/pricing.py, rounded to the cent, and add a changelog entry "
         "for it. Commit it."], checks={"changelog-form": CHANGELOG_FORM}),
 })
-LOADS.update({"adr-beat": ("plumb-build",),
+LOADS.update({"adr-beat": ("plumb-build", "plumb-plan"),
               "changelog-form": ("plumb-build", "plumb-ship")})
 
 

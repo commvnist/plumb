@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "- **Done:** <commit subject, marked uncommitted if it is; if the work stopped short, that first>; the file:line to read first\n- **Waiting on:**",
+   "then the commit subject, marked uncommitted if it is>; the file:line to read first\n- **Waiting on:**",
    "ask-early"
   ]
  ],
@@ -401,7 +401,7 @@
  ],
  "adr-beat": [
   [
-   "plumb",
+   "plumb-plan",
    "each option's pros and cons",
    "adr-beat"
   ]

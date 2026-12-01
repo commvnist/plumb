@@ -7,7 +7,7 @@ description: Use for "review this", "code review", "review my PR", "check my wor
 
 Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
-Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Work this session wrote, or a plan it made, goes to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and its verdict is reported as given; this skill is what that agent follows, reviewing here. Where no agent can start, review here and say under Unchecked that no independent review ran.
+Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Work this session wrote, or a plan it made, goes to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and its verdict is reported as given; this skill is what that agent follows, reviewing here. Where no agent can start, review here (charter, on agents).
 
 ## Steps
 
@@ -25,5 +25,6 @@ A review posted to the host is a comment holding the verdict, unless the operato
 - **Blocking:** <findings, or none>
 - **Questions:** <what only the author can answer and the code, commits and description don't, on which a verdict would rest>
 - **Verified:** <command> → <result>
+- **Reviewed:** <the agent and model that gave this verdict, or that no independent review ran and the fresh-session review the charter offers>
 - **Unchecked:** <what the change touches that nothing run exercised>
 - **Suggestions:** <findings>

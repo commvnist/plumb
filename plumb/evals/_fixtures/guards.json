@@ -74,7 +74,7 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "lead the title with it in brackets",
+   "leading the pull request title in brackets",
    "title"
   ],
   [
@@ -186,12 +186,12 @@
    "staged"
   ],
   [
-   "plumb",
+   "plumb-plan",
    "else MADR's",
    "decisions"
   ],
   [
-   "plumb",
+   "plumb-plan",
    "ask before starting the folder",
    "adr-folder"
   ],
@@ -415,7 +415,7 @@
  ],
  "gf-medium-api": [
   [
-   "plumb",
+   "plumb-plan",
    "else MADR's"
   ],
   [
