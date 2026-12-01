@@ -1,11 +1,13 @@
 ---
 name: plumb-review
-description: Reviews a diff, commit, branch, pull request, or a plan or design before its code, and returns a verdict with ranked, concrete findings. Changes nothing. Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge". For a whole codebase, use plumb-audit.
+description: Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge", or a plan or design before its code: returns a verdict with ranked, concrete findings and changes nothing. A whole codebase is plumb-audit's.
 ---
 
 # Plumb: review
 
-Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
+
+Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Work this session wrote, or a plan it made, goes to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and its verdict is reported as given; this skill is what that agent follows, reviewing here. Where no agent can start, review here and say under Unchecked that no independent review ran.
 
 ## Steps
 

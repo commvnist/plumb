@@ -1,9 +1,11 @@
 ---
 name: plumb-explain
-description: Walks the operator through code, a diff or a decision: what it does, traced through one real case, and why. Changes nothing. Use for "explain this", "walk me through", "how does this work", "why did you do it this way".
+description: Use for "explain this", "walk me through", "how does this work", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing.
 ---
 
 # Plumb: explain
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 An explanation changes nothing.
 

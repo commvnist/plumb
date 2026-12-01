@@ -23,14 +23,18 @@ def expected_reminder():
         reminder = f.read().strip()
     with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
         version = json.load(f)["version"]
-    return reminder.replace("The plumb plugin is installed.", f"The plumb plugin {version} is installed.", 1)
+    with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
+        opening = f.read().split("# Plumb\n", 1)[1].split("## Rules\n", 1)[0].strip()
+    reminder = reminder.replace("The plumb plugin is installed.", f"The plumb plugin {version} is installed.", 1)
+    return reminder + "\n\nThe charter opens:\n" + opening
 
 
 class SessionStart(unittest.TestCase):
     def test_gives_the_reminder_and_version_in_the_shape_each_tool_reads(self):
         # Claude Code and Codex take plain output as context; Copilot CLI takes only JSON.
         reminder = expected_reminder()
-        self.assertNotEqual(reminder, open(os.path.join(HOOKS, "session-start.md")).read().strip())
+        with open(os.path.join(HOOKS, "session-start.md")) as f:
+            self.assertFalse(reminder.startswith(f.read().strip()))
         self.assertEqual(run(copilot=False).strip(), reminder)
         self.assertEqual(json.loads(run(copilot=True))["additionalContext"], reminder)
 
@@ -41,6 +45,8 @@ class SessionStart(unittest.TestCase):
                 text = json.loads(out)["additionalContext"] if copilot else out
                 self.assertTrue(text.strip().startswith(expected_reminder()))
                 self.assertIn("compacted", text)
+                # charter-gate.sh resets on this line where the host writes no boundary entry of its own.
+                self.assertIn("The conversation was just compacted", text)
                 self.assertNotIn("compacted", run(copilot, source="resume"))
 
 

@@ -1,9 +1,11 @@
 ---
 name: plumb-test
-description: The standard for when a test should exist and what makes a good one. Use for "write tests", "add tests", "TDD", "is this a good test", "should I test this".
+description: Use for "write tests", "add tests", "TDD", "is this a good test", "should I test this", and whenever a test is written or judged in any phase: the standard for when a test should exist and what makes a good one. A test strategy across a change or system is plumb-plan's.
 ---
 
 # Plumb: test
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 A test should exist when someone relies on the behaviour, you can name a realistic break, and nothing else would catch it. "Add tests" asks for those, not coverage: say in one line what you left untested and why.
 

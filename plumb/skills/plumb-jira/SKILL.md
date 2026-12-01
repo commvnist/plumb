@@ -1,9 +1,11 @@
 ---
 name: plumb-jira
-description: Writes issues and comments in plumb's format, in Jira or any tracker: any issue type (bugs, stories, tasks, epics, spikes, tests, incidents, changes), comments of every kind, edits, links and transitions. Use for "file a ticket", "create a Jira issue", "open a GitHub issue", "open a bug for this", "comment on PROJ-123", "update the ticket", "post progress to Jira", "post an update on the PR", "move it to done", or any write to a work item.
+description: Use for "file a ticket", "create a Jira issue", "open a GitHub issue", "open a bug for this", "comment on PROJ-123", "update the ticket", "post progress to Jira", "post an update on the PR", "move it to done", or any write to a work item: writes issues of any type (bugs, stories, tasks, epics, spikes, tests, incidents, changes), comments, edits, links and transitions in plumb's format, in Jira or any tracker.
 ---
 
 # Plumb: Jira and other trackers
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 An issue outlives the work that raised it: its reader arrives later with only the issue, so each one, and each comment, reads whole without the conversation that produced it.
 

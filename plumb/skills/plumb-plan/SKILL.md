@@ -1,9 +1,11 @@
 ---
 name: plumb-plan
-description: Decides what to build and how before any code is written: requirements, a design, a choice between options, and a plan of small, independently mergeable diffs. Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "ADR", "decision record", "write up the decision", "threat model", "spike", "how should we build", "break this down", "break it into tickets", or work too big for one diff.
+description: Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "ADR", "decision record", "write up the decision", "threat model", "spike", "deprecate", "breaking change", "version the API", "test strategy", "test plan", "how should we build", "break this down", "break it into tickets", or work too big for one diff: decides what to build and how before any code is written (requirements, a design, a choice between options) and plans it as small, independently mergeable diffs.
 ---
 
 # Plumb: plan
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 A plan is a proposal in the reply. It changes no code and waits for a yes; a step that disproves what it assumed ends with the revised plan.
 

@@ -45,6 +45,17 @@ class Checks(unittest.TestCase):
         agent = "---\nname: plumb-r\ndescription: |\n  Reviews.\ntools: []\n---\n\nBody.\n"
         self.assertEqual(self.errors({"agents/plumb-r.md": agent}), [])
 
+    def test_skill_missing_from_or_repeated_in_the_index(self):
+        found = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A."), "skills/plumb-b/SKILL.md": skill("plumb-b", "B."),
+                 "hooks/session-start.md": "Load plumb-a for x; plumb-a again for y."}
+        errors = self.errors(found)
+        self.assertTrue(any("names plumb-a 2 times" in e for e in errors), errors)
+        self.assertTrue(any("names plumb-b 0 times" in e for e in errors), errors)
+
+    def test_skill_over_the_size_bound(self):
+        errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "word " * 4100)})
+        self.assertTrue(any("over 5000" in e for e in errors), errors)
+
     def test_repeat_shared_by_two_files(self):
         line = "one two three four five six seven eight nine"
         shared = lint.repeats({"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", line),

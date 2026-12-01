@@ -11,10 +11,20 @@ HOOK = os.path.join(ROOT, "hooks", "charter-gate.sh")
 HELD = "plumb held this call"
 
 
+def charter_mark():
+    # The charter's first rule: session-start.sh also gives the opening, so the opening alone isn't the charter.
+    with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
+        lines = f.read().split("## Rules\n", 1)[1].splitlines()
+    return next(line for line in lines if line.strip())
+
+
 def charter_opening():
     with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
         lines = f.read().split("# Plumb\n", 1)[1].splitlines()
     return next(line for line in lines if line.strip())
+
+
+LOADED = "Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening() + "\n\n## Rules\n\n" + charter_mark()
 
 
 def entry(line):
@@ -43,11 +53,13 @@ def held(tool, tool_input, transcript_lines):
 
 class CharterGate(unittest.TestCase):
     def test_holds_the_first_edit_or_commit_until_the_charter_is_loaded(self):
-        loaded = ["Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening()]
+        loaded = [LOADED]
+        opening_only = ["The charter opens:\n" + charter_opening()]
         cases = [
             # (tool, input, transcript, held)
             ("Edit", {"file_path": "a.py"}, ["fix the bug"], True),
             ("Write", {"file_path": "a.py"}, loaded, False),
+            ("Write", {"file_path": "a.py"}, opening_only, True),
             ("Bash", {"command": "git commit -m 'fix: x'"}, ["commit it"], True),
             ("Bash", {"command": "git -C repo push -u origin main"}, ["push it"], True),
             ("Bash", {"command": "cd repo\ngit commit -m 'fix: x'"}, ["commit it"], True),
@@ -65,18 +77,21 @@ class CharterGate(unittest.TestCase):
         self.assertFalse(held("Write", {"file_path": "notes.md"}, ["write notes", refusal]))
 
     def test_holds_again_after_a_compaction_drops_the_charter(self):
-        loaded = "Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening()
+        loaded = LOADED
         boundary = {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}
-        summary = {"type": "user", "isCompactSummary": True, "message": {"content": "Loaded " + charter_opening()}}
+        summary = {"type": "user", "isCompactSummary": True, "message": {"content": "Loaded " + charter_mark()}}
         self.assertTrue(held("Edit", {"file_path": "a.py"}, [loaded, boundary, summary, "go on"]))
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [boundary, "go on", loaded]))
         first = run("Edit", {"file_path": "a.py"}, [loaded, boundary])
         refusal = {"type": "tool_result", "is_error": True, "content": first["permissionDecisionReason"]}
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, boundary, refusal]))
+        # On a host without Claude Code's boundary entry, session-start.sh's compaction line marks it.
+        plumb_line = "The conversation was just compacted, so plumb skills loaded before it may be cut short or gone"
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [loaded, plumb_line, "go on"]))
 
     def test_reads_a_subagents_own_transcript(self):
         # A subagent's call carries the session's transcript path and the agent's id.
-        loaded = "Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening()
+        loaded = LOADED
         with tempfile.TemporaryDirectory() as d:
             session = os.path.join(d, "s1.jsonl")
             with open(session, "w") as f:
@@ -110,10 +125,10 @@ class CharterGate(unittest.TestCase):
         result = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
-    def test_charter_opening_reads_the_same_inside_json(self):
+    def test_charter_mark_reads_the_same_inside_json(self):
         # The hook finds the charter by this line in the JSON transcript, unescaped.
-        opening = charter_opening()
-        self.assertEqual(json.dumps(opening)[1:-1], opening)
+        mark = charter_mark()
+        self.assertEqual(json.dumps(mark)[1:-1], mark)
 
 
 if __name__ == "__main__":

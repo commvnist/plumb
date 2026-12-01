@@ -1,9 +1,11 @@
 ---
 name: plumb-ship
-description: Packages finished work for review and release: commits, pull requests, review feedback, rebases and conflicts, merges, hotfixes and backports, changelogs, version bumps, tags and published releases. Use for "commit this", "commit message", "open a PR", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "PR description", "release notes", "bump the version", "tag a release", "publish". For deploying or operating what was released, use plumb-operate.
+description: Use for "commit this", "commit message", "open a PR", "PR description", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "release notes", "bump the version", "tag a release", "publish": packages finished work for review and release (commits, pull requests, review feedback, merges, backports, changelogs, versions, tags). Deploying or operating what was released is plumb-operate's.
 ---
 
 # Plumb: ship
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 Commit on an instruction, a standing one included; push, open a pull request, merge, tag or publish only on a yes for that step (charter rule 2).
 

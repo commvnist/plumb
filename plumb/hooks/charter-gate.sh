@@ -21,23 +21,27 @@ transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.
 # A subagent's calls arrive with the session's transcript and the agent's id; its own context, refusals
 # included, is in the agent's transcript beside it.
 agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head -n 1 | sed 's/.*: *"//; s/"$//')
-[ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
+# That layout is Claude Code's; where the file isn't there, the given transcript is read as it is.
+[ -n "$agent" ] && [ -r "${transcript%.jsonl}/subagents/agent-$agent.jsonl" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 [ -r "$transcript" ] || exit 0
 
 # A compaction replaces everything before it with a summary, so only what follows the last one is in the
-# agent's context; the summary itself is left out, since it may name the charter without holding it.
+# agent's context; the summary itself is left out, since it may name the charter without holding it. A
+# compaction is known by Claude Code's boundary entry or by the line session-start.sh writes after one on
+# any host. The charter's mark is its first rule: session-start.sh also gives the charter's opening, which
+# isn't the charter loaded.
 # One pass: 1 when the charter is in that context, 2 when this hold was already given there.
 reason="plumb held this call: the plumb charter isn't loaded in this session."
 charter="$(dirname "$0")/../skills/plumb/SKILL.md"
-marker=$(awk 'found && NF { print; exit } /^# Plumb$/ { found = 1 }' "$charter")
+marker=$(awk 'found && NF { print; exit } /^## Rules$/ { found = 1 }' "$charter")
 [ -n "$marker" ] || exit 0
 seen=$(awk -v m="$marker" -v r="$reason" '
-  index($0, "\"subtype\":\"compact_boundary\"") { charter = 0; held = 0; next }
+  index($0, "\"subtype\":\"compact_boundary\"") || index($0, "The conversation was just compacted") { charter = 0; held = 0; next }
   index($0, "\"isCompactSummary\":true") { next }
   index($0, m) { charter = 1 }
   index($0, r) { held = 1 }
   END { print (charter ? 1 : held ? 2 : 0) }' "$transcript")
 [ "$seen" = 0 ] || exit 0
 
-reason="$reason Load the plumb skill (the charter) and the plumb skill for this phase, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
+reason="$reason Load the plumb skill (the charter) and each plumb skill the session-start index names for the phases this work reaches, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"

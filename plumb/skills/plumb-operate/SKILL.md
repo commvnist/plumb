@@ -1,9 +1,11 @@
 ---
 name: plumb-operate
-description: Changes, watches and restores a running system: deploys and rollouts, flag and configuration changes, data fixes and migrations run on shared data, rollbacks, alerts, dashboards and logs, runbooks, credential and certificate rotation, backups and restores, incidents, status updates and postmortems, and retiring a system and its data. Use for "deploy", "roll out", "canary", "flip the flag", "roll back", "run the migration", "add alerting", "write a runbook", "rotate the key", "restore the backup", "prod is down", "outage", "incident", "incident status update", "status page", "postmortem", "RCA", "decommission", "shut down", "sunset", "retire", "delete the old data". For the code fix behind an incident, also plumb-debug.
+description: Use for "deploy", "roll out", "canary", "roll back", "flip the flag", "prod is down", "outage", "incident", "postmortem", "RCA", "write a runbook", "add alerting", "rotate the key", "restore the backup", "run the migration", "incident status update", "status page", "decommission", "shut down", "sunset", "retire", "delete the old data": changes, watches, restores and retires a running system (deploys, flags, configuration, data fixes, alerts, runbooks, rotations, backups, incidents, postmortems). The code fix behind an incident is also plumb-debug's.
 ---
 
 # Plumb: operate
+
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its report; load each plumb skill named below the same way, before the part of the work it governs.
 
 A live system's users feel every step taken on it, so each change to it is one the operator can watch, stop and undo, and each step is recorded as it happens.
 

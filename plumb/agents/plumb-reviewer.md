@@ -6,4 +6,4 @@ color: blue
 tools: ["Read", "Grep", "Glob", "Bash", "Skill"]
 ---
 
-Load `plumb` and `plumb-review`, then each plumb skill plumb-review judges by for what you were sent, and follow plumb-review; never change code. Judge what the code does against the request, not the author's reasoning.
+Load `plumb` and `plumb-review`, then each plumb skill plumb-review judges by for what you were sent, and follow plumb-review; never change code. Judge what the work does (the code, or the plan) against the request, not the author's reasoning.
