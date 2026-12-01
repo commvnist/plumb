@@ -1,6 +1,6 @@
 ---
 name: plumb-build
-description: Implements a feature or change as the smallest complete, reviewable diff and proves it works. Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task. For a spike or prototype, use plumb-plan.
+description: Implements a feature or change as the smallest complete, reviewable diff and proves it works. Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", "upgrade", "bump the dependency", "migrate to", "make it faster", "optimise", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task. For a spike or prototype, use plumb-plan.
 ---
 
 # Plumb: build

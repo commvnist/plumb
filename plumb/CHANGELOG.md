@@ -43,6 +43,11 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - New skill plumb-operate: deploys and rollouts with signals, thresholds and watch times set before the first share, confirmation that the intended version is serving, data fixes and infrastructure changes shown before they run, change approvals never given by this work, staged credential rotation, incident conduct (one action at a time, a timed log, status updates that claim no unconfirmed cause), secret exposure and compromise response, runbooks and blameless postmortems in a fixed format. Deploy text moves there from plumb-ship and the restore-first paragraph from plumb-debug; the hooks route operating a running system to it.
 - plumb-ship cuts releases from the checked commit, builds them once in the pipeline with signature and provenance, never moves a published version or tag, lands hotfixes on the main line first and backports with `cherry-pick -x`, decides the bump by what callers can observe, and adds upgrade steps and known issues to release notes.
 - Signals measure what users get with bounded labels, alerts fire only on user-felt harm and link a runbook, and a backup counts as a way back only once restored.
+- New skill plumb-docs: each doc in the form its reader needs (Diátaxis), READMEs that reach a passing test run, reference generated from source, every example run on the commit it describes, and reports built from data that name their source and use standard definitions (DORA's for delivery).
+- A change corrects the docs, help text, examples, runbooks and instruction files it makes untrue, in the same diff; review judges them.
+- Deprecation for outside callers (announced where they use it, measured, removed only in a major version after the notice) and retiring a system (plumb-operate: undoable stop first, retention, revoke everything that pointed at it, each destroying step with its own yes).
+- Major upgrades go one supported step at a time; debt ranks by interest apart from defects; experiments fix their hypothesis and decision metric before they start; a speed fix is guarded by a bound on work done, never a wall-clock limit.
+- An accepted decision record takes one edit, its status naming its successor; a change that departs from one supersedes it.
 
 ## 0.42.0 - 2026-11-29
 

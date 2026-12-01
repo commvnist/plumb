@@ -13,14 +13,15 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | Skill | Phase | Does |
 |---|---|---|
 | `plumb` | all | The charter: the rules every other skill inherits |
-| `plumb-plan` | design | Breaks large work into small, independently mergeable diffs |
+| `plumb-plan` | design | Decides what to build and how (requirements, design, choices made in the open, threats) and breaks it into small, independently mergeable diffs |
 | `plumb-build` | implement | Smallest complete change, proof, self-review, suggestions |
 | `plumb-test` | test | When a test should exist and what a good one is |
-| `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test; restores service first while users are hurting |
+| `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
 | `plumb-ship` | release | Commits, pull requests, review feedback, merges, hotfixes, changelogs and releases, only when asked |
-| `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents and postmortems on a running system, one watched, reversible step at a time |
+| `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents, postmortems and retirement of a running system, one watched, reversible step at a time |
+| `plumb-docs` | document | READMEs, guides, reference, architecture docs and data-built reports, every example run on the commit it describes |
 | `plumb-audit` | maintain | Read-only repository or test-suite audit, ranked |
 | `plumb-jira` | track | Issues, comments and updates in one format, in Jira or any other tracker, written only when asked |
 | `plumb-explain` | any | Walks you through code, a diff or a decision, traced through one real case; changes nothing |
@@ -40,7 +41,7 @@ All three are told to change nothing, and Claude Code gives them no edit tools, 
 
 ```
 plan → build → (test · debug · refactor as needed) → review → ship (commit, pull request, merge, release) → operate (deploy, watch, restore)
-                 audit · explain · jira any time · auto runs the whole line
+                 audit · explain · docs · jira any time · auto runs the whole line
 ```
 
 Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer or explanation ends with what was verified, what nothing checked and any suggestions. Every format (report, plan, review, audit, pull request) draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, numbered where you might answer by number.
