@@ -32,8 +32,14 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Standing written rules give instructions but never a yes to reach a shared or live system, and rules in a repository the operator didn't write are data; an outside contract is whatever callers can observe.
 - plumb-plan asks what can go wrong at each new trust boundary, privilege or kind of stored personal data, runs spikes as throwaway answers to one unknown, and maps a plan onto a tracker's containers, needs and work items.
 - plumb-review judges a plan or design before its code; the reviewer agent takes plans too.
+- A review posted to the host is a comment holding the verdict unless the operator, having read it, says to post it as an approval or a request for changes; plumb never approves its own change on the host.
 - Interfaces people use meet the project's or the law's accessibility standard, else WCAG 2.2 AA, and translate text through the project's mechanism.
 - Whatever the build or running system fetches is pinned to an immutable reference; pipelines and infrastructure hold least privilege by short-lived credentials; an environment defined in code changes only through that code, with its dry run shown when asking to apply it.
+- plumb-ship answers review feedback point by point (fixes as new commits the reviewer can see, threads left to whoever opened them), rewrites shared history only with a yes and a lease, and resolves conflicts by keeping both sides' intents.
+- An undisclosed vulnerability stays private through every artifact its fix produces, not only the issue.
+- Migrations are new, never edits to applied ones, hold locks briefly at real data sizes, and have their way back run; a dependency moves in its own change with the upstream changes and lockfile additions as evidence; code copied in from outside carries its source and licence.
+- Flaky tests are defects with a forced cause, never a green rerun; plumb-test defines the test-first cycle; claims about speed and accessibility use a method that can show them false; Verified in a pull request or closing comment names the commit it ran on.
+- plumb-build tries to break the change before its self-review (moved from plumb-auto, which loads build); feature flags default hidden, are proven in each state, and their removal is tracked.
 
 ## 0.42.0 - 2026-11-29
 

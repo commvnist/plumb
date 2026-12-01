@@ -9,6 +9,8 @@ A test should exist when someone relies on the behaviour, you can name a realist
 
 A good test asserts outcomes through the public surface, with real collaborators where fast and deterministic, and is named for the behaviour and condition, so a failure reads as a sentence. Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output (characterization tests aside); where code and stated behaviour disagree, say so. Each test shows the data its outcome depends on; cases that differ only by data share one table.
 
+Asked to work test-first, follow the cycle: a list of the behaviours to cover; then, one at a time, a test seen failing for the reason expected, the least code that makes it pass, and a refactor with every check green, the list updated as the work teaches; Verified shows each red run and its reason.
+
 ## Keep, merge, rewrite or delete
 
 Merge near-duplicates; rewrite a test that guards the right behaviour badly; delete one that guards no behaviour anyone relies on; keep the rest.

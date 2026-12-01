@@ -1,23 +1,23 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2206,
+  "skills/plumb/SKILL.md": 2519,
   "skills/plumb-audit/SKILL.md": 274,
-  "skills/plumb-auto/SKILL.md": 521,
-  "skills/plumb-build/SKILL.md": 182,
-  "skills/plumb-debug/SKILL.md": 229,
+  "skills/plumb-auto/SKILL.md": 496,
+  "skills/plumb-build/SKILL.md": 218,
+  "skills/plumb-debug/SKILL.md": 297,
   "skills/plumb-explain/SKILL.md": 145,
-  "skills/plumb-jira/SKILL.md": 1085,
-  "skills/plumb-plan/SKILL.md": 891,
+  "skills/plumb-jira/SKILL.md": 1070,
+  "skills/plumb-plan/SKILL.md": 916,
   "skills/plumb-refactor/SKILL.md": 139,
-  "skills/plumb-review/SKILL.md": 406,
-  "skills/plumb-ship/SKILL.md": 737,
-  "skills/plumb-test/SKILL.md": 182,
+  "skills/plumb-review/SKILL.md": 485,
+  "skills/plumb-ship/SKILL.md": 902,
+  "skills/plumb-test/SKILL.md": 238,
   "agents/plumb-auditor.md": 87,
   "agents/plumb-reviewer.md": 92,
   "agents/plumb-scout.md": 75,
-  "hooks/session-start.md": 108,
+  "hooks/session-start.md": 113,
   "hooks/user-prompt.md": 40,
-  "always loaded": 843
+  "always loaded": 863
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [

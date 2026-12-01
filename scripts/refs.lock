@@ -28,9 +28,8 @@
       "3": "Pin done",
       "4": "Decide instead of asking",
       "5": "Build each diff",
-      "6": "Try to break it",
-      "7": "Get an independent review",
-      "8": "Record what was learned"
+      "6": "Get an independent review",
+      "7": "Record what was learned"
     },
     "plumb-build": {
       "1": "Size it",
@@ -38,7 +37,8 @@
       "3": "Read before writing",
       "4": "Climb the ladder",
       "5": "Prove it",
-      "6": "Review your own diff as its reviewer"
+      "6": "Try to break it",
+      "7": "Review your own diff as its reviewer"
     },
     "plumb-debug": {
       "1": "Reproduce",

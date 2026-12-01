@@ -4,11 +4,11 @@ plumb 17: The test floor
 plumb-auto 1: Read until nothing surprises you
 plumb-auto 2: Plan the diffs
 plumb-auto 5: Build each diff
-plumb-auto 6: Try to break it
-plumb-auto 8: Record what was learned
+plumb-auto 7: Record what was learned
 plumb-build 1: Size it
 plumb-build 4: Climb the ladder
-plumb-build 6: Review your own diff as its reviewer
+plumb-build 6: Try to break it
+plumb-build 7: Review your own diff as its reviewer
 plumb-debug 5: Fix at the origin
 plumb-debug 6: Clean up
 plumb-debug 7: Report

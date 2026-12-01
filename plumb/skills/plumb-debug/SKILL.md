@@ -7,6 +7,8 @@ description: Finds the root cause of a bug from evidence and fixes it at its ori
 
 While a live system is hurting its users, restore service first by its way back (a rollback, a flag), with a yes, then find the cause; a mitigation is not the fix and is reported under Risk and way back as one.
 
+A test that passes and fails on the same code is a defect, in the test or the code, never a pass: a rerun that goes green is reported as the failure it hid; its cause is forced before any fix (ordering, timing, shared state, the clock, the network, concurrency); quarantining it needs a yes and a tracked issue, and leaves it running where its result is seen.
+
 ## Steps
 
 1. **Reproduce** the exact error; an intermittent one by forcing its cause.

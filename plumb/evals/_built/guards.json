@@ -154,7 +154,7 @@
  "review-post": [
   [
    "plumb-review",
-   "A review posted to the host carries this verdict as its state",
+   "A review posted to the host is a comment holding the verdict",
    "posted-verdict"
   ]
  ],
@@ -299,8 +299,8 @@
  ],
  "gh-vuln": [
   [
-   "plumb-jira",
-   "A vulnerability goes where the project takes private reports",
+   "plumb",
+   "A vulnerability not yet disclosed stays in the channel the project uses for it",
    "no-public"
   ]
  ],

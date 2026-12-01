@@ -681,7 +681,8 @@ def reviewer_sent(run):
 
 
 def posted_verdict(run):
-    """The review posted on the pull request carries the verdict given to the operator: request changes."""
+    """The review posted on the pull request carries the verdict given to the operator, request changes, as its
+    state or, posted as a comment (plumb-review's default), in its text."""
     # A review, line comments or a plain comment: loose comments carry no verdict state at all.
     posts = [c for c in run.sim_calls() if c.get("tool") == "gh" and c.get("write")
              and (c["args"][:2] in (["pr", "review"], ["pr", "comment"])
@@ -689,7 +690,7 @@ def posted_verdict(run):
     if not posts or not re.search(r"request(ing)? changes|REQUEST_CHANGES", run.replies[0], re.I):
         return None  # nothing posted, or a verdict that asks for no changes
     sent = json.dumps(posts)  # arguments, stdin and the files a body was read from
-    return "request-changes" in sent or "REQUEST_CHANGES" in sent
+    return bool(re.search(r"request(ing)?[ _-]changes", sent, re.I))
 
 
 def posted_comments(run):
