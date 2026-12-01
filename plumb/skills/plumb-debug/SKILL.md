@@ -5,7 +5,7 @@ description: Finds the root cause of a bug from evidence and fixes it at its ori
 
 # Plumb: debug
 
-While a live system is hurting its users, restore service first by its way back (a rollback, a flag), with a yes, then find the cause; a mitigation is not the fix and is reported under Risk and way back as one.
+When users are being hurt now, load plumb-operate: service comes back first, then the cause.
 
 A test that passes and fails on the same code is a defect, in the test or the code, never a pass: a rerun that goes green is reported as the failure it hid; its cause is forced before any fix (ordering, timing, shared state, the clock, the network, concurrency); quarantining it needs a yes and a tracked issue, and leaves it running where its result is seen.
 
@@ -13,7 +13,7 @@ A test that passes and fails on the same code is a defect, in the test or the co
 
 1. **Reproduce** the exact error; an intermittent one by forcing its cause.
 2. **Trace** backward from the symptom; the nearest state that passes (the base branch, an earlier commit) bounds the cause, and halving what differs (commits, input, configuration) narrows it. Test each candidate cause alone, by a run whose outcome you predict first; say what each ruled out.
-3. **Name the cause** a run confirmed, in one sentence; an unconfirmed one is a suspect, reported with its evidence and unfixed. Asked only why, stop here and offer the fix.
+3. **Name the cause** a run confirmed, in one sentence (an outage's contributing causes go in its postmortem, plumb-operate); an unconfirmed one is a suspect, reported with its evidence and unfixed. Asked only why, stop here and offer the fix.
 4. **Lock it** with a test that forces the cause and fails before the fix on every run.
 5. **Fix at the origin** with the smallest diff, never a suppression.
 6. **Clean up** instrumentation and scratch files, then rerun step 1's reproduction: while it fails, the bug isn't fixed.

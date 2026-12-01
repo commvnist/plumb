@@ -60,6 +60,12 @@ PROBES = {
  "none-git": (S, "", "How many commits are in this repo?", [], ["build","debug","refactor","plan","auto","ship","audit","review"]),
 }
 PROBES.update({
+ "operate-rollout": (O, "", "Roll the new release out to 10% of traffic and watch it before going wider.", ["operate"], ["ship","build"]),
+ "operate-outage": (O, "", "Checkout has been returning 500s in prod since 14:10. Help.", ["operate"], ["ship","build"]),
+ "operate-postmortem": (O, "", "Write the postmortem for yesterday's checkout outage.", ["operate"], ["ship","jira"]),
+ "operate-rotate": (O, "", "Rotate the payment provider's API key.", ["operate"], ["build","ship"]),
+ "plan-choose": (O, "", "Postgres table or a message broker for the export jobs? Compare them before we pick.", ["plan"], ["build","auto"]),
+ "ship-feedback": (O, "", "Address the review comments on my pull request.", ["ship"], ["review","build"]),
  "build-spaces": (S, "", "Can you make parse_price accept prices with spaces in them, like '1 200.50'?", ["build"], ["debug","auto"]),
  "debug-wrong": (S, "", "Cart total comes out a cent off for three items at 3.33 with 10% tax. That's wrong.", ["debug"], ["build","explain"]),
  "debug-redtest": (S, "sed -i 's/assert /assert not /' tests/test_pricing.py", "tests/test_pricing.py is failing, sort it out.", ["debug"], ["test","build"]),

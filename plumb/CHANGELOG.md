@@ -40,6 +40,9 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Migrations are new, never edits to applied ones, hold locks briefly at real data sizes, and have their way back run; a dependency moves in its own change with the upstream changes and lockfile additions as evidence; code copied in from outside carries its source and licence.
 - Flaky tests are defects with a forced cause, never a green rerun; plumb-test defines the test-first cycle; claims about speed and accessibility use a method that can show them false; Verified in a pull request or closing comment names the commit it ran on.
 - plumb-build tries to break the change before its self-review (moved from plumb-auto, which loads build); feature flags default hidden, are proven in each state, and their removal is tracked.
+- New skill plumb-operate: deploys and rollouts with signals, thresholds and watch times set before the first share, confirmation that the intended version is serving, data fixes and infrastructure changes shown before they run, change approvals never given by this work, staged credential rotation, incident conduct (one action at a time, a timed log, status updates that claim no unconfirmed cause), secret exposure and compromise response, runbooks and blameless postmortems in a fixed format. Deploy text moves there from plumb-ship and the restore-first paragraph from plumb-debug; the hooks route operating a running system to it.
+- plumb-ship cuts releases from the checked commit, builds them once in the pipeline with signature and provenance, never moves a published version or tag, lands hotfixes on the main line first and backports with `cherry-pick -x`, decides the bump by what callers can observe, and adds upgrade steps and known issues to release notes.
+- Signals measure what users get with bounded labels, alerts fire only on user-felt harm and link a runbook, and a backup counts as a way back only once restored.
 
 ## 0.42.0 - 2026-11-29
 

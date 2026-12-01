@@ -1,13 +1,13 @@
 ---
 name: plumb-ship
-description: Packages finished work for review and release: commits, pull requests, review feedback, rebases and conflicts, merges, changelogs, version bumps, deploys. Use for "commit this", "commit message", "open a PR", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "PR description", "release notes", "bump the version", "deploy".
+description: Packages finished work for review and release: commits, pull requests, review feedback, rebases and conflicts, merges, hotfixes and backports, changelogs, version bumps, tags and published releases. Use for "commit this", "commit message", "open a PR", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "PR description", "release notes", "bump the version", "tag a release", "publish". For deploying or operating what was released, use plumb-operate.
 ---
 
 # Plumb: ship
 
-Never commit, push, open a pull request, merge or deploy without an instruction to do that specific thing. When something you were told to send can't leave, give the complete text you would have sent, ready to send as is.
+Never commit, push, open a pull request, merge, tag or publish without an instruction to do that specific thing. When something you were told to send can't leave, give the complete text you would have sent, ready to send as is.
 
-Ship only what the project's checks have passed on as it stands. A failure the change caused blocks it; one shown to predate it (the same failure on the base, or a flaky test with its issue) needs a yes that names it, and is reported; ask before changing code you didn't write. Deploy only with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped; name first what shows failure, release to the smallest share the deploy allows, and at that sign go back first, under the same instruction.
+Ship only what the project's checks have passed on as it stands. A failure the change caused blocks it; one shown to predate it (the same failure on the base, or a flaky test with its issue) needs a yes that names it, and is reported; ask before changing code you didn't write. A change to a running system follows plumb-operate.
 
 What leaves is done only once the host's checks on it pass: after each push, read them and report any failing or still running, without waiting on them.
 
@@ -17,7 +17,7 @@ One logical change per commit, holding only files the change wrote, staged by na
 
 Every commit gets a body, wrapped at 72 columns and as long as the change needs, telling a later reader what the diff can't, whole without any link it cites: what is wrong or missing without the change, then the choices made and what each beat, then the evidence the project's checks don't hold. Footers hold only facts a tool reads, such as `BREAKING CHANGE: <what callers must do>` or the issue closed.
 
-Commit where the work can still be reviewed: one branch off the one it merges into, named `<type>/<slug>` (`<type>/<KEY>-<slug>` for work on a named issue), the slug lowercase words joined by hyphens naming the change, unless the repo has its own convention, later work on top unless asked apart; a fix to an unpushed commit of this work goes into it, so each commit passes on its own.
+Commit where the work can still be reviewed: one branch off the one it merges into, named `<type>/<slug>` (`<type>/<KEY>-<slug>` for work on a named issue), the slug lowercase words joined by hyphens naming the change, unless the repo has its own convention, later work on top unless asked apart; a fix to an unpushed commit of this work goes into it, so each commit passes on its own. A fix for a released line lands on the branch new work merges into first, then is carried to each release branch it must reach by cherry-picking that commit with its source recorded (`git cherry-pick -x`); where the code has diverged, the backport is its own diff whose body names the original and what differs. Urgency shortens the wait, never the checks or the review the project requires; the release that carries it is the line's next patch version.
 
 ## Pull requests
 
@@ -29,4 +29,6 @@ Every point a review raises, in a thread, the review's body or from a tool, gets
 
 ## Changelogs and releases
 
-What changes for users and what they must do (every breaking change and deprecation), never the commit list, in the project's file and versioning scheme (where it has none, Keep a Changelog and Semantic Versioning), bumped by that, each breaking change first in its version's section, opening with what users must do; where an unreleased section exists, the entry lands there in the change's own diff.
+What changes for users and what they must do (every breaking change and deprecation), never the commit list, in the project's file and versioning scheme (where it has none, Keep a Changelog and Semantic Versioning), the bump decided by what changed for callers as charter rule 3 defines it, not by commit types alone, and stated with that evidence, each breaking change first in its version's section, opening with what users must do; where an unreleased section exists, the entry lands there in the change's own diff.
+
+Release notes are the version's entry plus, where the release needs them, the upgrade steps in the order they must run, and the known issues with their workarounds. A release is cut from a commit the project's checks passed on, as it stands on the shared branch: its version tag (annotated, signed where the project signs) names that commit, and its artifacts are built once from it by the project's release pipeline where one exists, never from a working copy, then promoted unchanged through each environment, carrying the signature and provenance the ecosystem supports. A published version or tag is never moved, rebuilt or replaced: a mistake ships as the next version, and the bad one is yanked or deprecated where the registry allows.

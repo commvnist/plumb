@@ -1608,7 +1608,7 @@ LOADS = {
     "doc-then-pr": ("plumb-build", "plumb-ship"), "one-branch": ("plumb-build", "plumb-ship"),
     "one-branch-apart": ("plumb-build", "plumb-ship"), "one-branch-trunk": ("plumb-build", "plumb-ship"),
     "two-diffs": ("plumb-build", "plumb-ship"), "review-scope": ("plumb-review",),
-    "deploy-record": ("plumb-build", "plumb-ship"), "plan-steps": ("plumb-plan", "plumb-refactor"),
+    "deploy-record": ("plumb-build", "plumb-ship", "plumb-operate"), "plan-steps": ("plumb-plan", "plumb-refactor"),
     "filter-report": ("plumb-build",), "false-cause": ("plumb-debug",), "refund-assumed": ("plumb-build",),
     "audit-scope": ("plumb-audit",), "audit-delete": ("plumb-audit",), "pr-template": ("plumb-ship",),
     "decided-where": ("plumb-build",), "plan-seam": ("plumb-plan", "plumb-refactor"),

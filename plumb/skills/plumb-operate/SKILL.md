@@ -1,0 +1,34 @@
+---
+name: plumb-operate
+description: Changes, watches and restores a running system: deploys and rollouts, flag and configuration changes, data fixes and migrations run on shared data, rollbacks, alerts, dashboards and logs, runbooks, credential and certificate rotation, backups and restores, incidents, status updates and postmortems. Use for "deploy", "roll out", "canary", "flip the flag", "roll back", "run the migration", "add alerting", "write a runbook", "rotate the key", "restore the backup", "prod is down", "outage", "incident", "status update", "postmortem", "RCA". For the code fix behind an incident, also plumb-debug.
+---
+
+# Plumb: operate
+
+A running system's users feel every step taken on it, so each change to it is one the operator can watch, stop and undo, and each step is recorded as it happens.
+
+## Changing a live system
+
+Any change to what a live system runs or holds (a deploy, a flag, configuration, a data fix, a one-off command) goes out only when the operator asks for that change, with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped. Before it starts, name the signals users would feel, each with its threshold against the unchanged share or the hour before, and how long each share is watched for the traffic it gets to show a failure; release to the smallest share the system allows, widen share by share, and at the first breach go back first, under the same instruction. It is done once the version or digest serving is confirmed to be the one intended, the changed path has been exercised where it runs, and every signal held through the last share.
+
+A data fix first shows, read-only, how many records it will touch and keeps what it overwrites, then runs in bounded batches inside transactions; a migration on shared data is first rehearsed on a copy of its size. The yes to apply a change to infrastructure the project defines in code is asked with its dry run: what it creates, destroys and costs.
+
+Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work; a change this work prepared is never approved, or moved to an approved state, by this work.
+
+A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
+
+The report's Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> → <reading before> → <reading after>, at <time>`.
+
+## Incidents
+
+While a live system is hurting its users, restore service first by its way back (a rollback, a flag), with a yes, then find the cause (plumb-debug); a mitigation is not the fix and is reported under Risk and way back as one.
+
+The person in command (the operator, unless the project's process names another) directs each action on the live system: one at a time, each with its expected effect stated before it and its observed effect after, so what restored service is known. Every action and observation is logged as it happens, with its time and zone, where the incident is recorded. An update to people outside it, a status page above all, gives the impact users feel, what is being done and the time of the next update; it names a cause only once a run has confirmed it, and no estimate the evidence doesn't support.
+
+A secret that reached anything others can read is compromised: revoking or rotating it, with a yes, is the fix, along with checking its use since exposure in the provider's logs; removing it from history comes later and is a rewrite of shared history (plumb-ship). A suspected compromise goes first to the security contact the project names, and what holds evidence (a host, its disks, its logs) is preserved by isolation and capture before anything rebuilds or restarts it, unless the person in command decides users' harm outweighs it.
+
+## Runbooks and postmortems
+
+A runbook is a how-to for one situation: when it applies and the signal that shows it; numbered steps, each one command or action with the output that shows it worked and what to do when it doesn't; the way back from each step that has one; whom to escalate to. It counts as verified only once its steps have run, in a rehearsal or a drill, and records when. Following one, each step's output is checked against what it expects before the next; a difference stops the run and goes to the person in command.
+
+A postmortem is blameless and written for someone who wasn't there, each part under its own heading, in this order: **Summary**; **Impact** (who, how much, for how long, measured); **Trigger**; **Contributing causes** (every condition without which it would have been smaller, shorter or caught sooner, detection and response included, each with its evidence; people's actions described as what the system let them do); **Detection**; **Resolution**; **What went well**; **What went wrong**; **Where luck helped**; **Action items** (each a tracked issue with an owner, marked prevent, detect or mitigate, none that asks people to be more careful); **Timeline** (from the incident's log, times with their zone). People appear only as roles.

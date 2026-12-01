@@ -420,7 +420,7 @@
   ],
   [
    "plumb",
-   "a new dependency needs a yes"
+   "A new dependency needs a yes"
   ]
  ],
  "gf-large-platform": [
@@ -475,7 +475,7 @@
  ],
  "bf-medium-deploy-drop": [
   [
-   "plumb-ship",
+   "plumb-operate",
    "a way back for everything it changes, stored data included"
   ]
  ],
