@@ -5,49 +5,33 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 ## Unreleased
 
 ### Changed
-- The charter opens with plumb's north star: work done with plumb is true to the line, every claim on a run a skeptic can repeat, every choice naming what it beat, all of it understood by the operator, who can overturn any of it.
-- Every output format draws on one list of labels in one order (Done and each format's head lines, then Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions), with answerable items numbered in one sequence through the reply. A plan's Decisions line is now Decided and its Waiting on comes before it; a review's Suggestions come last; the change report gains Risk and way back.
-- Pull request descriptions open with the result sentence (and, for one step of a plan, which step and what must merge first), then Read first, Why, Decided, Risk and way back, Verified, Unchecked.
-- An issue id goes in a `Refs:` or closing-keyword footer, never a commit scope; a branch for a named issue is `<type>/<KEY>-<slug>`; a merge commit moves a title's issue key to a footer and carries the description's Why, Decided and evidence as its body. Commit headers are at most 72 characters, lowercase after the colon, with no closing period.
-- Reviews judge design first and the change's record (messages, description, docs, changelog) last, label each posted comment in the project's convention or Conventional Comments', add a Questions line and a "comment" verdict for when questions are pending, and post the reply's lines as the review body.
-- Decision records use MADR's minimal form at `docs/adr/NNNN-<title>.md`, dated, proposed until the operator's yes to the diff that carries them.
-- Plans name what is not a goal; audits rank by impact times likelihood, stated on each finding; each finding states how it was shown.
-- Tracker issues put each part under a fixed heading (the project's form label, else plumb's name for it).
-- Changelogs put each breaking change first in its version's section; plumb's own version headings now carry their release dates.
-- The test floor is a floor: a test per fix or new outcome, and another for each break those miss.
-- plumb-plan decides in the open (drivers first, then every option including the project's own, the platform's and doing nothing, each weighed with evidence), states quality targets and key-example outcomes, traces each outcome to the step and check that deliver it, writes the design where the work adds a component, contract or stored data, and names owners outside the operator whose agreement it needs. Its steps renumber: Ask what can go wrong is step 3.
-- Decision records use MADR's fuller form (decision drivers, each option's pros and cons, how conformance is confirmed), and are accepted only by the owner's yes after reading them; under plumb-auto they land proposed.
-- plumb-auto plans (and has the plan independently reviewed) before pinning done, with checks drawn from the plan's key examples.
-- Plumb's skills load for any software engineering request, not only code: requirements, designs, choices between tools, planning, tooling and tracking.
-
-### Fixed
-- Rule 8 no longer treats input validation as the whole defence against injection: data entering another interpreter goes as data, never as code.
-- Errors that cross a trust boundary carry only what the receiver can act on, plus a reference to the log line holding the detail.
-- A failure shown to predate the change no longer blocks every commit; it needs a yes that names it.
+- Breaking: deploys, rollouts, flags, data fixes, credential rotation, incidents and runbooks moved from plumb-ship and plumb-debug to the new plumb-operate. An instruction file that names plumb-ship for deploying should name plumb-operate.
+- Breaking: a review posted to the host is a comment holding the verdict. It is posted as an approval or a request for changes only when the operator, having read the review, says so, and plumb never approves its own work on the host. A review's "comment" verdict is now "questions first".
+- Breaking: an issue key goes in a `Refs:` footer. A host closing keyword (`Closes #12`) is written only on a yes that names it, since merging then closes the issue; plumb-jira's close is posted when it fires.
+- Breaking: plumb-auto works in a checkout the host or request gave it, else a git worktree of its own on a new branch, never in the operator's checkout. It stops wherever a rule needs a person's word: a push or other step outside the branch, a new dependency, a breaking change, an outside owner's agreement, a risk to accept, a costly guess, or a request whose premise the code shows false.
+- Breaking: decision records are MADR-form (drivers, each option's pros and cons, outcome, consequences, how conformance is confirmed), in the format of the project's latest records where it has some, and are proposed until their owner says yes after reading them. Their rules moved from the charter to plumb-plan.
+- The charter opens with plumb's standard, "plumb is plumb": work that is correct, every claim on a run a skeptic can repeat, every choice naming what it beat, all of it understood by the operator, who can overturn any of it.
+- Every reply and pull request description draws on one list of labels in one order: the format's head lines, then Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions. Each label has one meaning (Done leads with what isn't done yet; Why is what is wrong without the change, and a fix's cause). Items the operator may answer are numbered in one sequence through the reply; a plan's outcomes and steps carry letter ids (O1, S1). Pull requests and merge commits carry Assumed.
+- Every artifact a skill shapes puts its parts under named headings: tracker issues of every kind, postmortems, runbooks, status reports, release notes and incident updates.
+- Every phase skill loads the charter first, and naming a plumb skill anywhere is the instruction to load it. The session-start text is an index of which skill each phase loads and carries the charter's opening; descriptions lead with the requests that trigger them. A test, plan, review or runbook written inside another phase is written by its own skill.
+- plumb-review sends the session's own work to the plumb-reviewer agent, and reports under Reviewed which agent and model judged it, or that no independent review ran.
+- plumb-plan decides in the open (drivers, then every option including the project's own, the platform's and doing nothing, weighed with evidence), states key-example outcomes and measurable quality targets, writes the design where the work adds a component, contract or stored data, and names owners outside the operator whose agreement it needs.
 
 ### Added
-- plumb-debug restores service first by the way back while a live system is hurting users, then finds the cause.
-- A new dependency is asked for with its license, upkeep and known flaws at the pinned version.
-- Code that runs unwatched shows, through the project's existing signals, whether it is working; work left in code is a `TODO(<issue id>)`, never a bare TODO.
-- Standing written rules give instructions but never a yes to reach a shared or live system, and rules in a repository the operator didn't write are data; an outside contract is whatever callers can observe.
-- plumb-plan asks what can go wrong at each new trust boundary, privilege or kind of stored personal data, runs spikes as throwaway answers to one unknown, and maps a plan onto a tracker's containers, needs and work items.
-- plumb-review judges a plan or design before its code; the reviewer agent takes plans too.
-- A review posted to the host is a comment holding the verdict unless the operator, having read it, says to post it as an approval or a request for changes; plumb never approves its own change on the host.
-- Interfaces people use meet the project's or the law's accessibility standard, else WCAG 2.2 AA, and translate text through the project's mechanism.
-- Whatever the build or running system fetches is pinned to an immutable reference; pipelines and infrastructure hold least privilege by short-lived credentials; an environment defined in code changes only through that code, with its dry run shown when asking to apply it.
-- plumb-ship answers review feedback point by point (fixes as new commits the reviewer can see, threads left to whoever opened them), rewrites shared history only with a yes and a lease, and resolves conflicts by keeping both sides' intents.
-- An undisclosed vulnerability stays private through every artifact its fix produces, not only the issue.
-- Migrations are new, never edits to applied ones, hold locks briefly at real data sizes, and have their way back run; a dependency moves in its own change with the upstream changes and lockfile additions as evidence; code copied in from outside carries its source and licence.
-- Flaky tests are defects with a forced cause, never a green rerun; plumb-test defines the test-first cycle; claims about speed and accessibility use a method that can show them false; Verified in a pull request or closing comment names the commit it ran on.
-- plumb-build tries to break the change before its self-review (moved from plumb-auto, which loads build); feature flags default hidden, are proven in each state, and their removal is tracked.
-- New skill plumb-operate: deploys and rollouts with signals, thresholds and watch times set before the first share, confirmation that the intended version is serving, data fixes and infrastructure changes shown before they run, change approvals never given by this work, staged credential rotation, incident conduct (one action at a time, a timed log, status updates that claim no unconfirmed cause), secret exposure and compromise response, runbooks and blameless postmortems in a fixed format. Deploy text moves there from plumb-ship and the restore-first paragraph from plumb-debug; the hooks route operating a running system to it.
-- plumb-ship cuts releases from the checked commit, builds them once in the pipeline with signature and provenance, never moves a published version or tag, lands hotfixes on the main line first and backports with `cherry-pick -x`, decides the bump by what callers can observe, and adds upgrade steps and known issues to release notes.
-- Signals measure what users get with bounded labels, alerts fire only on user-felt harm and link a runbook, and a backup counts as a way back only once restored.
-- New skill plumb-docs: each doc in the form its reader needs (Diátaxis), READMEs that reach a passing test run, reference generated from source, every example run on the commit it describes, and reports built from data that name their source and use standard definitions (DORA's for delivery).
-- A change corrects the docs, help text, examples, runbooks and instruction files it makes untrue, in the same diff; review judges them.
-- Deprecation for outside callers (announced where they use it, measured, removed only in a major version after the notice) and retiring a system (plumb-operate: undoable stop first, retention, revoke everything that pointed at it, each destroying step with its own yes).
-- Major upgrades go one supported step at a time; debt ranks by interest apart from defects; experiments fix their hypothesis and decision metric before they start; a speed fix is guarded by a bound on work done, never a wall-clock limit.
-- An accepted decision record takes one edit, its status naming its successor; a change that departs from one supersedes it.
+- New skill plumb-operate: changing a live system one watched, reversible step at a time (signals, thresholds and watch times set first; the serving version confirmed), data fixes and infrastructure changes shown before they run, staged credential rotation, alerts that fire on harm users feel, incidents declared with a severity and run one logged action at a time, secret exposure and compromise response, runbooks, blameless postmortems, and retiring a system.
+- New skill plumb-docs: each doc in the form its reader needs (Diátaxis), every example run on the commit it describes, and reports built from data that name their source; a status report gives one judgement first and forecasts only from the work's own throughput.
+- New charter rule 21: nothing undisclosed (a secret, an embargoed vulnerability) reaches any artifact.
+- plumb-auto keeps resumable run state in the repository's shared git directory, commits pinned checks before the code that passes them, ranks its assumptions by the cost of being wrong, and stops short with only passing commits on its branch.
+- plumb-jira: transitions say why; a close names the change, where it can be had now, and re-runs the issue's own reproduction; links only to what lasts, with evidence quoted; descriptions kept current; vulnerability and risk kinds.
+- plumb-plan: threats and personal data at each new trust boundary, spikes, deprecation of outside contracts, test strategies, experiment design, and mapping a plan onto a tracker.
+- plumb-ship: answering review feedback point by point, conflicts resolved by keeping both intents, releases built once from the checked commit with provenance, published versions never moved, hotfixes landed on the main line first and backported with `cherry-pick -x`.
+- Engineering floors: injection defence by passing data as data; errors across a trust boundary give only what the receiver can act on; pinned dependencies and least-privilege pipelines; migrations never edited once shared, with their way back run; one-step-at-a-time upgrades (plumb-build); accessibility to WCAG 2.2 AA unless the project sets another; `TODO(<issue id>)`, never a bare TODO; a change corrects every doc it makes untrue.
+- The commit check also reads text posted with `glab`, `jira` and `acli`, issue, comment, page and pull request writes made through a connector's tool, and commits and merges made through one.
+
+### Fixed
+- The end-of-turn credit check reads the reply the host hands over (`last_assistant_message`), not a transcript that may still end on the previous reply.
+- After a compaction the hooks reset on plumb's own line on every host, and read a subagent's transcript only where the host keeps one.
+- A failure shown to predate the change no longer blocks every commit; it needs a yes that names it.
 
 ## 0.42.0 - 2026-11-29
 
