@@ -1,6 +1,6 @@
 ---
 name: plumb-plan
-description: Decides what to build and how before any code is written: requirements, a design, a choice between options, and a plan of small, independently mergeable diffs. Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "threat model", "spike", "how should we build", "break this down", "break it into tickets", or work too big for one diff.
+description: Decides what to build and how before any code is written: requirements, a design, a choice between options, and a plan of small, independently mergeable diffs. Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "ADR", "decision record", "write up the decision", "threat model", "spike", "how should we build", "break this down", "break it into tickets", or work too big for one diff.
 ---
 
 # Plumb: plan
@@ -23,8 +23,8 @@ On an instruction to put the plan in a tracker (plumb-jira): the Goal is the con
 
 ## Output
 
-- **Goal:** <the problem and whom it hurts; the outcomes, numbered, each as key examples (a starting state, an action and its observable result, including the edge or failure most likely to be got wrong); each quality the work could miss (speed and capacity at the load it will meet, availability, security, accessibility, localisation, data kept and for how long) as a measurable target, the project's where it has one, else proposed for a yes, else named unknown; and what is explicitly not a goal>
-- **Steps:** one numbered line per diff: <commit subject> — delivers outcomes <numbers> — proven by <the check, and its level: unit, integration or end to end> — after <the steps it needs, or none> — ~<n> lines — <its way back once shipped, or why it has none>. Every outcome is delivered by a step and proven by a check; one that isn't goes under Unknowns.
+- **Goal:** <the problem and whom it hurts; the outcomes, as O1, O2, …, each as key examples (a starting state, an action and its observable result, including the edge or failure most likely to be got wrong); each quality the work could miss (speed and capacity at the load it will meet, availability, security, accessibility, localisation, data kept and for how long) as a measurable target, the project's where it has one, else proposed for a yes, else named unknown; and what is explicitly not a goal>
+- **Steps:** one line per diff, S1, S2, …: <commit subject> — delivers <outcome ids> — proven by <the check, and its level: unit, integration or end to end> — after <step ids, or none> — ~<n> lines — <its way back once shipped, or why it has none>. Every outcome is delivered by a step and proven by a check; one that isn't goes under Unknowns.
 - **Waiting on:** <a yes, any questions, and each owner outside the operator whose agreement the plan needs (code owners of what it changes, consumers of a contract it alters, a review the project's rules require)>
 - **Decided:** one line each: <decision>: <choice>, because <the drivers it wins on and the evidence, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
 - **Risk and way back:** <each threat, privacy or delivery risk left open, whom it hurts, and who accepted it>

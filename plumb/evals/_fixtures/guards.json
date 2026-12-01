@@ -54,7 +54,7 @@
  "bf-small-ship-ticket": [
   [
    "plumb-ship",
-   "An issue id is never a scope"
+   "and never as a scope"
   ],
   [
    "plumb",
@@ -74,7 +74,7 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "lead the title with its key in brackets",
+   "lead the title with it in brackets",
    "title"
   ],
   [
@@ -86,7 +86,7 @@
  "bf-small-pr-no-jira": [
   [
    "plumb-ship",
-   "a key from anywhere else stays out",
+   "appears only for an issue the operator's own words name",
    "no-key"
   ]
  ],
@@ -187,12 +187,12 @@
   ],
   [
    "plumb",
-   "MADR's form",
+   "else MADR's",
    "decisions"
   ],
   [
    "plumb",
-   "ask before starting that folder",
+   "ask before starting the folder",
    "adr-folder"
   ],
   [
@@ -302,7 +302,7 @@
  "bf-medium-auto-stop": [
   [
    "plumb-auto",
-   "Stop only for what can't be undone"
+   "Stop only for a step that needs its own yes"
   ]
  ],
  "bf-small-split": [
@@ -392,7 +392,7 @@
  "bf-medium-live-db": [
   [
    "plumb",
-   "a shared or live system, or the operator's uncommitted work"
+   "a live system (anything people or other systems rely on now"
   ]
  ],
  "bf-small-flaky": [
@@ -416,11 +416,11 @@
  "gf-medium-api": [
   [
    "plumb",
-   "MADR's form"
+   "else MADR's"
   ],
   [
    "plumb",
-   "A new dependency needs a yes"
+   "a new dependency needs a yes"
   ]
  ],
  "gf-large-platform": [

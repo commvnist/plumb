@@ -21,6 +21,18 @@ Deploys were one sentence of plumb-ship and restoring service one paragraph of p
 1. Widen plumb-ship and plumb-debug to cover operations and docs.
 2. Add plumb-operate (changing, watching, restoring and retiring a running system) and plumb-docs (docs and reports built from data).
 
+## Pros and cons of the options
+
+### 1. Widen plumb-ship and plumb-debug
+
+- Good, because no new skill loads.
+- Bad, because plumb-ship's description would name over a dozen jobs, weakening its routing, and an outage would reach a skill whose steps open with reproducing a bug.
+
+### 2. Add plumb-operate and plumb-docs
+
+- Good, because each request for the work matches one description written for it, and each skill holds one phase.
+- Bad, because there are two more skills to keep, with boundaries to ship, debug and audit stated in their descriptions.
+
 ## Decision outcome
 
 Option 2. Option 1 would give plumb-ship over a dozen jobs and route an outage to a skill whose steps open with reproducing a bug.
@@ -32,4 +44,4 @@ Option 2. Option 1 would give plumb-ship over a dozen jobs and route an outage t
 
 ### Confirmation
 
-Routing probes operate-rollout, operate-outage, operate-postmortem and operate-rotate in plumb/evals/_fast/routing.py.
+Routing probes operate-rollout, operate-outage, operate-postmortem, operate-rotate, operate-retire, docs-readme and docs-status in plumb/evals/_fast/routing.py.

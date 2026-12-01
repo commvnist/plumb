@@ -20,7 +20,24 @@ The report, plan, review, audit and pull request each named and ordered the same
 
 1. Each skill defines its own labels.
 2. A shared spine with format-specific lines anywhere.
-3. One list in the charter, in one order: the format's head lines, then Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions; no format adds a label outside it.
+3. One list in the charter, in one order, for every reply and pull request description: the format's head lines (a pull request's first is Read first), then Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions; none adds a label outside it, and artifacts an outside standard shapes keep that standard's headings.
+
+## Pros and cons of the options
+
+### 1. Each skill defines its own labels
+
+- Good, because each format fits its artifact exactly.
+- Bad, because the same fact drifts between labels and positions, failing the first driver.
+
+### 2. A shared spine with format-specific lines anywhere
+
+- Good, because the common lines align.
+- Bad, because format lines can still land anywhere, so a reader can't predict where they sit.
+
+### 3. One list in one order
+
+- Good, because a reader learns the layout once and finds each fact in one place, with what needs the operator first.
+- Bad, because a new format must fit the list or change it for every format; artifacts whose shape an outside standard sets (issues, postmortems, decision records, changelogs) stay outside it.
 
 ## Decision outcome
 

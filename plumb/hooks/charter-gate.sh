@@ -3,7 +3,7 @@
 # A reminder can fade behind later context, so the first such call in a session (or since
 # its last compaction) whose context holds no sign of the charter is refused with a note to load it.
 # Refused once only: the agent then decides, and a repeat goes through, so work
-# that isn't code is never trapped. Without a readable transcript (Copilot CLI
+# outside plumb's scope is never trapped. Without a readable transcript (Copilot CLI
 # gives none here) the call goes through, since a hook error would refuse it.
 input=$(cat)
 
@@ -39,5 +39,5 @@ seen=$(awk -v m="$marker" -v r="$reason" '
   END { print (charter ? 1 : held ? 2 : 0) }' "$transcript")
 [ "$seen" = 0 ] || exit 0
 
-reason="$reason Load the plumb skill (the charter) and the plumb skill for this phase, then make the call again. If the work isn't code, make the call again as it is; it won't be held twice."
+reason="$reason Load the plumb skill (the charter) and the plumb skill for this phase, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"

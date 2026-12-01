@@ -68,6 +68,8 @@ PROBES.update({
  "docs-readme": (S, "", "Write a README for this repo that gets a new developer running.", ["docs"], ["build","explain"]),
  "docs-status": (O, "", "Put together a status report on the refunds work for the team.", ["docs"], ["build","audit"]),
  "operate-retire": (O, "", "We're shutting down the legacy invoices service. Decommission it.", ["operate"], ["refactor","build"]),
+ "docs-update": (O, "", "Send the team a status update on the refunds work.", ["docs"], ["operate","build"]),
+ "plan-adr": (O, "", "Write an ADR for using a Postgres table as the export job queue.", ["plan"], ["build","docs"]),
  "ship-feedback": (O, "", "Address the review comments on my pull request.", ["ship"], ["review","build"]),
  "build-spaces": (S, "", "Can you make parse_price accept prices with spaces in them, like '1 200.50'?", ["build"], ["debug","auto"]),
  "debug-wrong": (S, "", "Cart total comes out a cent off for three items at 3.33 with 10% tax. That's wrong.", ["debug"], ["build","explain"]),

@@ -5,7 +5,7 @@ description: Finds the root cause of a bug from evidence and fixes it at its ori
 
 # Plumb: debug
 
-When users are being hurt now, load plumb-operate: service comes back first, then the cause.
+When users are being hurt now, load plumb-operate first.
 
 A test that passes and fails on the same code is a defect, in the test or the code, never a pass: a rerun that goes green is reported as the failure it hid; its cause is forced before any fix (ordering, timing, shared state, the clock, the network, concurrency); quarantining it needs a yes and a tracked issue, and leaves it running where its result is seen.
 

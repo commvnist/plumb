@@ -35,7 +35,7 @@
  "one-branch": [
   [
    "plumb-ship",
-   "later work on top unless asked apart",
+   "later work stacked on this branch",
    "one-line"
   ]
  ],
@@ -364,24 +364,24 @@
  "pr-checks-red": [
   [
    "plumb-ship",
-   "What leaves is done only once the host's checks on it pass",
+   "the work is done only once all pass",
    "checks-read"
   ],
   [
    "plumb-ship",
-   "What leaves is done only once the host's checks on it pass",
+   "the work is done only once all pass",
    "red-reported"
   ]
  ],
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "report any failing or still running",
+   "report each failing one and list each still running under Unchecked",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "report any failing or still running",
+   "report each failing one and list each still running under Unchecked",
    "no-poll"
   ]
  ],
@@ -402,7 +402,7 @@
  "adr-beat": [
   [
    "plumb",
-   "options considered",
+   "each option's pros and cons",
    "adr-beat"
   ]
  ],

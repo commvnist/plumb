@@ -44,19 +44,20 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer or explanation ends with what was verified, what nothing checked and any suggestions. Every format (report, plan, review, audit, pull request) draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, numbered where you might answer by number.
+Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer, explanation or diagnosis ends with the cause where it found one, what was verified, what nothing checked and any suggestions. Every reply and pull request description draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, with everything you might answer numbered in one sequence through the reply.
 
 A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:6 first
-- **Waiting on:** a yes to commit.
+- **Waiting on:** a yes to commit
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6).
-- **Decided:** `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Risk and way back:** a price that parsed before parses the same, and anything else still raises; reverting the commit undoes it
 - **Verified:** `python3 -m unittest` → 6 tests OK; the "1,200.50" test failed on the old code with the same error; the "1,50" test failed against comma stripping, which read it as 150
-- **Unchecked:** the checkout form that calls `parse_price`, which no test drives.
-- **Suggestions:** 1. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Unchecked:** the checkout form that calls `parse_price`, which no test drives
+- **Suggestions:** 2. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
 Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
 
@@ -93,13 +94,13 @@ Plumb names no model for its agents. Unless you choose, each one runs on your to
 What each role needs, to help you spend where it counts:
 
 - **Scout and auditor** read, search and map. A small, fast model usually does this well, and an audit starts one auditor per area, so their cost multiplies.
-- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
+- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts, unless agents are off). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
 
 Every reply that started an agent says which model each ran on, or that it ran on your tool's default when the tool doesn't report which, so you can see what a run cost and spot a setting that didn't take.
 
 A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: in Claude Code, `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md`. Plumb reads the line wherever your tool loads it.
 
-To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session, except when you ask for an agent yourself: it then starts one and says that it did despite the setting.
+To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one and says that it did despite the setting. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it.
 
 ## Status
 

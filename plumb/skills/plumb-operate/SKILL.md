@@ -1,23 +1,27 @@
 ---
 name: plumb-operate
-description: Changes, watches and restores a running system: deploys and rollouts, flag and configuration changes, data fixes and migrations run on shared data, rollbacks, alerts, dashboards and logs, runbooks, credential and certificate rotation, backups and restores, incidents, status updates and postmortems, and retiring a system and its data. Use for "deploy", "roll out", "canary", "flip the flag", "roll back", "run the migration", "add alerting", "write a runbook", "rotate the key", "restore the backup", "prod is down", "outage", "incident", "status update", "postmortem", "RCA", "decommission", "shut down", "sunset", "retire", "delete the old data". For the code fix behind an incident, also plumb-debug.
+description: Changes, watches and restores a running system: deploys and rollouts, flag and configuration changes, data fixes and migrations run on shared data, rollbacks, alerts, dashboards and logs, runbooks, credential and certificate rotation, backups and restores, incidents, status updates and postmortems, and retiring a system and its data. Use for "deploy", "roll out", "canary", "flip the flag", "roll back", "run the migration", "add alerting", "write a runbook", "rotate the key", "restore the backup", "prod is down", "outage", "incident", "incident status update", "status page", "postmortem", "RCA", "decommission", "shut down", "sunset", "retire", "delete the old data". For the code fix behind an incident, also plumb-debug.
 ---
 
 # Plumb: operate
 
-A running system's users feel every step taken on it, so each change to it is one the operator can watch, stop and undo, and each step is recorded as it happens.
+A live system's users feel every step taken on it, so each change to it is one the operator can watch, stop and undo, and each step is recorded as it happens.
 
 ## Changing a live system
 
-Any change to what a live system runs or holds (a deploy, a flag, configuration, a data fix, a one-off command) goes out only when the operator asks for that change, with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped. Before it starts, name the signals users would feel, each with its threshold against the unchanged share or the hour before, and how long each share is watched for the traffic it gets to show a failure; release to the smallest share the system allows, widen share by share, and at the first breach go back first, under the same instruction. It is done once the version or digest serving is confirmed to be the one intended, the changed path has been exercised where it runs, and every signal held through the last share.
+Any change to what a live system runs or holds (a deploy, a flag, configuration, a data fix, a one-off command) goes out only on a yes for that change (charter rule 2), with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped. Before it starts, name the signals users would feel, each with its threshold against the unchanged share or the hour before, and how long each share is watched for the traffic it gets to show a failure; release to the smallest share the system allows, widen share by share, and at the first breach go back first, under the same instruction. It is done once the version or digest serving is confirmed to be the one intended, the changed path has been exercised where it runs, and every signal held through the last share.
 
-A data fix first shows, read-only, how many records it will touch and keeps what it overwrites, then runs in bounded batches inside transactions; a migration on shared data is first rehearsed on a copy of its size. The yes to apply a change to infrastructure the project defines in code is asked with its dry run: what it creates, destroys and costs.
+A data fix first shows, read-only, how many records it will touch and keeps what it overwrites, then runs in bounded batches inside transactions; a migration on shared data is first rehearsed on a copy of its size.
 
-Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work; a change this work prepared is never approved, or moved to an approved state, by this work.
+Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work (charter rule 2).
 
 A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
 
 The report's Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> → <reading before> → <reading after>, at <time>`.
+
+## Signals and alerts
+
+A signal measures what its users get (whether the work succeeded, how long it took), with labels of bounded cardinality; an alert fires only on harm users feel or are about to feel, against the service's objective where it has one, each stating the action it calls for and linking its runbook.
 
 ## Incidents
 
@@ -25,7 +29,7 @@ While a live system is hurting its users, restore service first by its way back 
 
 The person in command (the operator, unless the project's process names another) directs each action on the live system: one at a time, each with its expected effect stated before it and its observed effect after, so what restored service is known. Every action and observation is logged as it happens, with its time and zone, where the incident is recorded. An update to people outside it, a status page above all, gives the impact users feel, what is being done and the time of the next update; it names a cause only once a run has confirmed it, and no estimate the evidence doesn't support.
 
-A secret that reached anything others can read is compromised: revoking or rotating it, with a yes, is the fix, along with checking its use since exposure in the provider's logs; removing it from history comes later and is a rewrite of shared history (plumb-ship). A suspected compromise goes first to the security contact the project names, and what holds evidence (a host, its disks, its logs) is preserved by isolation and capture before anything rebuilds or restarts it, unless the person in command decides users' harm outweighs it.
+A secret that reached anything others can read is compromised: revoke it at once where its further use could harm more than the breakage revoking causes, else rotate it as above with the old one revoked as soon as its holders move; either needs a yes, and its use since exposure is checked in the provider's logs; removing it from history comes later and is a rewrite of shared history (plumb-ship). A suspected compromise goes first to the security contact the project names, and what holds evidence (a host, its disks, its logs) is preserved by isolation and capture before anything rebuilds or restarts it, unless the person in command decides users' harm outweighs it.
 
 ## Runbooks and postmortems
 
@@ -35,4 +39,4 @@ A postmortem is blameless and written for someone who wasn't there, each part un
 
 ## Retiring
 
-Retiring a system, feature or store first shows who still uses it, from its traffic, callers and scheduled jobs over a window that covers its slowest cycle, and tells them (plumb-plan's deprecation). It is then stopped in a way that can be undone (traffic refused, scaled to nothing) for a period the operator sets, before anything is destroyed. Its data is kept, archived or erased as the project's retention rules and any legal hold require: an archive counts only once restored, and an erasure is done by a method fit for the data and recorded. Each destroying step needs its own yes. Everything that granted it access or pointed at it is revoked or removed: credentials, accounts, keys, certificates, DNS names, network rules, webhooks, schedules, alerts, dashboards, runbooks and docs. Its infrastructure is removed through its code, with the dry run shown. The record of what was removed, where its data went and the evidence for each step is kept where the project keeps what shipped.
+Retiring a system, feature or store first shows who still uses it, from its traffic, callers and scheduled jobs over a window that covers its slowest cycle, and tells them (plumb-plan's deprecation). It is then stopped in a way that can be undone (traffic refused, scaled to nothing) for a period the operator sets, before anything is destroyed. Its data is kept, archived or erased as the project's retention rules and any legal hold require: an archive counts only once restored, and an erasure is done by a method fit for the data and recorded. Each destroying step needs its own yes. Everything that granted it access or pointed at it is revoked or removed: credentials, accounts, keys, certificates, DNS names, network rules, webhooks, schedules, alerts, dashboards, runbooks and docs. Its infrastructure is removed through its code (charter rule 2). The record of what was removed, where its data went and the evidence for each step is kept where the project keeps what shipped.

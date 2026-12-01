@@ -14,4 +14,4 @@ An explanation changes nothing.
 3. **Trace one real case** by file:line, running it where you can, then where the path differs; say what you ran and read.
 4. **Give the reasons:** choice, alternative, cost.
 5. **Say where the code could misbehave.**
-6. **Hand them one check they can run,** under Verified, with what it should show and, where you ran it, what it showed.
+6. **Hand them one check they can run,** with what it should show: under Verified with its result where you ran it, else under Unchecked.

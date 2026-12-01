@@ -1,6 +1,6 @@
 ---
 name: plumb-docs
-description: Writes and updates documentation people read, and reports built from data: READMEs, tutorials, how-tos, API and configuration reference, architecture overviews, onboarding, user docs, docs a change has made untrue, status reports, delivery metrics and audit evidence. Use for "document this", "write the README", "API docs", "onboarding guide", "architecture doc", "user guide", "the docs are wrong", "update the docs", "status report", "DORA metrics", "audit evidence". Runbooks and postmortems are plumb-operate's; decision records follow the charter.
+description: Writes and updates documentation people read, and reports built from data: READMEs, tutorials, how-tos, API and configuration reference, architecture overviews, onboarding, user docs, docs a change has made untrue, status reports, delivery metrics and audit evidence. Use for "document this", "write the README", "API docs", "onboarding guide", "architecture doc", "user guide", "the docs are wrong", "update the docs", "status report", "DORA metrics", "audit evidence". Runbooks and postmortems are plumb-operate's; decision records are plumb-plan's.
 ---
 
 # Plumb: docs

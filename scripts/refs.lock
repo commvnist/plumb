@@ -19,7 +19,8 @@
     "17": "The test floor",
     "18": "Never write tests that break on harmless changes or pass on real bugs",
     "19": "Write in a neutral technical voice",
-    "20": "Leave the next run less to rediscover"
+    "20": "Leave the next run less to rediscover",
+    "21": "Publish nothing the project hasn't disclosed"
   },
   "steps": {
     "plumb-auto": {
