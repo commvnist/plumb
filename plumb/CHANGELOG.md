@@ -2,7 +2,7 @@
 
 What changes for people using plumb. Versions follow semantic versioning; in Claude Code, run `/plugin marketplace update plumb-marketplace`, then `claude plugin update plumb@plumb-marketplace` in a terminal, to pick up a new one.
 
-## Unreleased
+## 0.43.0 - 2026-12-01
 
 ### Changed
 - Breaking: name plumb-operate, not plumb-ship, in any instruction file that routes deploying: deploys, rollouts, flags, data fixes, credential rotation, incidents and runbooks moved there from plumb-ship and plumb-debug.
