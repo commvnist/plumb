@@ -1,17 +1,19 @@
 ---
 name: plumb-audit
-description: Read-only health report on a codebase, an area of it, or its test suite, ranked by what to fix first. Use for "audit this repo", "tech debt", "security check", "what can I delete", "audit the tests", "prune the tests", "find test gaps". For a diff, branch or pull request, use plumb-review.
+description: Use for "audit this repo", "tech debt", "security check", "what can I delete", "audit the tests", "prune the tests", "find test gaps": a read-only health report on a codebase, an area of it, or its test suite, ranked by what to fix first. A diff, branch or pull request is plumb-review's; a compliance audit's evidence, plumb-docs'.
 ---
 
 # Plumb: audit
 
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+
 An audit changes nothing. Mode: `code`, `tests` or `both`. For a repository too large for one session, run the project's checks once, then one plumb-auditor agent per area with its area's results, and merge and re-rank their findings; say which you did, or why it fits one session.
 
-Code: bugs the system can actually produce, security holes, traced from where untrusted input enters (a check the code needs and lacks is a finding, never an unchecked area), leaked secrets (location, never value), dependencies the project can't vouch for, untested logic, dead code. Tests: load plumb-test, classify each test by plumb-test's "Keep, merge, rewrite or delete", and find gaps by risk, not coverage, each shown, where it can be, by a break the suite survives.
+Code: bugs the system can actually produce, security holes, traced from where untrusted input enters (a check the code needs and lacks is a finding, never an unchecked area), leaked secrets (location, never value), dependencies the project can't vouch for, untested logic, dead code. Tests: load plumb-test, classify each test by plumb-test's "Keep, merge, rewrite or delete", and find gaps by risk, not coverage, each shown, where it can be, by a break the suite survives. Debt (code that makes change costly) is ranked apart from defects, by its interest: how often the history shows the code changing, times what each change costs because of it, each item with the change that pays it down and what that saves.
 
 ## Output
 
-- **Fix first:** <findings, at most 15, ranked, then "N more on request">
+- **Fix first:** <findings, at most 15, ranked by impact on users or data times likelihood, both stated on each finding in the charter's brackets (a vulnerability also by the project's severity scale, else CVSS's qualitative rating), then debt ranked by interest, then "N more on request">
 - **Delete:** <items, each with the search that shows it unused and what that search can't see>
 - **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n>
 - **Verified:** <command> → <result>

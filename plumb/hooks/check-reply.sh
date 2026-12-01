@@ -8,18 +8,26 @@
 input=$(cat)
 
 printf '%s' "$input" | grep -Eq '"stop_hook_active" *: *true' && exit 0
-transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
-  | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
-[ -r "$transcript" ] || exit 0
+# The reply, still JSON-escaped: Claude Code and Codex give it as last_assistant_message. The transcript is
+# read only where the input has no such field (Copilot CLI), since Claude Code writes it asynchronously and
+# its last line may still be the previous reply.
+reply=$(printf '%s' "$input" | grep -Eo '"last_assistant_message" *: *"([^"\\]|\\.)*"' | head -n 1)
+if [ -z "$reply" ]; then
+  transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
+    | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
+  [ -r "$transcript" ] || exit 0
+  # The text of the last assistant entry that has any.
+  reply=$(grep '"type":"assistant"' "$transcript" | grep '"type":"text"' | tail -n 1 \
+    | grep -Eo '"text" *: *"([^"\\]|\\.)*"')
+fi
 
 # The same credit check-commit.sh applies to a commit (scripts/test_check_reply.py holds the two equal), on text
 # whose newlines are JSON's two characters \n, so a match never runs past the end of a line.
 CREDIT='(^|\\n)(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
 
-# The text of the last assistant entry that has any, still JSON-escaped. Only quoted text is kept: what sits
-# between fences, and an inline code span holding an address, which is how a reply hands over a single trailer.
-fenced=$(grep '"type":"assistant"' "$transcript" | grep '"type":"text"' | tail -n 1 \
-  | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
+# Only quoted text is kept: what sits between fences, and an inline code span holding an address, which is
+# how a reply hands over a single trailer.
+fenced=$(printf '%s\n' "$reply" \
   | awk '{ n = split($0, part, "```")
            for (i = 1; i <= n; i++) {
              if (i % 2 == 0) { print part[i]; continue }

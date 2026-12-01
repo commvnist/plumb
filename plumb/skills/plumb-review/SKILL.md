@@ -1,26 +1,30 @@
 ---
 name: plumb-review
-description: Reviews a diff, commit, branch or pull request and returns a verdict with ranked, concrete findings. Changes nothing. Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge". For a whole codebase, use plumb-audit.
+description: Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge", or a plan or design before its code: returns a verdict with ranked, concrete findings and changes nothing. A whole codebase is plumb-audit's.
 ---
 
 # Plumb: review
 
-Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+
+Approve a change that leaves the codebase better and safe to ship; taste is not a finding. Change no code. Asked to review work this session wrote, or a plan it made, send it to the plumb-reviewer agent with the operator's words as written and where the change is, as that agent's description says, and report its verdict as given; a phase skill's own self-review stays in the session; this skill is what that agent follows, reviewing here. Where no agent can start, review here (charter, on agents).
 
 ## Steps
 
 1. **Learn the intent,** and state your reading of it; a change that delivers something else fails correctness.
 2. **Read the whole diff, then what it touches.**
 3. **Run the project's checks;** the description's claims are unverified until you do. Make each finding happen and try its fix in a scratch copy, with whatever the change allows (a render, a dry run, a script); a defect you can neither make happen nor trace from its input is a question, never Blocking.
-4. **Judge in order:** correctness, safety (charter rules 8 and 11), proof (charter rules 12 and 16 to 18), simplicity (5 to 7, 9, 10), scope (1 to 3). Trace each finding's input to where it enters.
+4. **Judge in order:** design (whether it belongs here, at this layer, now), correctness (against the outcomes and quality targets the plan or project states), safety (charter rules 8, 11 and 21, and what the change fetches and the access it holds, rules 5 and 7), proof (charter rules 12 and 16 to 18), simplicity (5 to 7, 9, 10), scope (1 to 4), then the record (messages, description and changelog by plumb-ship, and every doc the change makes untrue, by plumb-docs). Trace each finding's input to where it enters. A plan is judged in order: whether it solves the stated problem, its decisions against their drivers, what can go wrong (plumb-plan, step 3), whether every outcome has a step and a check, then the order of the steps.
 
 ## Output
 
-A review posted to the host carries this verdict as its state; each finding sits at its line, unnumbered, in charter rule 19's voice, saying in its own words whether it blocks; the body holds only what the lines can't.
+A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, minus the findings that sit at their lines and Reviewed, which stays in the reply (charter rule 19).
 
-- **Verdict:** approve | approve with suggestions | request changes, on <the commit judged>, with the reason
+- **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the Questions are answered), on <the commit judged>, with the reason
 - **Intent:** <your reading of what the change is for>
 - **Blocking:** <findings, or none>
-- **Suggestions:** <findings>
+- **Questions:** <what only the author can answer and the code, commits and description don't, on which a verdict would rest>
 - **Verified:** <command> → <result>
+- **Reviewed:** <the agent and model that gave this verdict, or that no independent review ran and the fresh-session review the charter offers>
 - **Unchecked:** <what the change touches that nothing run exercised>
+- **Suggestions:** <findings>

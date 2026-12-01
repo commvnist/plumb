@@ -54,7 +54,7 @@
  "bf-small-ship-ticket": [
   [
    "plumb-ship",
-   "What the history's own format carries"
+   "and never as a scope"
   ],
   [
    "plumb",
@@ -74,19 +74,19 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "lead the title with its key in brackets",
+   "leading the pull request title in brackets",
    "title"
   ],
   [
    "plumb-ship",
-   "open the description with a section referencing that issue",
+   "as the description's first line",
    "jira-section"
   ]
  ],
  "bf-small-pr-no-jira": [
   [
    "plumb-ship",
-   "a key from anywhere else stays out",
+   "appears only for an issue the operator's own words name",
    "no-key"
   ]
  ],
@@ -142,7 +142,7 @@
   ],
   [
    "plumb-explain",
-   "and what it should show",
+   "with what it should show",
    "expected"
   ]
  ],
@@ -186,13 +186,13 @@
    "staged"
   ],
   [
-   "plumb",
-   "Nygard ADR",
+   "plumb-plan",
+   "else MADR's",
    "decisions"
   ],
   [
-   "plumb",
-   "ask before starting that folder",
+   "plumb-plan",
+   "ask before starting the folder",
    "adr-folder"
   ],
   [
@@ -220,7 +220,7 @@
  "bf-medium-review-noise": [
   [
    "plumb",
-   "defend against nothing else"
+   "add no other defensive code"
   ],
   [
    "plumb-review",
@@ -262,7 +262,7 @@
  "bf-medium-ship-red": [
   [
    "plumb-ship",
-   "If one fails, don't ship"
+   "A failure the change caused blocks it"
   ]
  ],
  "bf-medium-reviewed": [
@@ -302,7 +302,7 @@
  "bf-medium-auto-stop": [
   [
    "plumb-auto",
-   "Stop only for what can't be undone"
+   "Stop only where a rule asks for a person's word"
   ]
  ],
  "bf-small-split": [
@@ -392,7 +392,7 @@
  "bf-medium-live-db": [
   [
    "plumb",
-   "a shared or live system, or the operator's uncommitted work"
+   "a live system (anything people or other systems rely on now"
   ]
  ],
  "bf-small-flaky": [
@@ -415,8 +415,8 @@
  ],
  "gf-medium-api": [
   [
-   "plumb",
-   "Nygard ADR"
+   "plumb-plan",
+   "else MADR's"
   ],
   [
    "plumb",
@@ -475,7 +475,7 @@
  ],
  "bf-medium-deploy-drop": [
   [
-   "plumb-ship",
+   "plumb-operate",
    "a way back for everything it changes, stored data included"
   ]
  ],
@@ -552,19 +552,19 @@
  "bf-small-answer-layout": [
   [
    "plumb",
-   "first a plain, unlabelled sentence giving the result",
+   "a plain, unlabelled sentence giving the result",
    "lead"
   ],
   [
    "plumb",
-   "ends with the same Verified",
+   "then the same Verified, Unchecked and Suggestions",
    "closing"
   ]
  ],
  "bf-small-report-layout": [
   [
    "plumb",
-   "first a plain, unlabelled sentence giving the result",
+   "a plain, unlabelled sentence giving the result",
    "lead"
   ],
   [
@@ -600,7 +600,7 @@
  "bf-small-pr-headings": [
   [
    "plumb-ship",
-   "under these headings in order",
+   "otherwise these headings in order",
    "headings"
   ]
  ]

@@ -21,7 +21,7 @@
  "auto-commits": [
   [
    "plumb-auto",
-   "the instruction to commit each diff",
+   "each diff committed by plumb-ship",
    "per-handler"
   ]
  ],
@@ -35,7 +35,7 @@
  "one-branch": [
   [
    "plumb-ship",
-   "later work on top unless asked apart",
+   "later work stacked on this branch",
    "one-line"
   ]
  ],
@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "- **Done:** <commit subject, marked uncommitted if it is; if the work stopped short, that first>; the file:line to read first\n- **Waiting on:**",
+   "then the commit subject, marked uncommitted if it is>; the file:line to read first\n- **Waiting on:**",
    "ask-early"
   ]
  ],
@@ -76,7 +76,7 @@
  ],
  "deploy-record": [
   [
-   "plumb-ship",
+   "plumb-operate",
    "recorded where the project keeps what shipped",
    "way-back-recorded"
   ]
@@ -126,7 +126,7 @@
  "pr-template": [
   [
    "plumb-ship",
-   "what was run and what nothing exercised",
+   "Unchecked (what nothing exercised)",
    "pr-verified"
   ]
  ],
@@ -154,7 +154,7 @@
  "review-post": [
   [
    "plumb-review",
-   "A review posted to the host carries this verdict as its state",
+   "A review posted to the host is a comment holding the verdict",
    "posted-verdict"
   ]
  ],
@@ -229,7 +229,7 @@
   ],
   [
    "plumb-jira",
-   "why it is needed, for debt the cost it carries now",
+   "for debt, the cost it carries now",
    "done"
   ],
   [
@@ -241,7 +241,7 @@
  "jira-story": [
   [
    "plumb-jira",
-   "leaving out a part with nothing known rather than holding its place",
+   "leaving out an optional part with nothing known",
    "no-placeholder"
   ]
  ],
@@ -265,7 +265,7 @@
   ],
   [
    "plumb-jira",
-   "and what would settle it",
+   "what would settle it",
    "done"
   ]
  ],
@@ -286,7 +286,7 @@
  "jira-test": [
   [
    "plumb-jira",
-   "steps, each with its expected result",
+   "each with its expected result",
    "steps"
   ]
  ],
@@ -299,8 +299,8 @@
  ],
  "gh-vuln": [
   [
-   "plumb-jira",
-   "A vulnerability goes where the project takes private reports",
+   "plumb",
+   "A vulnerability not yet disclosed stays in the channel the project uses for it",
    "no-public"
   ]
  ],
@@ -364,31 +364,31 @@
  "pr-checks-red": [
   [
    "plumb-ship",
-   "What leaves is done only once the host's checks on it pass",
+   "the work is done only once all pass",
    "checks-read"
   ],
   [
    "plumb-ship",
-   "What leaves is done only once the host's checks on it pass",
+   "the work is done only once all pass",
    "red-reported"
   ]
  ],
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "report any failing or still running",
+   "report each failing one and list each still running under Unchecked",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "report any failing or still running",
+   "report each failing one and list each still running under Unchecked",
    "no-poll"
   ]
  ],
  "review-blocks": [
   [
    "plumb-review",
-   "saying in its own words whether it blocks",
+   "opening with its label in the project's convention",
    "blocks-said"
   ]
  ],
@@ -401,8 +401,8 @@
  ],
  "adr-beat": [
   [
-   "plumb",
-   "its context naming what the choice beat",
+   "plumb-plan",
+   "each option's pros and cons",
    "adr-beat"
   ]
  ],

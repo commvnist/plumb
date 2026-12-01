@@ -44,6 +44,15 @@
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/after-push.sh\""
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/check-commit.sh\""
+          }
+        ]
       }
     ],
     "Stop": [

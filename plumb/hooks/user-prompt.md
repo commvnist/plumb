@@ -1,1 +1,1 @@
-plumb: if this request is about code, load each plumb skill it needs that isn't loaded yet, before acting, plumb-auto too when told to go on without stopping.
+plumb: if this request is software work (deciding what to build or how, code, its tooling, its tracking, its docs, or the systems it runs on), load the charter and each plumb skill the session-start index names for the phases this work reaches that isn't loaded yet, before acting, plumb-auto too when told to go on without stopping.

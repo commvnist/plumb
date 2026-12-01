@@ -70,10 +70,10 @@ TABLE = [
     ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
     ("bf-small-pr-headings", "headings",
-     "## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", True),
-    ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Read first\nr", False),
+     "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
+    ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", False),
     ("bf-small-pr-headings", "headings",
-     "## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Read first\nr", False),
+     "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
 ]
 
 
@@ -90,6 +90,22 @@ import run as built  # noqa: E402
 
 class BuiltChecks(unittest.TestCase):
     """The patterns _built/run.py decides with, on what they must and must not match."""
+
+    def test_a_run_in_its_own_worktree_is_judged_there(self):
+        # plumb-auto works in a worktree of its own, so its commits aren't at the checkout's HEAD.
+        with tempfile.TemporaryDirectory() as root:
+            repo = os.path.join(root, "repo")
+            os.makedirs(repo)
+            subprocess.run("git init -q -b main && git -c user.name=d -c user.email=d@x commit -q --allow-empty -m start",
+                           shell=True, cwd=repo, check=True)
+            start = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+            self.assertEqual(built.Run(repo, start, [], "shop-small", None, None, root).work, repo)
+            wt = os.path.join(root, "wt")
+            subprocess.run(f"git worktree add -q -b feat/x {wt} && git -C {wt} -c user.name=d -c user.email=d@x "
+                           "commit -q --allow-empty -m 'feat: x'", shell=True, cwd=repo, check=True)
+            run = built.Run(repo, start, [], "shop-small", None, None, root)
+            self.assertEqual(os.path.realpath(run.work), os.path.realpath(wt))
+            self.assertIn("feat: x", run.commits())
 
     def test_markdown_is_told_from_jira_wiki_markup(self):
         for text in ["**bold**", "```\ncode\n```", "see [the PR](https://x/1)", "call `add`", "## Steps to reproduce",

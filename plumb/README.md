@@ -4,20 +4,24 @@ One engineering philosophy across the whole development lifecycle.
 
 Plumb is not for vibe coding. It is a way of working between an agent and its operator: the operator stays on top of every line, decision and reason, can overturn any choice the agent made, and becomes a better engineer from the suggestions it offers.
 
-**The reviewer is the customer.** Every change is the smallest complete diff that does the job, proven by evidence rather than claims, with one purpose per diff. Everything else (cleanups, extra tests, refactors, hardening) is offered as suggestions.
+**Plumb is plumb: work done with plumb is true to the line.** It is correct; every claim rests on a run a skeptic can repeat; every choice names what it beat and why. A principal engineer who reviews it finds nothing to correct, and the operator who reads it understands all of it and can overturn any of it. That is the bar every rule, step and format in plumb is held to.
+
+Every change is the smallest complete diff that does the job, proven by evidence rather than claims, with one purpose per diff. Everything else (cleanups, extra tests, refactors, hardening) is offered as suggestions.
 
 ## Skills
 
 | Skill | Phase | Does |
 |---|---|---|
 | `plumb` | all | The charter: the rules every other skill inherits |
-| `plumb-plan` | design | Breaks large work into small, independently mergeable diffs |
+| `plumb-plan` | design | Decides what to build and how (requirements, design, choices made in the open, threats) and breaks it into small, independently mergeable diffs |
 | `plumb-build` | implement | Smallest complete change, proof, self-review, suggestions |
 | `plumb-test` | test | When a test should exist and what a good one is |
-| `plumb-debug` | fix | Evidence to root cause to origin fix to one regression test |
+| `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
-| `plumb-ship` | release | Commits, pull requests, merges, changelogs, releases and deploys, only when asked |
+| `plumb-ship` | release | Commits, pull requests, review feedback, merges, hotfixes, changelogs and releases, only when asked |
+| `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents, postmortems and retirement of a running system, one watched, reversible step at a time |
+| `plumb-docs` | document | READMEs, guides, reference, architecture docs and data-built reports, every example run on the commit it describes |
 | `plumb-audit` | maintain | Read-only repository or test-suite audit, ranked |
 | `plumb-jira` | track | Issues, comments and updates in one format, in Jira or any other tracker, written only when asked |
 | `plumb-explain` | any | Walks you through code, a diff or a decision, traced through one real case; changes nothing |
@@ -36,34 +40,35 @@ All three are told to change nothing, and Claude Code gives them no edit tools, 
 ## Flow
 
 ```
-plan → build → (test · debug · refactor as needed) → review → ship (commit, pull request, merge, release, deploy)
-                 audit · explain · jira any time · auto runs the whole line
+plan → build → (test · debug · refactor as needed) → review → ship (commit, pull request, merge, release) → operate (deploy, watch, restore)
+                 audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what was verified, what nothing checked, and any suggestions; an answer or explanation ends with what was verified, what nothing checked and any suggestions. Plan, review and audit use their own labels in the same layout. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, numbered where you might answer by number.
+Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer, explanation or diagnosis ends with the cause where it found one, what was verified, what nothing checked and any suggestions. Every reply and pull request description draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, with everything you might answer numbered in one sequence through the reply.
 
 A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:6 first
-- **Waiting on:** a yes to commit.
+- **Waiting on:** a yes to commit
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6).
-- **Decided:** `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Risk and way back:** a price that parsed before parses the same, and anything else still raises; reverting the commit undoes it
 - **Verified:** `python3 -m unittest` → 6 tests OK; the "1,200.50" test failed on the old code with the same error; the "1,50" test failed against comma stripping, which read it as 150
-- **Unchecked:** the checkout form that calls `parse_price`, which no test drives.
-- **Suggestions:** 1. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Unchecked:** the checkout form that calls `parse_price`, which no test drives
+- **Suggestions:** 2. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
 Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (Nygard ADRs in `docs/adr/` unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 
 Each of these is on purpose:
 
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
-- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch, and reports every assumption it made in place of asking.
+- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops where a rule needs your word: a push, a new dependency, a breaking change, a risk to accept, or a request the code shows rests on a false premise.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
 - **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under your own git identity.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
@@ -89,13 +94,13 @@ Plumb names no model for its agents. Unless you choose, each one runs on your to
 What each role needs, to help you spend where it counts:
 
 - **Scout and auditor** read, search and map. A small, fast model usually does this well, and an audit starts one auditor per area, so their cost multiplies.
-- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
+- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts, unless agents are off). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
 
 Every reply that started an agent says which model each ran on, or that it ran on your tool's default when the tool doesn't report which, so you can see what a run cost and spot a setting that didn't take.
 
 A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: in Claude Code, `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md`. Plumb reads the line wherever your tool loads it.
 
-To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session, except when you ask for an agent yourself: it then starts one and says that it did despite the setting.
+To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one and says that it did despite the setting. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it.
 
 ## Status
 

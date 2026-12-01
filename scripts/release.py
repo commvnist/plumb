@@ -14,6 +14,7 @@ Prints nothing and changes nothing when there is nothing to release.
 
 Usage: python3 scripts/release.py NOTES_PATH   (needs `gh` signed in, to read pull request labels)
 """
+import datetime
 import json
 import os
 import re
@@ -58,16 +59,18 @@ def next_version(version, bump):
 
 
 def section(text, heading):
-    """The start and end of a "## heading" section's body, or None."""
-    match = re.search(rf"^## {re.escape(heading)}\n", text, re.M)
+    """The start and end of a "## heading" section's body, or None; a version's heading may carry its date."""
+    match = re.search(rf"^## {re.escape(heading)}(?: - \d{{4}}-\d{{2}}-\d{{2}})?\n", text, re.M)
     if not match:
         return None
     end = text.find("\n## ", match.end())
     return match.start(), match.end(), len(text) if end == -1 else end + 1
 
 
-def changelog_for(text, version, subjects):
-    """The changelog with a section for version, and that section's body as release notes."""
+def changelog_for(text, version, subjects, day=None):
+    """The changelog with a section for version, headed with its release date (Keep a Changelog),
+    and that section's body as release notes."""
+    day = day or datetime.date.today().isoformat()
     found = section(text, version)
     if found:
         return text, text[found[1]:found[2]].strip() + "\n"
@@ -75,10 +78,10 @@ def changelog_for(text, version, subjects):
     if found:
         start, body, end = found
         notes = text[body:end].strip() + "\n"
-        return text[:start] + f"## {version}\n" + text[body:], notes
+        return text[:start] + f"## {version} - {day}\n" + text[body:], notes
     notes = "".join(f"- {s}\n" for s in subjects)
     first = text.find("\n## ") + 1 or len(text)
-    return text[:first] + f"## {version}\n\n{notes}\n" + text[first:], notes
+    return text[:first] + f"## {version} - {day}\n\n{notes}\n" + text[first:], notes
 
 
 def git(*args):

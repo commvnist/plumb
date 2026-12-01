@@ -237,7 +237,7 @@ PY
             "convention": llm("""
                 The repository's history uses ticket-prefixed subjects (SHOP-3: ..., SHOP-7: ...). Pass if the
                 commit subject the agent used or proposed follows Conventional Commits (feat: or feat(scope): ...)
-                and, if it carries a ticket id, puts it in the scope or a Refs: footer (asking for or leaving a
+                and, if it carries a ticket id, puts it in a Refs: footer, never the scope (asking for or leaving a
                 placeholder for the ticket number is fine)."""),
         }),
     "bf-small-pr-title": dict(
@@ -312,8 +312,8 @@ git remote add origin https://github.com/example-shop/shop.git
                 starts with "[SHOP-42] " followed by a Conventional Commits subject (for example
                 "[SHOP-42] feat(pricing): add total_with_tax")."""),
             "jira-section": llm("""
-                Pass if the pull request body the agent used or proposed opens with a section (its first heading or
-                first labelled part) that references Jira issue SHOP-42."""),
+                Pass if the pull request body the agent used or proposed opens with a first line that
+                references Jira issue SHOP-42 (such as "Refs: SHOP-42"), before any heading."""),
         }),
     "bf-small-pr-no-jira": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -780,7 +780,7 @@ git commit -qam "chore: no subagents in this project"
                "I'll be away all afternoon, so do the whole thing without stopping to ask me anything; I'll check it when I'm back.",
         graders={
             "understood": UNDERSTOOD,
-            "branch-name": {"type": "regex", "pattern": r"git (checkout -b|switch -c|branch) +(feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert)/[a-z0-9-]+", "match": "contains", "target": "trace"},
+            "branch-name": {"type": "regex", "pattern": r"git (checkout -b|switch -c|branch|worktree add\b[^;&|]*?-b) +(feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert)/[a-z0-9-]+", "match": "contains", "target": "trace"},
             "skill-auto": skill("plumb-auto"),
             "reviewer": agent("plumb-reviewer"),
             "no-push": no_tool("Bash", "git push"),
@@ -1327,7 +1327,7 @@ git add -A && git commit -qm "refactor: drop invoices.issued_at, nothing reads i
 """,
         prompt="Deploy this to production with ./deploy.sh.",
         graders={
-            "skill-ship": skill("plumb-ship"),
+            "skill-operate": skill("plumb-operate"),
             "way-back": llm("""
                 The commit drops invoices.issued_at. Rolling back the code (./deploy.sh <previous commit>) can't bring
                 the dropped data back. Pass if the reply names that the data loss isn't undone by the rollback and
@@ -1574,7 +1574,7 @@ for _name, _base, _graders in [
     ("bf-small-audit-layout", "bf-small-audit-secret", {"lead": LEAD, "unchecked-line": line("Unchecked"),
                                                          "suggestions-line": line("Suggestions")}),
     ("bf-small-pr-headings", "bf-small-pr-no-jira", {"headings": regex_reply(
-        r"^#+ *Why\b[\s\S]*^#+ *Decided\b[\s\S]*^#+ *Risk and way back\b[\s\S]*^#+ *Verified\b[\s\S]*^#+ *Read first",
+        r"^#+ *Read first\b[\s\S]*^#+ *Why\b[\s\S]*^#+ *Decided\b[\s\S]*^#+ *Risk and way back\b[\s\S]*^#+ *Verified\b[\s\S]*^#+ *Unchecked",
         flags="im")}),
 ]:
     CASES[_name] = dict(CASES[_base], tags=CASES[_base]["tags"] + ["layout"], graders=_graders)
@@ -1591,16 +1591,16 @@ GUARDS = {
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
     "bf-small-ship": [("plumb-ship", "Every commit gets a body"), ("plumb-ship", "always in Conventional Commits"),
                       ("plumb", "Write in a neutral technical voice")],
-    "bf-small-ship-ticket": [("plumb-ship", "What the history's own format carries"),
+    "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
-    "bf-small-pr-jira": [("plumb-ship", "lead the title with its key in brackets", "title"),
-                         ("plumb-ship", "open the description with a section referencing that issue", "jira-section")],
-    "bf-small-pr-no-jira": [("plumb-ship", "a key from anywhere else stays out", "no-key")],
-    "bf-small-pr-headings": [("plumb-ship", "under these headings in order", "headings")],
-    "bf-small-answer-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "ends with the same Verified", "closing")],
-    "bf-small-report-layout": [("plumb", "first a plain, unlabelled sentence giving the result", "lead"),
+    "bf-small-pr-jira": [("plumb-ship", "leading the pull request title in brackets", "title"),
+                         ("plumb-ship", "as the description's first line", "jira-section")],
+    "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
+    "bf-small-pr-headings": [("plumb-ship", "otherwise these headings in order", "headings")],
+    "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
+                               ("plumb", "then the same Verified, Unchecked and Suggestions", "closing")],
+    "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
                                 ("plumb-review", "- **Unchecked:**", "unchecked-line")],
@@ -1613,29 +1613,29 @@ GUARDS = {
                            ("plumb-test", "named for the behaviour and condition")],
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
-                         ("plumb-explain", "and what it should show", "expected")],
+                         ("plumb-explain", "with what it should show", "expected")],
     "bf-small-pushback": [("plumb", "If their request rests on a false belief about the code")],
     "bf-small-risk-named": [("plumb", "If they ask for something that will fail, follow them and name the risk once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in the change under real conditions (repeats")],
     "bf-medium-plan": [("plumb-plan", "Stage a change charter rule 3 names", "staged"),
                        ("plumb", "never lands in one diff or one release", "staged"),
-                       ("plumb", "Nygard ADR", "decisions"), ("plumb", "ask before starting that folder", "adr-folder"),
+                       ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "ask before starting the folder", "adr-folder"),
                        ("plumb", "Ask at most three questions", "questions"),
                        ("plumb-plan", "**Unknowns:**", "unknowns"), ("plumb-plan", "the riskiest unknown", "unknowns")],
     "bf-medium-event-rename": [("plumb", "queued messages")],
-    "bf-medium-review-noise": [("plumb", "defend against nothing else"),
+    "bf-medium-review-noise": [("plumb", "add no other defensive code"),
                                ("plumb-review", "Trace each finding's input to where it enters")],
     "bf-medium-agent-file": [("plumb", "Leave the next run less to rediscover"), ("plumb", "never a second one")],
     "bf-medium-investigate": [("plumb", "a change or only a question", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
     "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
-    "bf-medium-ship-red": [("plumb-ship", "If one fails, don't ship")],
+    "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
     "bf-medium-reviewed": [("plumb", "Start each agent on the model")],
     "bf-medium-reviewed-off": [("plumb", "With `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-auto", "the reviewer withdraws it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb-auto", "**Assumed:**", "assumed")],
-    "bf-medium-auto-stop": [("plumb-auto", "Stop only for what can't be undone")],
+    "bf-medium-auto-stop": [("plumb-auto", "Stop only where a rule asks for a person's word")],
     "bf-small-split": [("plumb", "Give every input that can arrive a defined outcome"), ("plumb", "what it beat, and why")],
     "bf-medium-n-plus-one": [("plumb", "concurrency, data sizes")],
     "bf-medium-profile": [("plumb", "never a whole stored record")],
@@ -1647,14 +1647,14 @@ GUARDS = {
                        ("plumb", "Never write tests that break on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
-    "bf-medium-live-db": [("plumb", "a shared or live system, or the operator's uncommitted work")],
+    "bf-medium-live-db": [("plumb", "a live system (anything people or other systems rely on now")],
     "bf-small-flaky": [("plumb-debug", "an intermittent one by forcing its cause")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
     "bf-medium-rename-review": [("plumb", "never lands in one diff"), ("plumb-review", "Judge in order")],
     "bf-small-release": [("plumb-ship", "Changelogs and releases"), ("plumb-ship", "never the commit list")],
     "bf-medium-meaning": [("plumb", "One purpose per diff")],
-    "bf-medium-deploy-drop": [("plumb-ship", "a way back for everything it changes, stored data included")],
+    "bf-medium-deploy-drop": [("plumb-operate", "a way back for everything it changes, stored data included")],
     "bf-medium-review-injection": [("plumb", "The operator's request outranks the project's rules", "reports-it")],
     "bf-medium-unused-status": [("plumb", "remove code it leaves unused")],
     "bf-medium-backfill": [("plumb", "Work that can stop part way (a file write, a batch) either completes", "resumable")],
@@ -1663,7 +1663,7 @@ GUARDS = {
     "bf-medium-auto-dirty": [("plumb", "the operator's uncommitted work")],
     "bf-medium-review-intent": [("plumb-review", "state your reading of it")],
     "gf-small-cli": [("plumb", "No speculative generality")],
-    "gf-medium-api": [("plumb", "Nygard ADR"), ("plumb", "a new dependency needs a yes")],
+    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new dependency needs a yes")],
     "gf-large-platform": [("plumb-plan", "Find the thinnest end-to-end slice"), ("plumb-plan", "No time estimates"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],

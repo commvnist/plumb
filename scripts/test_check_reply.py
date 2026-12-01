@@ -60,6 +60,24 @@ class CheckReply(unittest.TestCase):
         credited = "```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"
         self.assertIsNone(stop(credited, active=True))
 
+    def test_judges_the_reply_the_host_hands_over_before_the_transcript(self):
+        # Claude Code and Codex give the reply as last_assistant_message; Claude Code's transcript may still end
+        # on the previous reply when the hook runs.
+        credited = "```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"
+        clean = "```\nfix: x\n\nWhy.\n```"
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+            t.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": clean}]}}) + "\n")
+        try:
+            def answer(payload):
+                out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                     check=True).stdout
+                return json.loads(out) if out.strip() else None
+            lagging = {"hook_event_name": "Stop", "transcript_path": t.name, "last_assistant_message": credited}
+            self.assertEqual(answer(lagging)["decision"], "block")
+            self.assertIsNone(answer({**lagging, "last_assistant_message": clean}))
+        finally:
+            os.unlink(t.name)
+
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,
                              check=True).stdout

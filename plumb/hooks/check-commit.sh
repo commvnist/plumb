@@ -1,9 +1,10 @@
 #!/bin/sh
-# Runs after each shell command. Skill text alone can't guarantee a commit's
+# Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
 # message, so this catches a commit just made whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
 # the project's hooks, and asks the agent to fix it while it's still unpushed and
-# cheap. Pull request, review and issue text posted with gh is held to the same voice.
+# cheap. Pull request, review and issue text posted with gh, a tracker's CLI or a
+# connector's tool is held to the same voice.
 input=$(cat)
 
 # Only the command counts: a command's output can mention commits too.
@@ -24,6 +25,59 @@ CREDIT='(^|\\n)(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\
 # Whole words only, so I/O, my_var, us-east-1 and @me pass. Posted text arrives JSON-escaped, where a
 # new paragraph starts after a literal \n.
 FIRST="(^|\\\\n|[^[:alnum:]_/@-])(I|I'm|I've|I'll|I'd|[Mm]e|[Mm]y|mine|[Ww]e|[Ww]e're|[Ww]e've|[Uu]s|[Oo]ur|ours)([^[:alnum:]_/'-]|$)"
+
+# A connector's tool that commits or merges gets the commit check on its message; one that writes to a shared
+# system (an issue, a comment, a page, a pull request) posts text as gh does: its text fields are held to the
+# same voice. Only the call's input is read, cut at the tool's response, so text the system already held
+# isn't judged.
+case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
+  *'"mcp__'*)
+    tool=$(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1)
+    call=$(printf '%s' "$input" | sed 's/"tool_response".*//')
+    field() { printf '%s' "$call" | grep -Eo "\"$1\" *: *\"([^\"\\\\]|\\\\.)*\"" | head -n 1 | sed 's/^"[^"]*" *: *"//; s/"$//'; }
+    # A call is judged by what it writes, not by its name: one that writes files to a branch or merges
+    # carries a commit message, and gets the commit check on it, as a local commit does.
+    title=$(field commit_title)
+    message=$(field commit_message)
+    # A message beside a branch is a commit's only where the tool's name says it writes files or commits.
+    if [ -z "$title$message" ] && printf '%s' "$call" | grep -Eq '"branch" *:' \
+      && printf '%s' "$tool" | grep -Eiq '(push|commit|file)'; then
+      message=$(field message)
+    fi
+    if [ -n "$title$message" ]; then
+      note=""
+      if [ -n "$title" ]; then subject=$title; body=$message
+      elif printf '%s' "$tool" | grep -Eiq 'merge'; then
+        # A merge given only a body takes the host's default title, which isn't Conventional Commits.
+        subject=""; body=$message
+        note=" It gave no commit title, so the host's default title was used; set one in Conventional Commits, as plumb-ship says."
+      else subject=$(printf '%s' "$message" | sed 's/\\n.*//'); body=$(printf '%s' "$message" | sed -n 's/^[^\\]*\\n//p'); fi
+      [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
+        || note=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
+      printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
+        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it."
+      printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
+        && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
+      [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
+        || note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator or the project's rules asked for another format."
+      [ -n "$note" ] && say "plumb: check the commit this call just made on the host.$note It is already on the host: tell the operator and propose the corrected message, rewriting it only with their yes."
+      exit 0
+    fi
+    # Writes to the kinds of item plumb-jira and plumb-ship govern, not a chat reply to the operator.
+    printf '%s' "$tool" | grep -Eiq '(create|add|edit|update|comment|transition|reply|write)' || exit 0
+    printf '%s' "$tool" | grep -Eiq '(issue|comment|page|pull|merge_?request|ticket|work_?item|task|story|epic|bug|review|wiki|confluence|jira|linear)' || exit 0
+    posted=$(printf '%s' "$call" \
+      | grep -Eo '"(body|description|comment|commentBody|summary|title|text|content|markdown|message)" *: *"([^"\\]|\\.)*"' \
+      | sed 's/^"[^"]*" *: *"//; s/"$//')
+    [ -n "$posted" ] || exit 0
+    note=""
+    printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
+      && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it."
+    printf '%s\n' "$posted" | grep -Eq "$FIRST" \
+      && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
+    [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
+    exit 0 ;;
+esac
 
 dir=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
 [ -n "$dir" ] || dir=.
@@ -48,10 +102,10 @@ skeleton=$(printf '%s' "$unheredoc" \
       print out }' \
   | sed 's/\\n/;/g' | tr ';&|' '\n\n\n')
 
-# Text posted to a pull request, review or issue is held to the same voice as a commit message,
-# whether it is written inline, read from a file, or sent through the API.
+# Text posted to a pull request, review or issue (by gh, or a tracker's CLI) is held to the same voice as a
+# commit message, whether it is written inline, read from a file, or sent through the API.
 # A quoted gh (bash -c '...') still posts, so only heredoc bodies are left out here.
-if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))'; then
+if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
   posted=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//')
   # A path may be quoted, and gh api -F reads a file named after =@.
   note=""
@@ -122,7 +176,8 @@ not_here() {
   transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
     | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
   agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head -n 1 | sed 's/.*: *"//; s/"$//')
-  [ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
+  # That layout is Claude Code's; where the file isn't there, the given transcript is read as it is.
+  [ -n "$agent" ] && [ -r "${transcript%.jsonl}/subagents/agent-$agent.jsonl" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
   [ -r "$transcript" ] && grep -qF "$unseen" "$transcript" && exit 0
   say "$unseen Check the commit it made against plumb-ship and charter rule 19 where it ran, and amend it there while it's unpushed."
   exit 0
