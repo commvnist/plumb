@@ -24,8 +24,8 @@
   "steps": {
     "plumb-auto": {
       "1": "Read until nothing surprises you",
-      "2": "Pin done",
-      "3": "Plan the diffs",
+      "2": "Plan the diffs",
+      "3": "Pin done",
       "4": "Decide instead of asking",
       "5": "Build each diff",
       "6": "Try to break it",
@@ -60,8 +60,9 @@
     "plumb-plan": {
       "1": "State the goal as outcomes",
       "2": "Find the thinnest end-to-end slice",
-      "3": "Decide only what is expensive to reverse",
-      "4": "Sequence the diffs"
+      "3": "Ask what can go wrong",
+      "4": "Decide only what is expensive to reverse, in the open",
+      "5": "Sequence the diffs"
     },
     "plumb-refactor": {
       "1": "Name the goal",

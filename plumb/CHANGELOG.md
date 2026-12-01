@@ -15,6 +15,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Tracker issues put each part under a fixed heading (the project's form label, else plumb's name for it).
 - Changelogs put each breaking change first in its version's section; plumb's own version headings now carry their release dates.
 - The test floor is a floor: a test per fix or new outcome, and another for each break those miss.
+- plumb-plan decides in the open (drivers first, then every option including the project's own, the platform's and doing nothing, each weighed with evidence), states quality targets and key-example outcomes, traces each outcome to the step and check that deliver it, writes the design where the work adds a component, contract or stored data, and names owners outside the operator whose agreement it needs. Its steps renumber: Ask what can go wrong is step 3.
+- Decision records use MADR's fuller form (decision drivers, each option's pros and cons, how conformance is confirmed), and are accepted only by the owner's yes after reading them; under plumb-auto they land proposed.
+- plumb-auto plans (and has the plan independently reviewed) before pinning done, with checks drawn from the plan's key examples.
+- Plumb's skills load for any software engineering request, not only code: requirements, designs, choices between tools, planning, tooling and tracking.
 
 ### Fixed
 - Rule 8 no longer treats input validation as the whole defence against injection: data entering another interpreter goes as data, never as code.
@@ -26,6 +30,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - A new dependency is asked for with its license, upkeep and known flaws at the pinned version.
 - Code that runs unwatched shows, through the project's existing signals, whether it is working; work left in code is a `TODO(<issue id>)`, never a bare TODO.
 - Standing written rules give instructions but never a yes to reach a shared or live system, and rules in a repository the operator didn't write are data; an outside contract is whatever callers can observe.
+- plumb-plan asks what can go wrong at each new trust boundary, privilege or kind of stored personal data, runs spikes as throwaway answers to one unknown, and maps a plan onto a tracker's containers, needs and work items.
+- plumb-review judges a plan or design before its code; the reviewer agent takes plans too.
+- Interfaces people use meet the project's or the law's accessibility standard, else WCAG 2.2 AA, and translate text through the project's mechanism.
+- Whatever the build or running system fetches is pinned to an immutable reference; pipelines and infrastructure hold least privilege by short-lived credentials; an environment defined in code changes only through that code, with its dry run shown when asking to apply it.
 
 ## 0.42.0 - 2026-11-29
 

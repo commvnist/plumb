@@ -1,6 +1,6 @@
 ---
 name: plumb-review
-description: Reviews a diff, commit, branch or pull request and returns a verdict with ranked, concrete findings. Changes nothing. Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge". For a whole codebase, use plumb-audit.
+description: Reviews a diff, commit, branch, pull request, or a plan or design before its code, and returns a verdict with ranked, concrete findings. Changes nothing. Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge". For a whole codebase, use plumb-audit.
 ---
 
 # Plumb: review
@@ -12,7 +12,7 @@ Approve a change that leaves the codebase better and safe to ship; taste is not 
 1. **Learn the intent,** and state your reading of it; a change that delivers something else fails correctness.
 2. **Read the whole diff, then what it touches.**
 3. **Run the project's checks;** the description's claims are unverified until you do. Make each finding happen and try its fix in a scratch copy, with whatever the change allows (a render, a dry run, a script); a defect you can neither make happen nor trace from its input is a question, never Blocking.
-4. **Judge in order:** design (whether it belongs here, at this layer, now), correctness, safety (charter rules 8 and 11), proof (charter rules 12 and 16 to 18), simplicity (5 to 7, 9, 10), scope (1 to 3), then the record (messages, description, docs and changelog, by plumb-ship). Trace each finding's input to where it enters.
+4. **Judge in order:** design (whether it belongs here, at this layer, now), correctness (against the outcomes and quality targets the plan or project states), safety (charter rules 8 and 11), proof (charter rules 12 and 16 to 18), simplicity (5 to 7, 9, 10), scope (1 to 3), then the record (messages, description, docs and changelog, by plumb-ship). Trace each finding's input to where it enters. A plan is judged in order: whether it solves the stated problem, its decisions against their drivers, what can go wrong (plumb-plan step 3), whether every outcome has a step and a check, then the order of the steps.
 
 ## Output
 

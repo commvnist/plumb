@@ -1,6 +1,6 @@
 ---
 name: plumb-plan
-description: Turns a feature request or larger change into a short plan of small, independently mergeable diffs before any code is written. Use for "plan this", "design", "how should we build", "break this down", or work too big for one diff.
+description: Decides what to build and how before any code is written: requirements, a design, a choice between options, and a plan of small, independently mergeable diffs. Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "threat model", "spike", "how should we build", "break this down", "break it into tickets", or work too big for one diff.
 ---
 
 # Plumb: plan
@@ -11,16 +11,24 @@ A plan is a proposal in the reply. It changes no code and waits for a yes; a ste
 
 1. **State the goal as outcomes,** and map the ground.
 2. **Find the thinnest end-to-end slice:** the first step works from input to output for one narrow case, and what it needs (scaffolding, schema, auth) lands in its diff, never as a setup step before it.
-3. **Decide only what is expensive to reverse,** each with a decision record landing in the diff that makes the choice.
-4. **Sequence the diffs,** each mergeable on its own with main releasable (unfinished work unlinked, or behind a flag a later step removes), the riskiest unknown in the first slice. Stage a change charter rule 3 names: add the new form, migrate, stop using the old, then remove it once shown nothing reads it, each step correct while the one before it still runs on the same data.
+3. **Ask what can go wrong** wherever the work adds or widens a trust boundary, a privilege or the personal data it keeps: how each could be spoofed, tampered with, denied, read, flooded or used to gain more access; and for each kind of personal data, its purpose, who can read it, how long it is kept and how it is erased. Each answer becomes part of a step or a risk the operator accepts by name; a review the project's rules require names its owner under Waiting on.
+4. **Decide only what is expensive to reverse, in the open:** first the drivers (the outcomes and qualities from the Goal the choice must serve), then every option that could meet them, the project's own, the platform's and doing nothing included (charter rule 5), then each option against each driver with its evidence; choose the option the evidence favours, and land its record in the diff that makes the choice.
+5. **Sequence the diffs,** each mergeable on its own with main releasable (unfinished work unlinked, or behind a flag a later step removes), the riskiest unknown in the first slice. Stage a change charter rule 3 names: add the new form, migrate, stop using the old, then remove it once shown nothing reads it, each step correct while the one before it still runs on the same data.
+
+Where the work adds a component, an outward contract or stored data, the plan's body is its design: what exists and where the work fits (in prose, or a diagram as code the host renders); each new or changed contract written out as its callers will see it (signature or schema, an example call and its response, every error, how it is versioned and, for a call that can be repeated, what a repeat does); each new or changed stored shape with its keys and constraints and what writes and reads it. A contract others consume is agreed before the step that implements it.
+
+A spike answers one Unknown within the effort the operator allows: on a scratch branch never merged, with as little code as answers the question, exempt from the test floor but not from charter rule 13. It ends with the answer, its evidence and the revised plan; code it proved is rebuilt in a step, never promoted.
+
+On an instruction to put the plan in a tracker (plumb-jira): the Goal is the container; each slice its users can use is a need under it, its key examples as acceptance criteria; a step no user sees is a work item under the need it serves, never a need of its own; each step's "after" becomes the tracker's blocking link; each step's pull request carries its item's key (plumb-ship).
 
 ## Output
 
-- **Goal:** <the outcomes, what would show each met, and what is explicitly not a goal>
-- **Steps:** one numbered line per diff: <commit subject> — <what it delivers> — ~<n> lines — <its way back once shipped, or why it has none>
-- **Waiting on:** <a yes, and any questions>
-- **Decided:** one line each: <decision>: <choice>, because <reason, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
+- **Goal:** <the problem and whom it hurts; the outcomes, numbered, each as key examples (a starting state, an action and its observable result, including the edge or failure most likely to be got wrong); each quality the work could miss (speed and capacity at the load it will meet, availability, security, accessibility, localisation, data kept and for how long) as a measurable target, the project's where it has one, else proposed for a yes, else named unknown; and what is explicitly not a goal>
+- **Steps:** one numbered line per diff: <commit subject> — delivers outcomes <numbers> — proven by <the check, and its level: unit, integration or end to end> — after <the steps it needs, or none> — ~<n> lines — <its way back once shipped, or why it has none>. Every outcome is delivered by a step and proven by a check; one that isn't goes under Unknowns.
+- **Waiting on:** <a yes, any questions, and each owner outside the operator whose agreement the plan needs (code owners of what it changes, consumers of a contract it alters, a review the project's rules require)>
+- **Decided:** one line each: <decision>: <choice>, because <the drivers it wins on and the evidence, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
+- **Risk and way back:** <each threat, privacy or delivery risk left open, whom it hurts, and who accepted it>
 - **Verified:** <what was read and run to map the ground, by file:line, and what it showed>
-- **Unknowns:** <each no read settles now, and the step that settles it (a throwaway spike where the answer would change the plan)>
+- **Unknowns:** <each no read settles now, and the step or spike that settles it>
 
 No time estimates.
