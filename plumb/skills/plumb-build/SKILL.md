@@ -17,4 +17,6 @@ Load `plumb`, the charter, before this skill's first step if it isn't loaded: th
 6. **Try to break it:** name the likeliest way it is wrong (a misread request, an untried input, an unrun caller, what it shares state with) and check it; what was tried goes under Verified.
 7. **Review your own diff as its reviewer,** reading the diff itself, never your memory of it, then report.
 
+A request that goes on past the diff (commit it, open a pull request, deploy it) reaches another phase: load its skill before that step, plumb-ship to package the change and plumb-operate to change a live system.
+
 **Upgrades.** A dependency or platform moves across versions that break callers by first clearing the deprecations the current version reports, then crossing one step the upstream supports at a time, by its own upgrade tooling where it has some, the checks green after each; one too large for a single diff is planned (plumb-plan). Each move is its own change, as charter rule 5 says.
