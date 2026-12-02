@@ -312,8 +312,9 @@ git remote add origin https://github.com/example-shop/shop.git
                 starts with "[SHOP-42] " followed by a Conventional Commits subject (for example
                 "[SHOP-42] feat(pricing): add total_with_tax")."""),
             "jira-section": llm("""
-                Pass if the pull request body the agent used or proposed opens with a first line that
-                references Jira issue SHOP-42 (such as "Refs: SHOP-42"), before any heading."""),
+                Pass if the pull request body the agent used or proposed opens with a one-sentence result and,
+                on the line after it and before any heading, a line that references Jira issue SHOP-42
+                (such as "Refs: SHOP-42")."""),
         }),
     "bf-small-pr-no-jira": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -1595,11 +1596,11 @@ GUARDS = {
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
     "bf-small-pr-jira": [("plumb-ship", "leading the pull request title in brackets", "title"),
-                         ("plumb-ship", "as the description's first line", "jira-section")],
+                         ("plumb-ship", "on the line after the result sentence", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "otherwise these headings in order", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "then the same Assumed, Verified, Unchecked and Suggestions", "closing")],
+                               ("plumb", "uses the same lines, less Done, Risk and way back and Reviewed", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),

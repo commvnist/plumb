@@ -18,7 +18,7 @@ Approve a change that leaves the codebase better and safe to ship; taste is not 
 
 ## Output
 
-A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, minus the findings that sit at their lines and Reviewed, which stays in the reply (charter rule 19).
+A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, opening with its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion:`, `question:`); the body holds the reply's lines in the same order, Reviewed left out (charter rule 19), each finding still listed under its line by its location and a one-line summary; its full text sits at its line where the host takes a comment on that line, and in the body otherwise. The body alone then gives the verdict and every finding, whatever happens to the line comments.
 
 - **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the Questions are answered), on <the commit judged>, with the reason
 - **Intent:** <your reading of what the change is for>

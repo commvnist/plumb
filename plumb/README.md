@@ -21,7 +21,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
 | `plumb-ship` | release | Commits, pull requests, review feedback, merges, hotfixes, changelogs and releases, only when asked |
 | `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents, postmortems and retirement of a running system, one watched, reversible step at a time |
-| `plumb-docs` | document | READMEs, guides, reference, architecture docs and data-built reports, every example run on the commit it describes |
+| `plumb-docs` | document | READMEs, guides, reference, architecture docs, data-built reports and skills agents load, every example run on the commit it describes |
 | `plumb-audit` | maintain | Read-only repository or test-suite audit, ranked |
 | `plumb-jira` | track | Issues, comments and updates in one format, in Jira or any other tracker, written only when asked |
 | `plumb-explain` | any | Walks you through code, a diff or a decision, traced through one real case; changes nothing |
@@ -44,7 +44,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer, explanation or diagnosis ends with the cause where it found one, what was verified, what nothing checked and any suggestions. Every reply and pull request description draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, with everything you might answer numbered in one sequence through the reply.
+Every reply has one layout: a plain sentence with the result as it stands, then labelled lines in one fixed order, listed with what each holds in the charter's Output (`skills/plumb/SKILL.md`). A change's report uses each line it has something to say under, including what it assumed without asking you (Assumed: overturn any of it by number) and who reviewed it (Reviewed); an answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed. Every reply and pull request description draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, with everything you might answer numbered in one sequence through the reply.
 
 A report for a small change reads like this:
 
@@ -54,10 +54,11 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 - **Waiting on:** a yes to commit
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6).
 - **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Assumed:** 2. A typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
 - **Risk and way back:** a price that parsed before parses the same, and anything else still raises; reverting the commit undoes it
 - **Verified:** `python3 -m unittest` → 6 tests OK; the "1,200.50" test failed on the old code with the same error; the "1,50" test failed against comma stripping, which read it as 150
 - **Unchecked:** the checkout form that calls `parse_price`, which no test drives
-- **Suggestions:** 2. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Suggestions:** 3. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
 Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
 

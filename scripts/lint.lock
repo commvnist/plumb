@@ -1,25 +1,25 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3146,
+  "skills/plumb/SKILL.md": 3093,
   "skills/plumb-audit/SKILL.md": 377,
   "skills/plumb-auto/SKILL.md": 1168,
   "skills/plumb-build/SKILL.md": 523,
   "skills/plumb-debug/SKILL.md": 327,
-  "skills/plumb-docs/SKILL.md": 491,
+  "skills/plumb-docs/SKILL.md": 573,
   "skills/plumb-explain/SKILL.md": 192,
-  "skills/plumb-jira/SKILL.md": 1538,
+  "skills/plumb-jira/SKILL.md": 1570,
   "skills/plumb-operate/SKILL.md": 1210,
-  "skills/plumb-plan/SKILL.md": 1423,
+  "skills/plumb-plan/SKILL.md": 1467,
   "skills/plumb-refactor/SKILL.md": 189,
-  "skills/plumb-review/SKILL.md": 598,
-  "skills/plumb-ship/SKILL.md": 1253,
+  "skills/plumb-review/SKILL.md": 637,
+  "skills/plumb-ship/SKILL.md": 1280,
   "skills/plumb-test/SKILL.md": 307,
   "agents/plumb-auditor.md": 97,
   "agents/plumb-reviewer.md": 125,
   "agents/plumb-scout.md": 75,
-  "hooks/session-start.md": 183,
+  "hooks/session-start.md": 184,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1153
+  "always loaded": 1160
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
@@ -40,6 +40,10 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "changes if it is wrong> - **risk and way back **": [
+   "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report load each plumb skill named below the same way before the part of the work it governs": [
@@ -88,6 +92,10 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "taken without asking costliest to be wrong first the reading its support and": [
+   "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "the search that shows it unused and what that search can't": [

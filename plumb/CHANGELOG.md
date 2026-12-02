@@ -16,6 +16,15 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - A check skipped or left unrun because a request or project rule said so is reported as that.
 - A skill written for a project is followed once from its saved file before it is reported done.
 - Dependency moves and migrations are set out in plumb-build (Upgrades, Migrations); the charter points there.
+- A posted review's body lists every finding by location, its full text at the line where the host takes one and in the body otherwise, so the body alone gives the verdict and every finding.
+- A pull request on a project's template puts each fact under the template heading that already holds it; `Refs:` goes on the line after the result sentence.
+- Commit bodies follow the pull request's parts in its order (Why, Decided, Assumed, way back, evidence), each paragraph opening with a sentence so git never reads it as a footer; a merge commit's body is built the same way.
+- Plans gain Assumed and Reviewed lines; an open question goes under Waiting on, not Decided.
+- An answer, explanation or diagnosis uses the report's lines less Done, Risk and way back and Reviewed, so its questions sit under Waiting on.
+- A skill-shaped artifact's parts are headings in the markup its destination uses (a file's next heading level, an issue form's), so a runbook's Steps can be linked.
+- Every report built from data ends with a Method part (source, query, period, population, exclusions, definition).
+- Tracker and pull request comments put each part under the charter label that holds it, in the charter's order.
+- Skills written for a project are plumb-docs' work ("write a skill").
 
 ### Added
 - Each release's cleaned zip carries a signed build-provenance attestation: `gh attestation verify plumb-<tag>-clean.zip --repo commvnist/plumb` shows it was built by plumb's release workflow from the tagged commit.

@@ -34,9 +34,11 @@ On an instruction to put the plan in a tracker (plumb-jira): the Goal is the con
 - **Goal:** <the problem and whom it hurts; the outcomes, as O1, O2, …, each as key examples (a starting state, an action and its observable result, including the edge or failure most likely to be got wrong); each quality the work could miss (speed and capacity at the load it will meet, availability, security, accessibility, localisation, data kept and for how long) as a measurable target, the project's where it has one, else proposed for a yes, else named unknown; and what is explicitly not a goal>
 - **Steps:** one line per diff, S1, S2, …: <commit subject> — delivers <outcome ids> — proven by <the check, and its level: unit, integration or end to end> — after <step ids, or none> — ~<n> lines — <its way back once shipped, or why it has none>. Every outcome is delivered by a step and proven by a check; one that isn't goes under Unknowns.
 - **Waiting on:** <a yes, any questions, and each owner outside the operator whose agreement the plan needs (code owners of what it changes, consumers of a contract it alters, a review the project's rules require)>
-- **Decided:** one line each: <decision>: <choice>, because <the drivers it wins on and the evidence, the operator's where the request chose, or a question>; gives up <what the alternative offered>; record: <its decision record>
+- **Decided:** one line each: <decision>: <choice>, because <the drivers it wins on and the evidence, or the operator's where the request chose; an open question goes under Waiting on>; gives up <what the alternative offered>; record: <its decision record>
+- **Assumed:** <each reading of the request or the ground taken without asking, costliest to be wrong first: the reading, its support, and which outcome or step changes if it is wrong>
 - **Risk and way back:** <each threat, privacy or delivery risk left open, whom it hurts, and who accepted it>
 - **Verified:** <what was read and run to map the ground, by file:line, and what it showed>
+- **Reviewed:** as the charter's
 - **Unknowns:** <each no read settles now, and the step or spike that settles it>
 
 No time estimates.

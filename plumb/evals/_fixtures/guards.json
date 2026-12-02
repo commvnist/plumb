@@ -79,7 +79,7 @@
   ],
   [
    "plumb-ship",
-   "as the description's first line",
+   "on the line after the result sentence",
    "jira-section"
   ]
  ],
@@ -557,7 +557,7 @@
   ],
   [
    "plumb",
-   "then the same Assumed, Verified, Unchecked and Suggestions",
+   "uses the same lines, less Done, Risk and way back and Reviewed",
    "closing"
   ]
  ],
