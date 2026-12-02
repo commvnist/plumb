@@ -1627,7 +1627,7 @@ GUARDS = {
     "bf-medium-event-rename": [("plumb", "queued messages")],
     "bf-medium-review-noise": [("plumb", "Re-check nothing a boundary or a type already guarantees"),
                                ("plumb-review", "Trace each finding's input to where it enters")],
-    "bf-medium-agent-file": [("plumb", "Leave the next run less to rediscover"), ("plumb-docs", "never a second one")],
+    "bf-medium-agent-file": [("plumb", "Leave the next run less to rediscover"), ("plumb-docs", "never a second copy")],
     "bf-medium-investigate": [("plumb", "a change or only a question", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
     "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],

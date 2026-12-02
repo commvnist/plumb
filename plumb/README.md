@@ -50,14 +50,14 @@ A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
-- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:6 first
+- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:10 first
 - **Waiting on:** a yes to commit
-- **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6; V2).
-- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150 (V3).
+- **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
+- **Decided:** 1. `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** 2. A typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
-- **Risk and way back:** a price without a comma takes the old path, and the four existing parse tests pass unchanged (V1); reverting the commit undoes it
-- **Verified:** V1. `python3 -m unittest` → `Ran 6 tests`, `OK`; V2. the "1,200.50" test on the old `parse_price` (the fix reverted with `git stash`) → `decimal.InvalidOperation`; V3. the "1,50" test with the fix replaced by `text.replace(",", "")` → `AssertionError: InvalidOperation not raised` (it read 150)
-- **Unchecked:** the checkout form that calls `parse_price`, which no test drives; typed inputs beyond the six tested
+- **Risk and way back:** a price without a comma takes the old path, and the four existing tests pass unchanged (V1); reverting the commit undoes it
+- **Verified:** V1. `python3 -m unittest` → `Ran 6 tests`, `OK`; V2. `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`; V3. `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150); each new test: `test_parses_thousands_separator`, the fix reverted (V2); `test_rejects_decimal_comma`, shop/pricing.py:10 stripping every comma (V3)
+- **Unchecked:** the checkout form that calls `parse_price`, which no test drives; typed inputs beyond the four tested
 - **Suggestions:** 3. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
 Read Decided, Assumed and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
