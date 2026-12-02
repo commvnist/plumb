@@ -111,4 +111,4 @@ Plumb's behaviour is checked by seeded tasks in [evals/](evals/README.md), and C
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them, unless an eval shows the reason changes what agents do.
+To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them.

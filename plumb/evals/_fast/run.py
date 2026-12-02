@@ -1,4 +1,4 @@
-"""The fast eval tier, the default gate for a change to plumb's text: static checks, then only the cases and
+"""The fast eval tier, run for a change to plumb's text (ADR 21): static checks, then only the cases and
 routing probes _fast/affected.py selects, the new wording against main, decided by _built/gate.py.
 
   python3 _fast/run.py --judge <the strongest model> [--base origin/main] [--runs 6] \

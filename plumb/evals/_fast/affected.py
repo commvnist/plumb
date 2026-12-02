@@ -45,7 +45,7 @@ NUMBERED = re.compile(r"^(\d+)\. \*\*")
 ITEM = re.compile(r"^(\d+\. |- )")
 # A selection this large saves little over the whole suite and misses what the rest would have shown.
 FULL_SHARE = 0.6
-# The gate each selected case answers, strongest first (plumb/evals/README.md, "The default gate").
+# The gate each selected case answers, strongest first (plumb/evals/README.md, "The fast tier").
 RANK = ["feature", "hold", "guard"]
 AGENTS = {name[:-3] for name in os.listdir(os.path.join(PLUGIN, "agents"))}
 
