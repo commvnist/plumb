@@ -223,6 +223,15 @@ class CheckCommit(unittest.TestCase):
             ('jira issue comment add PROJ-1 "We reproduced it."', "first person"),
             ('acli jira workitem search --jql "text ~ \\"my order\\""', None),
             ('acli jira workitem create --summary "Fix tax" --description "Fixes tax.\n\nGenerated with Claude Code"', "credits an AI tool"),
+            # A close, reopen or move posts its comment with it.
+            ('gh issue close 12 --comment "I fixed this."', "first person"),
+            ('gh pr close 5 --comment "We dropped this."', "first person"),
+            ('gh issue reopen 12 --comment "I still see it."', "first person"),
+            ('jira issue move PROJ-1 Done --comment "I fixed it."', "first person"),
+            ('gh issue close 12', None),
+            # A GraphQL mutation posts as the REST paths do; a query reads.
+            ("gh api graphql -f query='mutation { addComment(input: {subjectId: \"I_1\", body: \"I fixed it.\"}) { clientMutationId } }'", "first person"),
+            ("gh api graphql -f query='query { viewer { login } }'", None),
         ]
         for command, flag in cases:
             with self.subTest(command=command):

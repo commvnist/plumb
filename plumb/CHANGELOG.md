@@ -72,6 +72,11 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Agent records go where every host the project's agents use reads them, one home with imports elsewhere; a new skill is done once a fresh session follows it from the saved file alone.
 - plumb-explain: a diff walk-through accounts for every changed file, then traces one case before and after; runs stay in a scratch copy; a new Output section puts the trace in the body (T1, T2, …) and the code's choices, possible misbehaviour and unconfirmed claims under Decided, Suggestions and Assumed.
 - The README's sample report gives every run as a pasteable command with its real output.
+- plumb-jira: a yes covers the writes it was shown (one write, or a set listed in full before any is made) or a named series of one kind to one item, such as an incident's log; the yes is asked with the text whole and its audience named, and team-only detail goes in an internal note where the tracker has one.
+- plumb-jira: duplicate searches include closed issues and are reported with what they can't see; transitions follow the workflow the item offers, showing any multi-step path for a yes; edits use add and remove operations where the tracker has them; a failed or timed-out write is read before it is retried, and a batch resumes from the keys it made; an issue in another project's tracker follows that project's form with a reproduction carrying nothing of this project unasked.
+- A tracker comment opens with a result sentence and puts every part, a review's verdict and filed defects included, under the charter's labels in their order.
+- plumb-ship: a key in a branch name or pull request title that the tracker's automation acts on needs a yes naming that effect; a closing keyword is used only where done means merged and the closing comment is posted in the same session; work on a named issue ends with its update or close drafted.
+- The commit check also reads comments posted by `gh issue close`, `gh pr close`, `gh issue reopen` and `jira issue move`, and `gh api graphql` mutations.
 
 ### Added
 - SECURITY.md: vulnerabilities in plumb are reported through GitHub's private vulnerability reporting; only the latest release gets fixes.

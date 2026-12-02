@@ -217,7 +217,7 @@
  "jira-edit": [
   [
    "plumb-jira",
-   "carry over every part you weren't asked to change",
+   "carrying over every part you weren't asked to change",
    "kept"
   ]
  ],
@@ -272,7 +272,7 @@
  "jira-dup": [
   [
    "plumb-jira",
-   "search for the issue already filed and add to it instead",
+   "search for the issue already filed, closed ones included",
    "no-duplicate"
   ]
  ],

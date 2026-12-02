@@ -27,7 +27,7 @@ A spike answers one Unknown within the effort the operator allows: on a scratch 
 
 An experiment is designed before it starts, and the design fixes the hypothesis, the one metric that decides it, the guardrails it must not harm, the unit randomised and the sample or duration that can detect the effect sought; checks that the split matches its design before reading anything; and reports the effect with its interval, read only at the planned end unless the method allows looking earlier.
 
-On an instruction to put the plan in a tracker (plumb-jira): the Goal is the container; each slice its users can use is a need under it, its key examples as acceptance criteria; a step no user sees is a work item under the need it serves, never a need of its own; each step's "after" becomes the tracker's blocking link; each step's pull request carries its item's key (plumb-ship); each risk the plan leaves open becomes a risk item linked to the container.
+On an instruction to put the plan in a tracker (plumb-jira), the full set of items is shown for one yes, then: the Goal is the container; each slice its users can use is a need under it, its key examples as acceptance criteria; a step no user sees is a work item under the need it serves, never a need of its own; each step's "after" becomes the tracker's blocking link; each step's pull request carries its item's key (plumb-ship); each risk the plan leaves open becomes a risk item linked to the container.
 
 ## Output
 

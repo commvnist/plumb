@@ -102,10 +102,11 @@ skeleton=$(printf '%s' "$unheredoc" \
       print out }' \
   | sed 's/\\n/;/g' | tr ';&|' '\n\n\n')
 
-# Text posted to a pull request, review or issue (by gh, or a tracker's CLI) is held to the same voice as a
-# commit message, whether it is written inline, read from a file, or sent through the API.
+# Text posted to a pull request, review or issue (by gh, or a tracker's CLI, a close's or move's comment
+# included) is held to the same voice as a commit message, whether it is written inline, read from a file, or
+# sent through the REST or GraphQL API.
 # A quoted gh (bash -c '...') still posts, so only heredoc bodies are left out here.
-if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment|merge)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
+if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge|close|reopen)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews|mutation))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment|merge)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment|move|transition)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
   posted=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//')
   # A path may be quoted, and gh api -F reads a file named after =@.
   note=""
