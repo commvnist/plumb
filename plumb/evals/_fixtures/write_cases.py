@@ -1642,7 +1642,7 @@ GUARDS = {
     "bf-medium-profile": [("plumb", "never a whole stored record")],
     "bf-large-reuse": [("plumb", "Take the first rung that works"), ("plumb-build", "send the plumb-scout agent")],
     "bf-large-audit": [("plumb-test", "Keep, merge, rewrite or delete"), ("plumb-audit", "find gaps by risk")],
-    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb", "a defect in several places being one finding")],
+    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb", "a defect in several places is one finding")],
     "bf-large-audit-off": [("plumb", "With `plumb agents: off`")],
     "bf-small-clock": [("plumb", "A defect in the change under real conditions"),
                        ("plumb", "Never write tests that break on harmless changes or pass on real bugs")],

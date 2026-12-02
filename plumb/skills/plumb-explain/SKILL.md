@@ -20,4 +20,4 @@ An explanation changes nothing.
 
 ## Output
 
-The body is the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values. The explained code's choices follow the trace in the body, each with its alternative and what decided it, cited to its record, commit or review thread, else marked as inference; **Decided** holds only choices this explanation made (its scope, its case); each claim the code doesn't show, under **Assumed**; where it could misbehave, under **Suggestions**, in the charter's Findings form.
+The body is the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values. The explained code's choices follow the trace in the body, each with its alternative and what decided it, cited to its record, commit or review thread, else marked as inference. The charter's labelled lines follow, in its Form: Decided holds only choices this explanation made (its scope, its case); each claim the code doesn't show goes under Assumed; where it could misbehave, under Suggestions, numbered, in the charter's Findings form.
