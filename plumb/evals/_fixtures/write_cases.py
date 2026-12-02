@@ -1665,7 +1665,7 @@ GUARDS = {
     "bf-medium-review-intent": [("plumb-review", "state your reading of it")],
     "gf-small-cli": [("plumb", "No speculative generality")],
     "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
-    "gf-large-platform": [("plumb-plan", "Find the thinnest end-to-end slice"), ("plumb-plan", "No time estimates"),
+    "gf-large-platform": [("plumb-plan", "Find the thinnest end-to-end slice"), ("plumb-plan", "No time estimate from judgement"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
     "bf-small-route-away": [("plumb-auto", "won't be there to answer")],
