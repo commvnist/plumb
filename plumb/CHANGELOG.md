@@ -2,7 +2,7 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 1.0.0 - 2026-12-02
 
 ### Changed
 - Breaking: to have plumb-auto continue a run in a new session, ask for that run; a session that finds an earlier run's state now only reports it. To have a run push, merge or post, name that step in the request or say yes when asked: a step named in advance runs only when the run finishes with nothing outstanding, and "take your recommendation" now answers questions only, never approving a push, merge, post, decision record or risk.
