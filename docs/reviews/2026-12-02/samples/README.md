@@ -40,6 +40,11 @@ The samples found regressions that later commits fixed (the commit bodies give t
   paragraph" and gave plumb-explain's labels back to Form; Sonnet 5.5 then used bullets at `13f18dc` and
   `b903135`, but not at `dafc7e2` or `5ee2d90`.
 
+`c88d06b`, after these samples, changed three charter wordings: rule 11's "or non-reversible reference" was
+restored as round 1 accepted it, and two shortenings changed no meaning. The third independent review sampled
+the report and explanation cases there (`iterations/c88d06b/`). Each reply still opens with a plain sentence
+giving the result or the answer, and `measure.py` gives the same picture as at `5ee2d90`.
+
 Still open, reported rather than fixed:
 
 - **Numbering restarts per line.** With answerable items now numbered, both models restart at 1 on each
