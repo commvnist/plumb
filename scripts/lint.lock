@@ -8,7 +8,7 @@
   "skills/plumb-docs/SKILL.md": 644,
   "skills/plumb-explain/SKILL.md": 192,
   "skills/plumb-jira/SKILL.md": 1590,
-  "skills/plumb-operate/SKILL.md": 1381,
+  "skills/plumb-operate/SKILL.md": 2277,
   "skills/plumb-plan/SKILL.md": 1753,
   "skills/plumb-refactor/SKILL.md": 309,
   "skills/plumb-review/SKILL.md": 1105,
@@ -19,7 +19,7 @@
   "agents/plumb-scout.md": 115,
   "hooks/session-start.md": 185,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1198
+  "always loaded": 1207
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
