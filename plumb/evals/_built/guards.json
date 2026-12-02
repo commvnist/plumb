@@ -350,7 +350,7 @@
  "claim-bounded": [
   [
    "plumb",
-   "from a run chosen to show the claim false if it is; claim no more than it shows",
+   "chosen to show the claim false if it is; claim no more than it shows",
    "falsify-tried"
   ]
  ],

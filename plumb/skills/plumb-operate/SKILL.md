@@ -13,13 +13,15 @@ A live system's users feel every step taken on it, so each change to it is one t
 
 Any change to what a live system runs or holds (a deploy, a flag, configuration, a data fix, a one-off command) goes out only on a yes for that change (charter rule 2), with a way back for everything it changes, stored data included (or a yes for a step with none), recorded where the project keeps what shipped. Before it starts, name the signals users would feel, each with its threshold against the unchanged share or the hour before, and how long each share is watched for the traffic it gets to show a failure; release to the smallest share the system allows, widen share by share, and at the first breach go back first, under the same instruction. It is done once the version or digest serving is confirmed to be the one intended, the changed path has been exercised where it runs, and every signal held through the last share.
 
+An environment the project defines in code changes only through that code, with its dry run (what it creates, changes and destroys, and what that costs) shown when asking for the yes to apply it.
+
 A data fix first shows, read-only, how many records it will touch and keeps what it overwrites, then runs in bounded batches inside transactions; a migration on shared data is first rehearsed on a copy of its size.
 
 Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work (charter rule 2).
 
 A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
 
-The report's Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> → <reading before> → <reading after>, at <time>`.
+The report's Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> (its query or dashboard, the share and window read) → <reading before, or in the control> → <reading after>, at <time and zone>`.
 
 ## Signals and alerts
 

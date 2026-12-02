@@ -25,6 +25,12 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Every report built from data ends with a Method part (source, query, period, population, exclusions, definition).
 - Tracker and pull request comments put each part under the charter label that holds it, in the charter's order.
 - Skills written for a project are plumb-docs' work ("write a skill").
+- Verified gives each run whole and pasteable, with its result in the run's own words (exit status and counts, skipped included) from its complete output; every run made for a claim is reported; runs carry letters (V1) that other lines cite, and an uncited claim reads as inferred.
+- A read shows what the text says; what code does at run time needs a run or goes under Unchecked. Sources outside the repository are cited at a version or date by a lasting link; pipeline runs by link or id.
+- A claim about every case needs a run that covers them all; a claim that something is absent gives its search and what it can't see; a run resting on a scratch script or temporary edit gives it in full; a new test's break is given as a commit or diff.
+- A review repeats the run behind each claim in the description, commits and changelog; a claim with no repeatable run is a finding.
+- A rollout's signal readings name their query or dashboard, the share and window read, and the time zone.
+- Moved out of the charter to the skill that applies them: quality methods and interface accessibility (plumb-build's Qualities), infrastructure-as-code dry runs (plumb-operate), speed guards (plumb-test), and where learned facts are recorded (plumb-docs' Agent records).
 
 ### Added
 - Each release's cleaned zip carries a signed build-provenance attestation: `gh attestation verify plumb-<tag>-clean.zip --repo commvnist/plumb` shows it was built by plumb's release workflow from the tagged commit.

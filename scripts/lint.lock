@@ -1,19 +1,19 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3093,
+  "skills/plumb/SKILL.md": 3147,
   "skills/plumb-audit/SKILL.md": 377,
   "skills/plumb-auto/SKILL.md": 1168,
-  "skills/plumb-build/SKILL.md": 523,
+  "skills/plumb-build/SKILL.md": 618,
   "skills/plumb-debug/SKILL.md": 327,
-  "skills/plumb-docs/SKILL.md": 573,
+  "skills/plumb-docs/SKILL.md": 644,
   "skills/plumb-explain/SKILL.md": 192,
   "skills/plumb-jira/SKILL.md": 1570,
-  "skills/plumb-operate/SKILL.md": 1210,
+  "skills/plumb-operate/SKILL.md": 1260,
   "skills/plumb-plan/SKILL.md": 1467,
   "skills/plumb-refactor/SKILL.md": 189,
-  "skills/plumb-review/SKILL.md": 637,
+  "skills/plumb-review/SKILL.md": 673,
   "skills/plumb-ship/SKILL.md": 1280,
-  "skills/plumb-test/SKILL.md": 307,
+  "skills/plumb-test/SKILL.md": 352,
   "agents/plumb-auditor.md": 97,
   "agents/plumb-reviewer.md": 125,
   "agents/plumb-scout.md": 75,
@@ -24,6 +24,14 @@
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
    "skills/plumb-review/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "a fix for speed or capacity is guarded": [
+   "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "as a line in the agent instruction file the repo already uses": [
+   "skills/plumb-docs/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "before the part of the work it governs": [
@@ -98,8 +106,8 @@
    "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "the search that shows it unused and what that search can't": [
-   "skills/plumb-audit/SKILL.md",
+  "where the next agent reads before starting a procedure as a skill a": [
+   "skills/plumb-docs/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "why what is wrong or missing without it": [
