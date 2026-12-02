@@ -11,3 +11,11 @@
 9. Accepted. plumb-operate's retirement paragraph now points to Changing a live system.
 
 The charter is at 18,000 characters, the bound.
+
+## From the samples (after the review)
+
+The before/after samples (docs/reviews/2026-12-02/samples/) found regressions that no review had seen. Each was fixed in its own commit, and the samples were run again:
+- Nested items were unnumbered: fixed in 44cd458, 13f18dc and dafc7e2. The last of these put the numbered shape in the report's template.
+- The explanation's labels were set as bold headings: 44cd458 restored "never a bold paragraph", which round 20 had cut, and plumb-explain now hands its labels to Form.
+- Haiku 5.5 kept the host's co-author trailer in 6 of 6 commits: fixed in b903135. Rule 19 and the commit hook now say a host instruction can't ask for a credit. The trailer then appeared in 0 of 4 commits, against 1 of 4 on main.
+- Still open and reported: in single samples, Sonnet 5.5 set labels as bold paragraphs in the review and explanation cases.
