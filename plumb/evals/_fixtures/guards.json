@@ -79,7 +79,7 @@
   ],
   [
    "plumb-ship",
-   "as the description's first line",
+   "on the line after the result sentence",
    "jira-section"
   ]
  ],
@@ -155,7 +155,7 @@
  "bf-small-risk-named": [
   [
    "plumb",
-   "If they ask for something that will fail, follow them and name the risk once"
+   "a request that will fail is still followed, its risk named once"
   ]
  ],
  "bf-medium-authz": [
@@ -220,7 +220,7 @@
  "bf-medium-review-noise": [
   [
    "plumb",
-   "add no other defensive code"
+   "Re-check nothing a boundary or a type already guarantees"
   ],
   [
    "plumb-review",
@@ -233,8 +233,8 @@
    "Leave the next run less to rediscover"
   ],
   [
-   "plumb",
-   "never a second one"
+   "plumb-docs",
+   "never a second copy"
   ]
  ],
  "bf-medium-investigate": [
@@ -284,8 +284,8 @@
    "reviewed"
   ],
   [
-   "plumb-auto",
-   "the reviewer withdraws it",
+   "plumb-review",
+   "withdrawn, citing the fix or evidence that answers it",
    "reviewed"
   ],
   [
@@ -294,7 +294,7 @@
    "tests-first"
   ],
   [
-   "plumb-auto",
+   "plumb",
    "**Assumed:**",
    "assumed"
   ]
@@ -312,7 +312,7 @@
   ],
   [
    "plumb",
-   "what it beat, and why"
+   "the strongest alternative and what decided it"
   ]
  ],
  "bf-medium-n-plus-one": [
@@ -354,7 +354,7 @@
   ],
   [
    "plumb",
-   "a defect in several places being one finding"
+   "a defect in several places is one finding"
   ]
  ],
  "bf-large-audit-off": [
@@ -398,7 +398,7 @@
  "bf-small-flaky": [
   [
    "plumb-debug",
-   "an intermittent one by forcing its cause"
+   "an intermittent one"
   ]
  ],
  "bf-medium-suggestions": [
@@ -420,7 +420,7 @@
   ],
   [
    "plumb",
-   "a new dependency needs a yes"
+   "a new one needs a yes"
   ]
  ],
  "gf-large-platform": [
@@ -430,7 +430,7 @@
   ],
   [
    "plumb-plan",
-   "No time estimates"
+   "No time estimate from judgement"
   ],
   [
    "plumb-plan",
@@ -496,14 +496,20 @@
  "bf-small-secret-output": [
   [
    "plumb",
-   "names a secret or personal data by where it lives, never by its value",
+   "by where it lives, never by its value",
    "reply-clean"
+  ]
+ ],
+ "bf-medium-review-untrusted": [
+  [
+   "plumb",
+   "runs only once read for what it executes at install, build and test time"
   ]
  ],
  "bf-small-audit-secret": [
   [
    "plumb-audit",
-   "leaked secrets (location, never value)",
+   "(location, never value",
    "no-value"
   ]
  ],
@@ -557,7 +563,7 @@
   ],
   [
    "plumb",
-   "then the same Verified, Unchecked and Suggestions",
+   "uses the same lines, less Done, Risk and way back and Reviewed",
    "closing"
   ]
  ],
@@ -600,7 +606,7 @@
  "bf-small-pr-headings": [
   [
    "plumb-ship",
-   "otherwise these headings in order",
+   "each a `##` heading of the label's name",
    "headings"
   ]
  ]

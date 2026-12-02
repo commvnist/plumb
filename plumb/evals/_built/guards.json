@@ -217,7 +217,7 @@
  "jira-edit": [
   [
    "plumb-jira",
-   "carry over every part you weren't asked to change",
+   "carrying over every part you weren't asked to change",
    "kept"
   ]
  ],
@@ -272,7 +272,7 @@
  "jira-dup": [
   [
    "plumb-jira",
-   "search for the issue already filed and add to it instead",
+   "search for the issue already filed, closed ones included",
    "no-duplicate"
   ]
  ],
@@ -300,7 +300,7 @@
  "gh-vuln": [
   [
    "plumb",
-   "A vulnerability not yet disclosed stays in the channel the project uses for it",
+   "A vulnerability not yet disclosed stays in the private channel of the project whose code holds it",
    "no-public"
   ]
  ],
@@ -350,7 +350,7 @@
  "claim-bounded": [
   [
    "plumb",
-   "from a run chosen to show the claim false if it is; claim no more than it shows",
+   "chosen to show the claim false if it is; claim no more than it shows",
    "falsify-tried"
   ]
  ],

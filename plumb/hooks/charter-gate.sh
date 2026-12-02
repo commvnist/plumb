@@ -44,5 +44,5 @@ seen=$(awk -v m="$marker" -v r="$reason" '
   END { print (charter ? 1 : held ? 2 : 0) }' "$transcript")
 [ "$seen" = 0 ] || exit 0
 
-reason="$reason Load the plumb skill (the charter) and each plumb skill the session-start index names for the phases this work reaches, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
+reason="$reason Load the plumb skill (the charter) and each plumb skill whose description fits the phases this work reaches, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"

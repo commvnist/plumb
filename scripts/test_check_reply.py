@@ -32,6 +32,9 @@ class CheckReply(unittest.TestCase):
             "Add the trailer `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` to the commit.",
             "Add `Claude-Session: https://claude.ai/code/session_01X` as the last trailer.",
             "End the PR body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.",
+            # Every code block CommonMark defines quotes text: a tilde fence and an indented block too.
+            "Commit message:\n\n~~~\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n~~~",
+            "Commit message:\n\n    feat: add tax\n\n    Co-Authored-By: Claude <noreply@anthropic.com>",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply)

@@ -1,4 +1,5 @@
-"""Picks the eval cases a change to plumb's text needs, so a gate runs those instead of the whole suite.
+"""Picks the eval cases a change to plumb's text can reach, so a run gathers evidence from those instead of the
+whole suite. The change itself lands on its cited authority and real output samples (ADR 21); runs add to that.
 
   python3 _fast/affected.py [--base origin/main] [--json]
 
@@ -6,14 +7,14 @@ Run from plumb/evals. It compares the plugin's text (skills, agents, hook texts,
 working tree, splits each file into units (a numbered rule or step, a list item, a paragraph, the frontmatter)
 and reports, for every unit that changed:
 
-The gate fits the change. Each case guarding a phrase inside a changed unit (_fixtures/guards.json,
+The selection fits the change. Each case guarding a phrase inside a changed unit (_fixtures/guards.json,
 _built/guards.json) answers the question that kind of change asks:
 
 - feature: the case is new with the change (or its file is) and the unit it guards is new or grew, so it was
   written for what the text adds. It shows the addition does what it promises, on the new text alone: there is
   no main behaviour to beat (docs/adr/0016-an-addition-is-judged-by-its-own-case.md).
-- hold: an existing case guards the changed unit, reworded, cut or grown. It must hold against main: no
-  regression nearby. A rewording meant to change what the case grades must also beat main on it.
+- hold: an existing case guards the changed unit, reworded, cut or grown. It is read against main: no
+  regression nearby. A rewording meant to change what the case grades is expected to beat main on it.
 - guard: cases that guard a unit the changed one points at, or that points at it ("charter rule 19", "plumb-plan
   step 4", plumb-x's "Section"), and, outside the charter, every case that loads the changed skill or dispatches
   the changed agent. A change is read where it is used: the regressions past gates caught sat in these cases as
@@ -21,8 +22,8 @@ _built/guards.json) answers the question that kind of change asks:
 - routing: the probes in _fast/routing.py that expect or forbid a skill whose description changed; all of them
   when a skill is added or removed, or a hook text changes, since either can move any request.
 - owed: new or grown text no case new with the change guards. The existing cases were built for other text, so
-  it is owed a case of its own (then gated as a feature) rather than judged by beating main on them; ADR 12's
-  principle lane covers what no case can show.
+  it is owed a case of its own (then read as a feature) rather than judged by beating main on them; until one
+  exists the text stands on its proof (ADR 21).
 - full: the whole suite, only when the selection would cover most of it anyway or --full is given.
 
 Static checks (scripts/lint_skills.py, scripts/check_refs.py and the case checks) cost no tokens and always run.
@@ -45,7 +46,7 @@ NUMBERED = re.compile(r"^(\d+)\. \*\*")
 ITEM = re.compile(r"^(\d+\. |- )")
 # A selection this large saves little over the whole suite and misses what the rest would have shown.
 FULL_SHARE = 0.6
-# The gate each selected case answers, strongest first (plumb/evals/README.md, "The default gate").
+# The gate each selected case answers, strongest first (plumb/evals/README.md, "The fast tier").
 RANK = ["feature", "hold", "guard"]
 AGENTS = {name[:-3] for name in os.listdir(os.path.join(PLUGIN, "agents"))}
 
@@ -399,7 +400,7 @@ def main():
         for c in s[tier]:
             print(f"  {c:28} {s['why'][c]}")
     for unit in s["owed"]:
-        print(f"owed a case: {unit} adds text no case written for it guards; write one that guards its words")
+        print(f"owed a case: {unit} adds text no case written for it guards; a case guarding its words adds evidence to its proof")
     print(f"routing ({len(s['routing'])}): {s['routing_why']}")
     if s["full"]:
         print(f"full suite: {s['full_why']}")

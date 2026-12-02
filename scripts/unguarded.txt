@@ -9,9 +9,10 @@ plumb-build 1: Size it
 plumb-build 4: Climb the ladder
 plumb-build 6: Try to break it
 plumb-build 7: Review your own diff as its reviewer
-plumb-debug 5: Fix at the origin
-plumb-debug 6: Clean up
-plumb-debug 7: Report
+plumb-debug 4: Measure what it already did
+plumb-debug 6: Fix at the origin
+plumb-debug 7: Clean up
+plumb-debug 8: Report
 plumb-explain 1: Take scope and depth from the question
 plumb-explain 4: Give the reasons
 plumb-explain 5: Say where the code could misbehave

@@ -44,4 +44,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
-        run: gh release upload "$TAG" "plumb-$TAG-clean.zip" --clobber
+        # Without --clobber, a rerun fails rather than replacing a published, attested zip.
+        run: gh release upload "$TAG" "plumb-$TAG-clean.zip"

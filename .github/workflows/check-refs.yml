@@ -6,6 +6,10 @@ on:
   # The release workflow runs these before it publishes.
   workflow_call:
 
+# The checks read the repository and write nothing to it.
+permissions:
+  contents: read
+
 jobs:
   check-refs:
     # The hooks are POSIX sh and run on users' Macs as well as Linux.
@@ -20,18 +24,18 @@ jobs:
           fetch-depth: 0
       - run: python3 scripts/check_refs.py
       - run: python3 scripts/lint_skills.py
-      - run: python3 scripts/test_lint_skills.py
-      - run: python3 scripts/test_fast_select.py
       - run: python3 _fixtures/write_cases.py --check
         working-directory: plumb/evals
       - run: python3 scripts/build_codex.py --check
-      - run: python3 scripts/test_check_commit.py
-      - run: python3 scripts/test_session_start.py
-      - run: python3 scripts/test_charter_gate.py
-      - run: python3 scripts/test_after_push.py
-      - run: python3 scripts/test_release.py
-      - run: python3 scripts/test_graders.py
-      - run: python3 scripts/test_session_env.py
+      # Every test file runs on each system, so a new one can't be left out of CI.
+      - name: Run every scripts/test_*.py
+        run: |
+          status=0
+          for test in scripts/test_*.py; do
+            echo "== $test"
+            python3 "$test" || status=1
+          done
+          exit $status
 
   # A pull request that releases says what changes for users, or the release notes fall back to commit subjects.
   changelog:
@@ -50,5 +54,24 @@ jobs:
           esac
           if ! awk '/^## Unreleased/ { inside = 1; next } /^## / { inside = 0 } inside && /^- / { n++ } END { exit n ? 0 : 1 }' plumb/CHANGELOG.md; then
             echo "This pull request releases ($TITLE): add what changes for users under '## Unreleased' in plumb/CHANGELOG.md."
+            exit 1
+          fi
+      # The bump the title or label proposes and the changelog's breaking entries agree.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          MAJOR: ${{ contains(github.event.pull_request.labels.*.name, 'release:major') }}
+          LOWER: ${{ contains(github.event.pull_request.labels.*.name, 'release:minor') || contains(github.event.pull_request.labels.*.name, 'release:patch') }}
+        run: |
+          breaking_title=false
+          case "$TITLE" in *'!:'*) breaking_title=true ;; esac
+          [ "$MAJOR" = true ] && breaking_title=true
+          [ "$LOWER" = true ] && breaking_title=false
+          if awk '/^## Unreleased/ { inside = 1; next } /^## / { inside = 0 } inside && /^- Breaking:/ { n++ } END { exit n ? 0 : 1 }' plumb/CHANGELOG.md; then
+            breaking_log=true
+          else
+            breaking_log=false
+          fi
+          if [ "$breaking_title" != "$breaking_log" ]; then
+            echo "The release this pull request proposes (breaking: $breaking_title) and plumb/CHANGELOG.md's Unreleased entries starting 'Breaking:' (present: $breaking_log) disagree."
             exit 1
           fi

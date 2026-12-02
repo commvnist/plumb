@@ -21,7 +21,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
 | `plumb-ship` | release | Commits, pull requests, review feedback, merges, hotfixes, changelogs and releases, only when asked |
 | `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents, postmortems and retirement of a running system, one watched, reversible step at a time |
-| `plumb-docs` | document | READMEs, guides, reference, architecture docs and data-built reports, every example run on the commit it describes |
+| `plumb-docs` | document | READMEs, guides, reference, architecture docs, data-built reports and skills agents load, every example run on the commit it describes |
 | `plumb-audit` | maintain | Read-only repository or test-suite audit, ranked |
 | `plumb-jira` | track | Issues, comments and updates in one format, in Jira or any other tracker, written only when asked |
 | `plumb-explain` | any | Walks you through code, a diff or a decision, traced through one real case; changes nothing |
@@ -44,31 +44,53 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then labelled lines in a fixed order. A phase that changes code ends with what was done, what it is waiting on from you, why, what was decided, what could break and how it is undone, what was verified, what nothing checked, and any suggestions; an answer, explanation or diagnosis ends with the cause where it found one, what was verified, what nothing checked and any suggestions. Every reply and pull request description draws on that one set of labels in that one order, so a fact sits in the same place whichever you are reading. All of them are written to be skimmed: formatted text rather than code blocks, one item per line, with everything you might answer numbered in one sequence through the reply.
+Every reply has one layout: a plain sentence with the result as it stands, then labelled lines, always in this order, each left out when it has nothing to say (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
+
+- the format's head lines: Done (what now exists, what's left, where to start reading); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
+- **Waiting on:** what the work needs from you, each yes and question numbered, with any text to be posted shown in full under it
+- **Why:** what is wrong or missing without the change
+- **Decided:** each choice, the strongest alternative and what decided it
+- **Assumed:** each reading taken without asking you, and what changes if it's wrong
+- **Risk and way back:** what could break once shipped, and how it's undone
+- **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
+- **Reviewed:** who reviewed the work independently, or that no one did
+- **Unchecked:** what nothing that ran exercised
+- **Suggestions:** ranked, yours to take or leave
+
+An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings. Numbers mark what you can answer, one sequence through the reply, each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
-- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:6 first
-- **Waiting on:** a yes to commit
-- **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6).
-- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
-- **Risk and way back:** a price that parsed before parses the same, and anything else still raises; reverting the commit undoes it
-- **Verified:** `python3 -m unittest` → 6 tests OK; the "1,200.50" test failed on the old code with the same error; the "1,50" test failed against comma stripping, which read it as 150
-- **Unchecked:** the checkout form that calls `parse_price`, which no test drives
-- **Suggestions:** 2. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:10 first
+- **Waiting on:** 1. Commit: a yes to commit the change as shown
+- **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
+- **Decided:** 2. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
+- **Assumed:** 3. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
+- **Risk and way back:** a price without a comma takes the old path, and the four existing tests pass unchanged (V1); reverting the commit undoes it
+- **Verified:**
+  - V1. `python3 -m unittest` → `Ran 6 tests`, `OK`
+  - V2. `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
+  - V3. `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
+  - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
+  - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
+- **Reviewed:** none ran; a review in a fresh session, given only the request and the diff, is offered
+- **Unchecked:**
+  - the checkout form that calls `parse_price`, which no test drives
+  - typed inputs beyond the four tested
+- **Suggestions:** 4. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
+Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for the choices a reviewer could have made differently, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 
 Each of these is on purpose:
 
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
-- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops where a rule needs your word: a push, a new dependency, a breaking change, a risk to accept, or a request the code shows rests on a false premise.
+- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb-auto/<branch>`; a later session resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
 - **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under your own git identity.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
@@ -104,10 +126,10 @@ To run without subagents, because your budget or tool has none, write `- plumb a
 
 ## Status
 
-Plumb's behaviour is checked by seeded tasks in [evals/](evals/README.md), and CI checks that every numbered rule and step reference still points at the right target (`python3 scripts/check_refs.py`). See [CHANGELOG.md](CHANGELOG.md) for what changes between versions; a change in wording is a change in behaviour.
+Each change to plumb's text is proven by the authority it cites and before/after samples of real output ([ADR 21](../docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md)); seeded tasks in [evals/](evals/README.md) add measured evidence where a case reproduces the failure, and CI checks that every numbered rule and step reference still points at the right target (`python3 scripts/check_refs.py`). See [CHANGELOG.md](CHANGELOG.md) for what changes between versions; a change in wording is a change in behaviour.
 
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them, unless an eval shows the reason changes what agents do.
+To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them.

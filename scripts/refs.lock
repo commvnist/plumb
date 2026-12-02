@@ -20,7 +20,7 @@
     "18": "Never write tests that break on harmless changes or pass on real bugs",
     "19": "Write in a neutral technical voice",
     "20": "Leave the next run less to rediscover",
-    "21": "Publish nothing the project hasn't disclosed"
+    "21": "Keep private things private"
   },
   "steps": {
     "plumb-auto": {
@@ -45,10 +45,11 @@
       "1": "Reproduce",
       "2": "Trace",
       "3": "Name the cause",
-      "4": "Lock it",
-      "5": "Fix at the origin",
-      "6": "Clean up",
-      "7": "Report"
+      "4": "Measure what it already did",
+      "5": "Lock it",
+      "6": "Fix at the origin",
+      "7": "Clean up",
+      "8": "Report"
     },
     "plumb-explain": {
       "1": "Take scope and depth from the question",
@@ -74,8 +75,9 @@
     "plumb-review": {
       "1": "Learn the intent",
       "2": "Read the whole diff, then what it touches",
-      "3": "Run the project's checks;",
-      "4": "Judge in order"
+      "3": "Read what was said before",
+      "4": "Run the project's checks",
+      "5": "Judge in order"
     }
   }
 }

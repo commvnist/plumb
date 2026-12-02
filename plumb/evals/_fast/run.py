@@ -1,5 +1,7 @@
-"""The fast eval tier, the default gate for a change to plumb's text: static checks, then only the cases and
-routing probes _fast/affected.py selects, the new wording against main, decided by _built/gate.py.
+"""The fast eval tier, run for a change to plumb's text (ADR 21): static checks, then only the cases and
+routing probes _fast/affected.py selects, the new wording against main, measured by _built/gate.py. The
+verdicts are evidence offered with the change's proof, never a gate it must pass; the run exits non-zero only
+when a static check fails.
 
   python3 _fast/run.py --judge <the strongest model> [--base origin/main] [--runs 6] \
       [--model claude-haiku-5-5 --model claude-sonnet-5-5] [--baseline DIR] [--dry-run]
@@ -13,8 +15,8 @@ definition changed since its baseline was recorded is run on both arms again.
 
 Each stage is one call: run at 6, read the verdicts, and call again with --runs 18 (the extra runs are added
 to the earlier ones) where gate.py says to run on. The verdicts follow plumb/evals/README.md: feature cases
-on the new arm alone, held and guard cases by gate.py --guard. Nothing here changes the bar a wording must clear; it
-changes which cases are asked.
+on the new arm alone, held and guard cases by gate.py --guard. Selection changes which cases are asked, not
+what their verdicts mean.
 
 --dry-run prints the selection and the number of agent sessions it would start, and starts none; with --judge it
 also counts the earlier runs it would reuse.
@@ -40,7 +42,8 @@ STATIC = [["python3", "scripts/lint_skills.py"], ["python3", "scripts/check_refs
           ["python3", "scripts/test_fast_select.py"],
           ["python3", "scripts/test_graders.py"], ["python3", "scripts/test_discrimination.py"],
           ["python3", "scripts/test_sim.py"], ["python3", "scripts/test_session_env.py"]]
-# A feature's case passes in at least this share of runs on each model, from the first stage of runs (ADR 14).
+# A feature's case is read as passing in at least this share of runs on each model, from the first stage of
+# runs; a reading offered as evidence, never a gate (ADR 21).
 ACCEPT, FIRST_STAGE = 2 / 3, 6
 SUITE_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 
@@ -222,7 +225,7 @@ def main():
     for c in selected:
         print(f"  {c:28} {s['why'][c]}")
     for unit in s["owed"]:
-        print(f"owed a case: {unit} adds text no case written for it guards; write one that guards its words")
+        print(f"owed a case: {unit} adds text no case written for it guards; a case guarding its words adds evidence to its proof")
     if s["full"]:
         print(f"full suite: {s['full_why']}: run every case (claude plugin eval and _built/run.py) instead")
         sys.exit(1 if failed else 0)

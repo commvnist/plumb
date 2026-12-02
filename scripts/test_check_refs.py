@@ -1,0 +1,43 @@
+"""Tests for the relative-link check in scripts/check_refs.py."""
+import importlib.util
+import os
+import subprocess
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("check_refs", os.path.join(HERE, "check_refs.py"))
+check_refs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_refs)
+
+
+def repo(files):
+    root = tempfile.mkdtemp()
+    for path, body in files.items():
+        full = os.path.join(root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as f:
+            f.write(body)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    return root
+
+
+class DeadLinks(unittest.TestCase):
+    def test_a_link_to_a_missing_folder_is_reported(self):
+        root = repo({"docs/reviews/README.md": "Samples are in [samples/](samples/).\n"})
+        self.assertEqual(check_refs.dead_links(root), ["docs/reviews/README.md: [samples/](samples/) names nothing"])
+
+    def test_links_that_resolve_are_not_reported(self):
+        root = repo({"README.md": "See [the ADR](docs/adr/1.md#context), [up](docs/../README.md) and [docs](docs/).\n",
+                     "docs/adr/1.md": "# 1\n"})
+        self.assertEqual(check_refs.dead_links(root), [])
+
+    def test_outside_links_anchors_and_code_are_not_read(self):
+        root = repo({"README.md": "[web](https://example.com/x) [here](#install) [mail](mailto:a@example.com)\n"
+                                  "`[x](missing.md)`\n```\n[y](missing.md)\n```\n"})
+        self.assertEqual(check_refs.dead_links(root), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

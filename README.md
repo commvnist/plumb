@@ -25,15 +25,41 @@ The first command only refreshes the list of versions; the second installs the n
 
 ### How plumb gets loaded
 
-No plugin can make the agent load a skill, so plumb puts the charter's opening and its index of skills into every session itself, and three hooks keep the rest of the charter from being skipped. At session start the agent is given that opening and index and told to load plumb for any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining, retiring or reporting), and each phase's skill as the work reaches it; each new request gets a one-line reminder; and the first edit, commit or push in a session, or since its last compaction, where the charter isn't in the agent's context is held once with a note to load it. The session-start reminder names the installed version, so a session that mixes two versions shows it. A repeat of the held call goes through, so work outside plumb's scope is never stopped. Shell commands are matched by pattern, so an edit made by a script isn't held. The hold works in Claude Code; on Copilot CLI it does nothing (see below), and on Codex it is untested. The first push or new pull request in a session, or since its last compaction, also carries a one-line reminder to offer to record what the session found costly to learn (charter rule 20), since that offer is easy to lose in a long session. And when a turn ends with text proposed for the operator to commit or post that credits an AI tool, such as a co-author trailer a tool added by default, the turn goes on once to send it again without that line (charter rule 19), since that text never passes the commit check.
+No plugin can make the agent load a skill, so plumb puts the charter's opening and its index of skills into every session itself, and three hooks keep the rest of the charter from being skipped. At session start the agent is given that opening and index and told to load plumb for any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining, retiring or reporting), and each phase's skill as the work reaches it; each new request gets a one-line reminder; and the first edit, commit or push in a session, or since its last compaction, where the charter isn't in the agent's context is held once with a note to load it. The session-start reminder names the installed version, so a session that mixes two versions shows it. A repeat of the held call goes through, so work outside plumb's scope is never stopped. Shell commands are matched by pattern, so an edit made by a script isn't held. What works on each host is in the table below. The first push or new pull request in a session, or since its last compaction, also carries a one-line reminder to offer to record what the session found costly to learn (charter rule 20), since that offer is easy to lose in a long session. And when a turn ends with text proposed for the operator to commit or post that credits an AI tool, such as a co-author trailer a tool added by default, the turn goes on once to send it again without that line (charter rule 19), since that text never passes the commit check.
+
+| Part | Claude Code | Codex | Copilot CLI |
+|---|---|---|---|
+| Session-start index and charter opening | works | needs a step: trust the hooks in `/hooks`, else copy the index into AGENTS.md; untested | works |
+| Per-request reminder | works | needs a step (hooks trusted); untested | does nothing: Copilot drops this hook's text |
+| Held first edit, commit or push | works | needs a step (hooks trusted); untested, and it reads a transcript layout Codex doesn't document | does nothing: no transcript is given |
+| Commit check on local commits and CLI posts | works | needs a step (hooks trusted); untested | works, in a run whose hook input wasn't kept |
+| Commit check on connector tools | works | untested | untested |
+| Reminder after a push | works | needs a step (hooks trusted); untested, same transcript caveat | does nothing: no transcript is given |
+| End-of-turn credit check | works | needs a step (hooks trusted); untested | untested |
+| Agents | work | need a step: copy `plumb/codex/agents/*.toml`; not read-only there | work, reading their skills from the path they are sent |
 
 ### What plumb can and can't stop
 
 Plumb's rules are instructions to the agent, not locks. "Nothing outside the diff changes without a yes" (a shared database, a production system, your uncommitted work) is something the agent follows, not something the plugin enforces, and the "read-only" agents still have a shell. To make a live system unreachable, deny it in your tool's permission settings (in Claude Code, `permissions.deny` in settings.json), and keep production credentials out of the agent's environment.
 
-The commit check reads commits in repositories on the agent's machine, commits and merges made through a connector's tool (by the message the call carries), and text posted to pull requests, reviews and issues with `gh`, `glab`, `jira` or `acli`, or through a connector's tool whose name says it writes an issue, comment, page or pull request (in Claude Code; untested elsewhere). A commit the agent hands to another machine, container or job runner is checked only by the text of the command that sends it, and text posted any other way (another CLI, an API called by a script, a chat) isn't checked at all; there, the voice and Conventional Commits rules rest on the agent alone.
+The commit check reads commits in repositories on the agent's machine (made by commit, revert or cherry-pick), commits and merges made through a connector's tool (by the message the call carries) or by `gh pr merge` and `glab mr merge` (by the subject and body they pass), and text posted to pull requests, reviews and issues with `gh`, `glab`, `jira` or `acli` (a close's, reopen's or move's comment and a `gh api graphql` mutation included), or through a connector's tool whose name says it writes an issue, comment, page or pull request. A commit the agent hands to another machine, container or job runner is checked only by the text of the command that sends it, and text posted any other way (another CLI, an API called by a script, a chat) isn't checked at all; there, the voice and Conventional Commits rules rest on the agent alone.
 
 To keep your tool from adding its own co-author line or "Generated with" footer, which plumb otherwise has to ask the agent to remove after each commit, turn it off at the source: in Claude Code, set `"attribution": {"commit": "", "pr": ""}` in settings.json.
+
+### What the hooks run and read
+
+Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names. None makes a network call or writes a file; each prints text for the agent, or nothing.
+
+| Hook | Runs | Reads |
+|---|---|---|
+| `session-start.sh` | at session start and after a compaction | its event, the plugin's version and the charter's opening |
+| `user-prompt.md` (by `cat`) | on each request | nothing else |
+| `charter-gate.sh` | before each edit and shell command | its event and the session's transcript |
+| `check-commit.sh` | after each shell command and connector call | its event, the transcript, the git metadata of the repository a commit was made in, and any file a posting command names (`--body-file`, `--input`, `-F x=@path`) |
+| `after-push.sh` | after each shell command | its event and the transcript |
+| `check-reply.sh` | when a turn ends | its event and, where the event lacks the reply, the transcript |
+
+The transcript holds whatever the session saw, secrets included. The hooks only search it (for the charter, the last reply, or a note they gave before) and print only their own notes, which name at most a file or commit they checked. With auto-update on, a new version's hooks run without your review of them; to review each version first, leave auto-update off and read the diff between releases before updating.
 
 ### Codex
 
@@ -58,7 +84,7 @@ copilot plugin marketplace add commvnist/plumb
 copilot plugin install plumb@plumb-marketplace
 ```
 
-Copilot CLI reads this plugin as it is: the skills, the agents (with the same tool limits as in Claude Code), the session reminder and the commit check. By Copilot's documentation it drops a per-request hook's text and gives the edit hook no transcript, so the per-request reminder and the held first edit, commit or push do nothing there. The end-of-turn credit check is untested there. On Copilot CLI a hook that can't start refuses the call it guards, so plumb's hooks need a POSIX `sh` on the PATH. It was run with Copilot CLI 1.0.109 against a stand-in model, which showed each part loading, the hooks' text reaching the model and an agent starting on the model it was given; it hasn't yet been used for real work with Copilot's own models. A `plumb agents:` line goes in your AGENTS.md or `.github/copilot-instructions.md` (see [Choosing models](plumb/README.md#choosing-models)).
+Copilot CLI reads this plugin as it is: the skills, the agents (with their tool limits, less the skill tool, which Copilot doesn't map, so they read the skills from the path they are sent), the session reminder and the commit check. By Copilot's documentation it drops a per-request hook's text and gives the edit hook no transcript, so the per-request reminder, the held first edit, commit or push, and the reminder after a push, which reads the same transcript, do nothing there. The Copilot CLI run this paragraph describes kept no copy of the hook input it sent, so the hooks' tests use Claude Code's input shape with Copilot's output shape. The end-of-turn credit check is untested there. On Copilot CLI a hook that can't start refuses the call it guards, so plumb's hooks need a POSIX `sh` on the PATH. It was run with Copilot CLI 1.0.109 against a stand-in model, which showed each part loading, the hooks' text reaching the model and an agent starting on the model it was given; it hasn't yet been used for real work with Copilot's own models. A `plumb agents:` line goes in your AGENTS.md or `.github/copilot-instructions.md` (see [Choosing models](plumb/README.md#choosing-models)).
 
 Copilot's cloud agent, which works on issues in GitHub, doesn't load plugins, and VS Code's plugin support hasn't been tried.
 

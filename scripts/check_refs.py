@@ -18,11 +18,15 @@ Every numbered rule and step that no case guards is listed in scripts/unguarded.
 without a case is seen in review: the check fails until the list matches, which --update rewrites.
 An unguarded line is owed a case, not first to cut.
 
+Every relative link in the repository's tracked Markdown names a file or folder that exists, so committed
+text never points a reader at something the commit doesn't hold.
+
 Usage: python3 scripts/check_refs.py [--update]
 """
 import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -33,6 +37,27 @@ BUILT_GUARDS = os.path.join(PLUGIN, "evals", "_built", "guards.json")
 UNGUARDED = os.path.join(ROOT, "scripts", "unguarded.txt")
 NUMBERED = re.compile(r"^(\d+)\. \*\*(.+?)\*\*")
 DASH = r"[–-]"
+
+
+LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+
+
+def dead_links(root):
+    """Each relative link in a tracked Markdown file under root whose target doesn't exist, as
+    "<file>: [text](target) names nothing". Links in code (fenced blocks, inline code) aren't read."""
+    files = subprocess.run(["git", "ls-files", "*.md"], cwd=root, capture_output=True, text=True,
+                           check=True).stdout.split()
+    dead = []
+    for name in files:
+        with open(os.path.join(root, name), encoding="utf-8") as f:
+            text = re.sub(r"`[^`\n]*`", "", re.sub(r"(?ms)^\s*(```|~~~).*?^\s*\1", "", f.read()))
+        for m in LINK.finditer(text):
+            target = m.group(1).split("#")[0]
+            if not target or re.match(r"[a-z][a-z0-9+.-]*:", target, re.I):
+                continue
+            if not os.path.exists(os.path.normpath(os.path.join(root, os.path.dirname(name), target))):
+                dead.append(f"{name}: {m.group(0)} names nothing")
+    return dead
 
 
 def skill_files():
@@ -136,6 +161,18 @@ def main(update):
         if pinned != current:
             errors.append("a numbered rule or step changed its title or number since scripts/refs.lock: "
                           "re-read every reference to it, then run with --update")
+
+    # The README's key to the report lists the labels in the charter's order, so it can't drift from it.
+    labels = re.search(r"\*\*Labels:\*\*.*?then (Waiting on.*?); each uses", texts["plumb"])
+    if labels:
+        order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
+        shown = re.findall(r"^- \*\*([^:*]+):\*\* ", texts["README"].split("A report for a small change")[0], re.M)
+        if shown != order:
+            errors.append(f"plumb/README.md lists the report's labels as {shown}, but the charter's order is {order}")
+    else:
+        errors.append("plumb/SKILL.md: the Labels line's list after \"then\" can't be read")
+
+    errors += dead_links(ROOT)
 
     for e in errors:
         print(e)

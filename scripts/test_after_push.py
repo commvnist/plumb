@@ -34,6 +34,13 @@ def said(out):
 
 
 class AfterPush(unittest.TestCase):
+    def test_a_dry_run_sends_nothing_and_is_not_reminded(self):
+        for command in ("git push --dry-run -u origin feat/tax", "git push -n origin feat/tax"):
+            with self.subTest(command=command):
+                self.assertEqual(run(command, stderr=" * [new branch]      feat/tax -> feat/tax", output=""), "")
+        # A message naming the flag is not the flag.
+        self.assertIn(REMINDER, said(run("git commit -m 'note --dry-run' && git push -u origin feat/tax")))
+
     def test_reminds_after_work_leaves_and_not_otherwise(self):
         cases = [
             ("git push -u origin fix/tax", " * [new branch]      fix/tax -> fix/tax", True),

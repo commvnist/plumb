@@ -8,6 +8,9 @@ input=$(cat)
 command=$(printf '%s' "$input" | grep -Eo '"command" *: *"([^"\\]|\\.)*"' | head -n 1)
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
 printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(git([[:space:]][^;&|]*)?[[:space:]]push|gh[[:space:]]+pr[[:space:]]+create)([[:space:]]|\\|"|$)' || exit 0
+# Only a command that sends counts: a dry run (push's --dry-run or -n, outside any quoted message) doesn't.
+printf '%s' "$command" | sed "s/\\\\\"[^\\\\]*\\\\\"//g; s/'[^']*'//g" \
+  | grep -Eo 'git([[:space:]][^;&|]*)?[[:space:]]push[^;&|]*' | grep -Eq '[[:space:]](--dry-run|-n)([[:space:]]|\\|"|$)' && exit 0
 # Work that didn't leave has nothing to wrap up yet. A push that went through can still print "fatal:"
 # (a failed negotiation it recovers from), so only a sign that it went through counts: a ref update, a
 # branch already up to date, or the new pull request's address. A tool that reports no output passes.

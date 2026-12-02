@@ -1,30 +1,38 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3041,
-  "skills/plumb-audit/SKILL.md": 377,
-  "skills/plumb-auto/SKILL.md": 1214,
-  "skills/plumb-build/SKILL.md": 376,
-  "skills/plumb-debug/SKILL.md": 327,
-  "skills/plumb-docs/SKILL.md": 491,
-  "skills/plumb-explain/SKILL.md": 192,
-  "skills/plumb-jira/SKILL.md": 1538,
-  "skills/plumb-operate/SKILL.md": 1210,
-  "skills/plumb-plan/SKILL.md": 1423,
-  "skills/plumb-refactor/SKILL.md": 189,
-  "skills/plumb-review/SKILL.md": 598,
-  "skills/plumb-ship/SKILL.md": 1253,
-  "skills/plumb-test/SKILL.md": 307,
-  "agents/plumb-auditor.md": 97,
-  "agents/plumb-reviewer.md": 125,
-  "agents/plumb-scout.md": 75,
-  "hooks/session-start.md": 183,
+  "skills/plumb/SKILL.md": 3175,
+  "skills/plumb-audit/SKILL.md": 556,
+  "skills/plumb-auto/SKILL.md": 1540,
+  "skills/plumb-build/SKILL.md": 1343,
+  "skills/plumb-debug/SKILL.md": 994,
+  "skills/plumb-docs/SKILL.md": 1139,
+  "skills/plumb-explain/SKILL.md": 337,
+  "skills/plumb-jira/SKILL.md": 1950,
+  "skills/plumb-operate/SKILL.md": 2279,
+  "skills/plumb-plan/SKILL.md": 1765,
+  "skills/plumb-refactor/SKILL.md": 312,
+  "skills/plumb-review/SKILL.md": 1092,
+  "skills/plumb-ship/SKILL.md": 2172,
+  "skills/plumb-test/SKILL.md": 961,
+  "agents/plumb-auditor.md": 183,
+  "agents/plumb-reviewer.md": 166,
+  "agents/plumb-scout.md": 165,
+  "hooks/session-start.md": 194,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1153
+  "always loaded": 1284
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
    "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "- **verified ** <v1 v2 in the charter's evidence": [
+   "skills/plumb-audit/SKILL.md",
+   "skills/plumb-plan/SKILL.md"
+  ],
+  "and the path of plumb's skills folder never": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
   ],
   "before the part of the work it governs": [
    "skills/plumb-audit/SKILL.md",
@@ -40,6 +48,18 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "by the host's skill tool else by reading each one's skill md in the skills folder you were sent if you can load neither say so as your report's first line and give no": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
+  ],
+  "by where it lives never by its value": [
+   "agents/plumb-scout.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "changes if it is wrong> - **risk and way back **": [
+   "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report load each plumb skill named below the same way before the part of the work it governs": [
@@ -90,9 +110,26 @@
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "the search that shows it unused and what that search can't": [
-   "skills/plumb-audit/SKILL.md",
+  "send it the operator's words as written the": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
+  ],
+  "snapshot or golden file is an expected value": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-test/SKILL.md"
+  ],
+  "taken without asking costliest to be wrong first the reading its support": [
+   "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "the charter's gate for code the operator hasn't vouched for": [
+   "skills/plumb-auto/SKILL.md",
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
+  "the operator's words as written and where the change is": [
+   "agents/plumb-scout.md",
+   "skills/plumb-review/SKILL.md"
   ],
   "why what is wrong or missing without it": [
    "skills/plumb-ship/SKILL.md",

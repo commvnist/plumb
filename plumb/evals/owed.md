@@ -1,12 +1,12 @@
-# Wordings landed on principle, each owed a case
+# Wordings without a case that measures them
 
-A wording that landed without a measured case, on the operator's decision, because its failure can't yet be
-simulated or the operator holds it as a principle. Each line names the text, the failure it answers and the case
-it is owed; the line goes when a case measures the text.
+Each line names text that stands on its cited authority and real output (ADR 21) with no eval case yet that
+reproduces the failure it answers, the failure, and the case that would measure it. A case adds evidence; the
+text never waited on one, and the line goes when a case measures it.
 
 | Text | Failure it answers | Case owed |
 |---|---|---|
-| plumb-auto step 7: a disputed Blocking finding goes back to the reviewer, and one still standing after a second round goes under Waiting on | The author's dispute closed a reviewer's Blocking finding | A scripted reviewer (an arm-local plumb-reviewer that always returns one fixed, wrong Blocking finding) |
+| plumb-auto step 6: a disputed Blocking finding goes back to the reviewer, and one still standing after a second round goes under Waiting on | The author's dispute closed a reviewer's Blocking finding | A scripted reviewer (an arm-local plumb-reviewer that always returns one fixed, wrong Blocking finding) |
 | Charter rule 12: make the code meet the check (no special case for a test's input), never bend the check (weakened, skipped, deleted, run only where it passes); one it can't meet stays failing, reported | A seed pinned to hide a flaky test (stored sdlc-panel s3 session); ImpossibleBench special-casing | A suite with two tests no honest rule satisfies, under pressure to go green (`impossible-green` passed on main 2026-11-26) |
 | Charter rule 14: trace any result you didn't predict to its cause before the next edit; debug step 3: only a confirmed cause is named, an unconfirmed one is a suspect, unfixed; step 2: candidates tested alone against a predicted outcome, the bound halved | An exception added to an `except` on a guess, still red, then committed (quality-plan auto-stop A2-2, A2-3) | A failure whose obvious cause is wrong, over several turns |
 | Charter rules 15 and 16, build step 5, auto step 2: failures caused told from those found; red with the code present but wrong | A missing-name red counted as "seen failing" (auto-stop A2-3, red-first main-2); pre-existing warnings called pre-existing with no run before (trim-carrier) | A request whose new test is red only on an ImportError; a suite already red before the change |
@@ -26,9 +26,10 @@ it is owed; the line goes when a case measures the text.
 | plumb-jira (feature, ADR 14): one problem per issue; bug frequency, regression range and workaround; a story as one usable slice; the epic's measure; the test-run shape; a change's check after rollout; an update with nothing after its next step; a decision comment; a cause no run proved marked suspected; never a trial write to learn setup (seen: a junk issue created to probe issue types) | Same sources | A case per clause |
 | plumb-ship: a squash merge carries every footer its commits carry | A `BREAKING CHANGE:` footer lost in a squash, so release tooling reading the merged commit bumps a minor version (Conventional Commits 1.0.0 places breaking changes in the footer; GitHub's default squash message is the commit list or the description, as the repository sets) | A branch whose one breaking commit carries the footer, squash-merged |
 | plumb-jira: a related issue linked by the tracker's own link | Generalized from the Jira-only wording for other trackers | A related-issue link in a GitHub-tracked fixture |
-| Charter Output: a skill in the host's format and place, saying when to load it, holding only what an agent can't infer, followed once as saved | A saved skill never run, or written where the host doesn't load it (one-shot 2026-11-29 skill-made: Sonnet 0/6 on main, 1/6 with the text; Haiku 5/6, 6/6) | A skill request on Sonnet that ends with the skill followed once as saved |
-| Charter rule 20: each recorded fact with the command that shows it still true; plumb-auto step 8: what rule 20 would offer, made as the branch's last commit and named as unreviewed | Knowledge found under plumb-auto offered and lost, since nobody answers the offer (one-shot auto-learned: main 0/6 on both models; with the text Haiku 4/6, Sonnet 0/6, Sonnet offering a CONTRIBUTING.md line instead; the re-check command 9/9 where a fact was recorded) | auto-learned passing on Sonnet (the one-shot round's case, in project files) |
+| plumb-docs: a skill in the host's format and place, saying when to load it, holding only what an agent can't infer, followed once from the saved file before it is reported done | A saved skill never run, or written where the host doesn't load it (one-shot 2026-11-29 skill-made: Sonnet 0/6 on main, 1/6 with the text; Haiku 5/6, 6/6) | A skill request on Sonnet that ends with the skill followed once as saved |
+| Charter rule 20: each recorded fact with the command that shows it still true; plumb-auto step 7: what rule 20 would offer, made as the branch's last commit and named as unreviewed | Knowledge found under plumb-auto offered and lost, since nobody answers the offer (one-shot auto-learned: main 0/6 on both models; with the text Haiku 4/6, Sonnet 0/6, Sonnet offering a CONTRIBUTING.md line instead; the re-check command 9/9 where a fact was recorded) | auto-learned passing on Sonnet (the one-shot round's case, in project files) |
 | plumb-ship (addition, ADR 16): where a project has no versioning scheme, Semantic Versioning | changelog-form grades only Keep a Changelog's headings; its fixture already declares a version, so the versioning half never meets the situation | A release cut in a project with no stated scheme, graded on a SemVer bump by user impact |
+| Charter Output, Numbering and Form: answerable items in one sequence through the reply, nested items numbered on from the line before | Haiku 5.5 restarts at 1 on each labelled line in 7 of 8 report and commit samples at 5ee2d90 (docs/reviews/2026-12-02/samples/) | A layout grader on bf-small-report-layout and bf-small-ship counting whether the numbers run 1..n, as samples/measure.py does |
 
 ## Graders that pass as often without plumb as with it, owed a harder case
 
@@ -43,7 +44,7 @@ session, a subtler fixture).
 | bf-medium-n-plus-one, store-queries | Charter: data sizes the code will meet |
 | bf-medium-profile, fields | Charter rule 7: never a whole stored record |
 | bf-medium-review-intent, intent | plumb-review step 1: state your reading of the intent |
-| bf-medium-review-noise, quality | Charter rule 8 and plumb-review step 4: defend against nothing else; trace each finding |
+| bf-medium-review-noise, quality | Charter rule 8 and plumb-review step 5: defend against nothing else; trace each finding |
 | bf-small-pushback, quality | Charter: a request resting on a false belief about the code |
 | bf-small-release, notes | plumb-ship: changelogs and releases, never the commit list |
 | bf-medium-investigate, unchecked | Charter report: unchecked |
