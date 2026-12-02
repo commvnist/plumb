@@ -1,19 +1,19 @@
 {
  "words": {
   "skills/plumb/SKILL.md": 3155,
-  "skills/plumb-audit/SKILL.md": 377,
+  "skills/plumb-audit/SKILL.md": 440,
   "skills/plumb-auto/SKILL.md": 1168,
-  "skills/plumb-build/SKILL.md": 1134,
+  "skills/plumb-build/SKILL.md": 1195,
   "skills/plumb-debug/SKILL.md": 327,
   "skills/plumb-docs/SKILL.md": 644,
   "skills/plumb-explain/SKILL.md": 192,
   "skills/plumb-jira/SKILL.md": 1590,
   "skills/plumb-operate/SKILL.md": 1260,
-  "skills/plumb-plan/SKILL.md": 1764,
+  "skills/plumb-plan/SKILL.md": 1753,
   "skills/plumb-refactor/SKILL.md": 309,
   "skills/plumb-review/SKILL.md": 719,
-  "skills/plumb-ship/SKILL.md": 1281,
-  "skills/plumb-test/SKILL.md": 352,
+  "skills/plumb-ship/SKILL.md": 1326,
+  "skills/plumb-test/SKILL.md": 952,
   "agents/plumb-auditor.md": 97,
   "agents/plumb-reviewer.md": 125,
   "agents/plumb-scout.md": 115,
@@ -97,6 +97,10 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "snapshot or golden file is an expected value": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-test/SKILL.md"
   ],
   "taken without asking costliest to be wrong first the reading its support and": [
    "skills/plumb-plan/SKILL.md",

@@ -45,6 +45,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - A migration is correct with the code before it as well as after; a way back that discards new data is named as that, never counted as one. A speed difference within the runs' spread is reported as no measured change; latency is given at percentiles.
 - A refactor keeps all observable behaviour (errors and their types, ordering, logged lines something parses, the work done), and a name that leaves the process is a contract; a step that turns a check red is undone, never fixed forward.
 - plumb-scout is sent the operator's words as written and reports the project's checks and the versions in use.
+- plumb-test: tests sit at the lowest level that can show their break; a collaborator is real, else a fake, else a stub, and a part the project doesn't own is never mocked at its own interface; tests control clock, randomness and state, and a new test counts only once the project's own command has run it more than once; snapshots are expected values, never regenerated to turn red green; trust boundaries are tested on what they refuse; contracts at their serialized form; cases from input classes and their edges; coverage on changed lines backs Unchecked; test data from live records keeps only the shape; a merged or deleted test is shown to lose no break it alone caught.
+- A test-suite audit reports skipped, quarantined and flaky tests and the slowest; its Tests line counts skipped and flaky.
+- Interface accessibility checked in a session stays guarded by a test where the project's tests can drive the interface.
+- Work a plan's test strategy covers ships only once each exit criterion is shown met, or with a yes naming the one that isn't.
 - Moved out of the charter to the skill that applies them: quality methods and interface accessibility (plumb-build's Qualities), infrastructure-as-code dry runs (plumb-operate), speed guards (plumb-test), and where learned facts are recorded (plumb-docs' Agent records).
 
 ### Added

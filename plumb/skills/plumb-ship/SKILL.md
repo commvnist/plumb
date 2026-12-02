@@ -9,7 +9,7 @@ Load `plumb`, the charter, before this skill's first step if it isn't loaded: th
 
 Commit on an instruction, a standing one included; push, open a pull request, merge, tag or publish only on a yes for that step (charter rule 2).
 
-Ship only what the project's checks have passed on as it stands. A failure the change caused blocks it; one shown to predate it (the same failure on the base, or a flaky test with its issue) needs a yes that names it, and is reported; ask before changing code you didn't write. A change to a running system follows plumb-operate.
+Ship only what the project's checks have passed on as it stands. Work a plan's test strategy covers ships only once each of its exit criteria is reported under Verified with the run that shows it met; one not met is named under Done as stopped short, and shipping it anyway needs a yes that names it. A failure the change caused blocks it; one shown to predate it (the same failure on the base, or a flaky test with its issue) needs a yes that names it, and is reported; ask before changing code you didn't write. A change to a running system follows plumb-operate.
 
 After each push, read the host's checks once without waiting: report each failing one and list each still running under Unchecked; the work is done only once all pass.
 

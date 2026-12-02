@@ -9,13 +9,13 @@ Load `plumb`, the charter, before this skill's first step if it isn't loaded: th
 
 An audit changes nothing. Mode: `code`, `tests` or `both`. For a repository too large for one session, run the project's checks once, then one plumb-auditor agent per area with its area's results, and merge and re-rank their findings; say which you did, or why it fits one session.
 
-Code: bugs the system can actually produce, security holes, traced from where untrusted input enters (a check the code needs and lacks is a finding, never an unchecked area), leaked secrets (location, never value), dependencies the project can't vouch for, untested logic, dead code. Tests: load plumb-test, classify each test by plumb-test's "Keep, merge, rewrite or delete", and find gaps by risk, not coverage, each shown, where it can be, by a break the suite survives. Debt (code that makes change costly) is ranked apart from defects, by its interest: how often the history shows the code changing, times what each change costs because of it, each item with the change that pays it down and what that saves.
+Code: bugs the system can actually produce, security holes, traced from where untrusted input enters (a check the code needs and lacks is a finding, never an unchecked area), leaked secrets (location, never value), dependencies the project can't vouch for, untested logic, dead code. Tests: load plumb-test, classify each test by plumb-test's "Keep, merge, rewrite or delete", and find gaps by risk, not coverage, each shown, where it can be, by a break the suite survives; and read what the suite doesn't run or can't be trusted on: each skipped, expected-failure or quarantined test with its issue and age (one without an open issue is a finding), each test the CI history shows both passing and failing on one commit where that history is reachable, and the slowest tests by their share of the run. Debt (code that makes change costly) is ranked apart from defects, by its interest: how often the history shows the code changing, times what each change costs because of it, each item with the change that pays it down and what that saves.
 
 ## Output
 
 - **Fix first:** <findings, at most 15, ranked by impact on users or data times likelihood, both stated on each finding in the charter's brackets (a vulnerability also by the project's severity scale, else CVSS's qualitative rating), then debt ranked by interest, then "N more on request">
 - **Delete:** <items, each with the search that shows it unused and what that search can't see>
-- **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n>
+- **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n> · skipped <n> · flaky <n>
 - **Verified:** <command> → <result>
 - **Unchecked:** <what the audit didn't reach>
 - **Suggestions:** <charter rule 20's offers>
