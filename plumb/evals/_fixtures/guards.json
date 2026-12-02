@@ -220,7 +220,7 @@
  "bf-medium-review-noise": [
   [
    "plumb",
-   "add no other defensive code"
+   "Re-check nothing a boundary or a type already guarantees"
   ],
   [
    "plumb-review",
@@ -294,7 +294,7 @@
    "tests-first"
   ],
   [
-   "plumb-auto",
+   "plumb",
    "**Assumed:**",
    "assumed"
   ]
@@ -420,7 +420,7 @@
   ],
   [
    "plumb",
-   "a new dependency needs a yes"
+   "a new one needs a yes"
   ]
  ],
  "gf-large-platform": [
@@ -557,7 +557,7 @@
   ],
   [
    "plumb",
-   "then the same Verified, Unchecked and Suggestions",
+   "then the same Assumed, Verified, Unchecked and Suggestions",
    "closing"
   ]
  ],

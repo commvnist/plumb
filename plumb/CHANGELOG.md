@@ -4,6 +4,19 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 
 ## Unreleased
 
+### Changed
+- Every report now has an Assumed line (each reading taken without asking, so it can be overturned) and a Reviewed line (who reviewed it, or that no one did); readings past the three questions a reply may ask go under Assumed.
+- A report's opening sentence states the result as it stands, including a check or rollout still unconfirmed.
+- A breaking change is one a reader that ships apart from its writer can meet in both forms (stored data, queued messages, a published API or file format, a credential); a fix that restores documented behaviour, or a change whose every caller changes in the same diff, no longer goes through a staged plan.
+- Libraries declare dependency ranges for their users and pin only in their own lockfile; the project's own builds and deployments stay pinned.
+- A dependency is a rung of its own between the platform and new code: proposed where the code it replaces is costly to get right.
+- Code logs a secret or personal data by its field or a non-reversible reference, never its value.
+- Code returns to each caller only the fields it needs; an invariant the types can't express is asserted rather than left to travel silently.
+- A run whose result depends on more than the commit (a seed, data, a flag, the machine) names it.
+- A check skipped or left unrun because a request or project rule said so is reported as that.
+- A skill written for a project is followed once from its saved file before it is reported done.
+- Dependency moves and migrations are set out in plumb-build (Upgrades, Migrations); the charter points there.
+
 ### Added
 - Each release's cleaned zip carries a signed build-provenance attestation: `gh attestation verify plumb-<tag>-clean.zip --repo commvnist/plumb` shows it was built by plumb's release workflow from the tagged commit.
 

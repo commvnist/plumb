@@ -27,7 +27,4 @@ The run works where it can't touch work it wasn't given: a checkout the host or 
 
 ## Output
 
-The charter's report, with every commit under Done, after the branch, its base commit and the worktree's path (so `git log <base>..<branch>` is the whole run), every diff's choices under Decided, and under Risk and way back anything changed outside the branch, or that nothing was; plus, in their places in the charter's order:
-
-- **Assumed:** <each reading taken without asking, costliest to be wrong first: the reading, its support, and what changes if it is wrong>
-- **Reviewed:** <verdict, reviewer model, what was fixed, each dispute and the reviewer's answer>; it stays in the reply and isn't carried into a pull request
+The charter's report, with every commit under Done, after the branch, its base commit and the worktree's path (so `git log <base>..<branch>` is the whole run), every diff's choices under Decided, and under Risk and way back anything changed outside the branch, or that nothing was; every reading taken without asking goes under Assumed and the review under Reviewed.
