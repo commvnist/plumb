@@ -1,25 +1,25 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3168,
+  "skills/plumb/SKILL.md": 3155,
   "skills/plumb-audit/SKILL.md": 377,
   "skills/plumb-auto/SKILL.md": 1168,
-  "skills/plumb-build/SKILL.md": 618,
+  "skills/plumb-build/SKILL.md": 1134,
   "skills/plumb-debug/SKILL.md": 327,
   "skills/plumb-docs/SKILL.md": 644,
   "skills/plumb-explain/SKILL.md": 192,
   "skills/plumb-jira/SKILL.md": 1590,
   "skills/plumb-operate/SKILL.md": 1260,
-  "skills/plumb-plan/SKILL.md": 1783,
-  "skills/plumb-refactor/SKILL.md": 189,
-  "skills/plumb-review/SKILL.md": 706,
+  "skills/plumb-plan/SKILL.md": 1764,
+  "skills/plumb-refactor/SKILL.md": 309,
+  "skills/plumb-review/SKILL.md": 719,
   "skills/plumb-ship/SKILL.md": 1281,
   "skills/plumb-test/SKILL.md": 352,
   "agents/plumb-auditor.md": 97,
   "agents/plumb-reviewer.md": 125,
-  "agents/plumb-scout.md": 75,
+  "agents/plumb-scout.md": 115,
   "hooks/session-start.md": 184,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1160
+  "always loaded": 1182
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
@@ -101,6 +101,10 @@
   "taken without asking costliest to be wrong first the reading its support and": [
    "skills/plumb-plan/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "the operator's words as written and where the change is": [
+   "agents/plumb-scout.md",
+   "skills/plumb-review/SKILL.md"
   ],
   "why what is wrong or missing without it": [
    "skills/plumb-ship/SKILL.md",
