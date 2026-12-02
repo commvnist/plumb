@@ -284,8 +284,8 @@
    "reviewed"
   ],
   [
-   "plumb-auto",
-   "the reviewer withdraws it",
+   "plumb-review",
+   "withdrawn, citing the fix or evidence that answers it",
    "reviewed"
   ],
   [
@@ -498,6 +498,12 @@
    "plumb",
    "names a secret or personal data by where it lives, never by its value",
    "reply-clean"
+  ]
+ ],
+ "bf-medium-review-untrusted": [
+  [
+   "plumb-review",
+   "Code from the change runs only where it can reach nothing its author couldn't already reach"
   ]
  ],
  "bf-small-audit-secret": [

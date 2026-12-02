@@ -75,8 +75,9 @@
     "plumb-review": {
       "1": "Learn the intent",
       "2": "Read the whole diff, then what it touches",
-      "3": "Run the project's checks",
-      "4": "Judge in order"
+      "3": "Read what was said before",
+      "4": "Run the project's checks",
+      "5": "Judge in order"
     }
   }
 }

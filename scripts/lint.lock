@@ -1,8 +1,8 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3155,
+  "skills/plumb/SKILL.md": 3168,
   "skills/plumb-audit/SKILL.md": 440,
-  "skills/plumb-auto/SKILL.md": 1168,
+  "skills/plumb-auto/SKILL.md": 1158,
   "skills/plumb-build/SKILL.md": 1203,
   "skills/plumb-debug/SKILL.md": 958,
   "skills/plumb-docs/SKILL.md": 644,
@@ -11,8 +11,8 @@
   "skills/plumb-operate/SKILL.md": 1381,
   "skills/plumb-plan/SKILL.md": 1753,
   "skills/plumb-refactor/SKILL.md": 309,
-  "skills/plumb-review/SKILL.md": 719,
-  "skills/plumb-ship/SKILL.md": 1326,
+  "skills/plumb-review/SKILL.md": 1105,
+  "skills/plumb-ship/SKILL.md": 1392,
   "skills/plumb-test/SKILL.md": 961,
   "agents/plumb-auditor.md": 97,
   "agents/plumb-reviewer.md": 125,
