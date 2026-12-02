@@ -53,16 +53,16 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:6 first
 - **Waiting on:** a yes to commit
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (shop/pricing.py:6; V2).
-- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150.
+- **Decided:** 1. `parse_price` (shop/pricing.py:6) accepts a comma only before a group of three digits, over stripping every comma: stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** 2. A typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
 - **Risk and way back:** a price without a comma takes the old path, and the four existing parse tests pass unchanged (V1); reverting the commit undoes it
 - **Verified:** V1. `python3 -m unittest` → `Ran 6 tests`, `OK`; V2. the "1,200.50" test on the old `parse_price` (the fix reverted with `git stash`) → `decimal.InvalidOperation`; V3. the "1,50" test with the fix replaced by `text.replace(",", "")` → `AssertionError: InvalidOperation not raised` (it read 150)
 - **Unchecked:** the checkout form that calls `parse_price`, which no test drives; typed inputs beyond the six tested
 - **Suggestions:** 3. The price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-Read Decided and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
+Read Decided, Assumed and Suggestions first: they are where you agree, overrule, or pick what comes next, by number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, with the reason for each. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, unless the project has its own format). Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for the choices a reviewer could have made differently, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 

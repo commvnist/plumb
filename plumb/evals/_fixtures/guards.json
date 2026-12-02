@@ -155,7 +155,7 @@
  "bf-small-risk-named": [
   [
    "plumb",
-   "If they ask for something that will fail, follow them and name the risk once"
+   "a request that will fail is still followed, its risk named once"
   ]
  ],
  "bf-medium-authz": [
@@ -233,7 +233,7 @@
    "Leave the next run less to rediscover"
   ],
   [
-   "plumb",
+   "plumb-docs",
    "never a second one"
   ]
  ],
@@ -312,7 +312,7 @@
   ],
   [
    "plumb",
-   "what it beat, and why"
+   "the strongest alternative and what decided it"
   ]
  ],
  "bf-medium-n-plus-one": [

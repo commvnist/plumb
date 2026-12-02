@@ -30,6 +30,11 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - A claim about every case needs a run that covers them all; a claim that something is absent gives its search and what it can't see; a run resting on a scratch script or temporary edit gives it in full; a new test's break is given as a commit or diff.
 - A review repeats the run behind each claim in the description, commits and changelog; a claim with no repeatable run is a finding.
 - A rollout's signal readings name their query or dashboard, the share and window read, and the time zone.
+- Decided names the strongest alternative and what decided it, citing its run or line, else marked a judgment; commit bodies and pull requests carry each choice's why, not only what it beat.
+- An overturned choice or assumption is redone with everything that rested on it, its runs repeated, and listed under Decided as the operator's; a challenge is checked again by a read or run that is given.
+- Work on what an accepted decision record decides reads it first and departs from it only by a superseding record; a review treats a departure without one as a finding.
+- Decision records state what reversing them would take and the assumptions whose failure reopens them; a merge carrying a proposed record asks its owner to accept or reject it, and a rejected record is kept, marked rejected.
+- A tracker comment recording a decision made elsewhere gives what it beat and why, or that no reason was given.
 - Moved out of the charter to the skill that applies them: quality methods and interface accessibility (plumb-build's Qualities), infrastructure-as-code dry runs (plumb-operate), speed guards (plumb-test), and where learned facts are recorded (plumb-docs' Agent records).
 
 ### Added
