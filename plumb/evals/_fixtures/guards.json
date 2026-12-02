@@ -606,7 +606,7 @@
  "bf-small-pr-headings": [
   [
    "plumb-ship",
-   "otherwise these headings in order",
+   "each a `##` heading of the label's name",
    "headings"
   ]
  ]

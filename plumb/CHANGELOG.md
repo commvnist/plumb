@@ -77,6 +77,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - A tracker comment opens with a result sentence and puts every part, a review's verdict and filed defects included, under the charter's labels in their order.
 - plumb-ship: a key in a branch name or pull request title that the tracker's automation acts on needs a yes naming that effect; a closing keyword is used only where done means merged and the closing comment is posted in the same session; work on a named issue ends with its update or close drafted.
 - The commit check also reads comments posted by `gh issue close`, `gh pr close`, `gh issue reopen` and `jira issue move`, and `gh api graphql` mutations.
+- A yes approves a step as it was shown and lapses if that step changes before it is taken.
+- Questions are asked costliest-to-guess-wrong first; beyond three, a reading is assumed only where a wrong one is cheap to undo, else what rests on it waits under Waiting on. Assumed names where the work rests on each reading, so it can be overturned after the session.
+- plumb-auto: a fresh session resumes a run only when the operator asks for that run, and otherwise reports any run state it finds (with whether a squash merge already shipped it) and touches nothing; a step named in advance (a merge, a push) runs only on a run that finished clean; "take your recommendation" answers questions only, each listed under Assumed as delegated, never a yes to a rule-2 step; it stops for every yes the charter or a loaded skill requires; the operator's word during a run outranks the request; a reviewer's costly question goes to the operator; both reviews appear under Reviewed; each assumption is in the body of every commit it shapes.
+- Pull request headings are set in plumb-ship; the charter no longer repeats them.
 
 ### Added
 - SECURITY.md: vulnerabilities in plumb are reported through GitHub's private vulnerability reporting; only the latest release gets fixes.

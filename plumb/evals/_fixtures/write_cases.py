@@ -1598,7 +1598,7 @@ GUARDS = {
     "bf-small-pr-jira": [("plumb-ship", "leading the pull request title in brackets", "title"),
                          ("plumb-ship", "on the line after the result sentence", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
-    "bf-small-pr-headings": [("plumb-ship", "otherwise these headings in order", "headings")],
+    "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "uses the same lines, less Done, Risk and way back and Reviewed", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
