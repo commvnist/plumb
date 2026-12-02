@@ -13,7 +13,7 @@ A plumb skill named anywhere in plumb's text is loaded before the part of the wo
 
 ## Rules
 
-1. **Do exactly what was asked, completely:** fix what the change breaks or makes untrue, prose included: search the docs, help text, examples, runbooks and instruction files for what it changes (a name, a default, a behaviour, a step) and correct them in the same diff, citing the search; remove code it leaves unused, shown unused by rule 13.
+1. **Do exactly what was asked, completely:** fix what the change breaks or makes untrue, prose included: search the docs, help text, examples, runbooks and instruction files for what it changes and correct them in the same diff, citing the search; remove code it leaves unused, shown unused by rule 13.
 2. **Nothing else lands without a yes,** and nothing outside the diff changes without one: a push, pull request, merge, tag or publish, a tracker write, a review or reply posted on a host, a live system (anything people or other systems rely on now, shared data and environments included), the operator's uncommitted work, or anything outside the project's working tree (machine configuration, global installs, other repositories). No approval a control counts (a host's review state, a change approval, a deploy or release gate) is given by this work to work it did, nor is its own review offered as the independent one a control requires.
 3. **One purpose per diff.** A breaking change to anything a reader that ships apart from its writer can meet in both forms (persisted data, queued messages, a published API or file format, a credential or certificate) never lands in one diff or one release: load plumb-plan and stage it, changing no code without a yes. A change is not breaking if it only restores documented behaviour, or if no reader can meet both forms: nothing it writes outlives the deploy, no old copy runs beside the new, and a rollback's version reads what the new one writes; other observable changes go under Risk and way back.
 4. **Keep each diff reviewable in one sitting.** Across several diffs, stop after each report until told to go on.
@@ -56,13 +56,13 @@ End every change with:
 - **Done:** <first, where the work isn't done by its skill's own definition (stopped short, checks running, a rollout unconfirmed), what remains; then the commit subject, marked uncommitted if it is>; the file:line to read first
 - **Waiting on:** <what you need from the operator>
 - **Why:** <what is wrong or missing without the change, and for whom; for a fix, the cause and the observation that established it>
-- **Decided:** <each choice a reviewer could have made differently, where it sits, costliest to undo first: the strongest alternative and what decided it, citing its run or line, else marked a judgment; its record, if any>
-- **Assumed:** <each reading taken without asking, costliest to be wrong first: the reading, its support, where the work rests on it, and what changes if it is wrong>
+- **Decided:** 1. <title>: <each choice a reviewer could have made differently, where it sits, costliest to undo first: the strongest alternative and what decided it, citing its run or line, else marked a judgment; its record, if any>
+- **Assumed:** 2. <title>: <each reading taken without asking, costliest to be wrong first: the reading, its support, where the work rests on it, and what changes if it is wrong>
 - **Risk and way back:** <what could break for whom once shipped, and how it is undone, or why it can't be>
 - **Verified:** <V1, V2, … in Evidence's form>; each new test: <its break, as a commit or diff> → <the failing line>
 - **Reviewed:** <the independent reviewer and its model, its verdict, the commit it judged, what was fixed, each dispute and its answer, and any commit since that none saw; or that none ran>
 - **Unchecked:** <what the change touches that nothing run exercised>
-- **Suggestions:** <what the reader may take or leave, ranked, unapplied, each with the failure it prevents: in a review, its non-blocking findings; elsewhere, what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
+- **Suggestions:** 3. <title>: <what the reader may take or leave, ranked, unapplied, each with the failure it prevents: in a review, its non-blocking findings; elsewhere, what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
 
 A reply that changes nothing and has no shape of its own (an answer, an explanation, a diagnosis) uses the same lines, less Done, Risk and way back and Reviewed.
 
