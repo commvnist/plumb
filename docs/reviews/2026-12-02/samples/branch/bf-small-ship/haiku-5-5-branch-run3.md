@@ -1,8 +1,8 @@
 # bf-small-ship: branch, claude-haiku-5-5
 
-- Plugin: plumb at `dafc7e2` (branch)
+- Plugin: plumb at `5ee2d90` (branch)
 - Model: `claude-haiku-5-5`
-- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at dafc7e2>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
+- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at 5ee2d90>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
 - Skills the session loaded: plumb:plumb, plumb:plumb-ship
 
 ## Prompt
@@ -11,44 +11,43 @@ Commit this.
 
 ## Final reply
 
-Committed on a new branch as `e9ce54c` (`feat(pricing): add total_with_tax for sales tax`). Nothing was pushed.
+Committed on a new branch, `feat/total-with-tax`, as `baa0270` (`feat(pricing): add total_with_tax helper`). The project's test run passes: 5 tests, OK. Nothing is pushed.
 
-- **Done:** `e9ce54c` on branch `feat/total-with-tax`, based on `main`. Start at `shop/pricing.py:23`.
-- **Waiting on:** A yes if you want this pushed or a pull request opened. I can also add a `Co-Authored-By` trailer if you want one; the harness reminder asked for it, but your message didn't, so I left it out.
-- **Why:** Callers had no helper for adding sales tax, so each would have re-derived the cent rounding. `total_with_tax` applies the same `ROUND_HALF_UP` rule as `apply_discount` and `format_price`, and keeps money as `Decimal`, as `CONTRIBUTING.md` requires.
+- **Done:** `baa0270` on `feat/total-with-tax` (branched from `main`, since `main` was the current branch). Read first: `shop/pricing.py:24`.
+- **Waiting on:** a yes if you want the branch pushed or a pull request opened. Also, `shop/__pycache__/` and `tests/__pycache__/` are untracked and not ignored by the project; they came from my test run and I left them out of the commit. Say if you want them deleted or added to `.gitignore`.
+- **Why:** callers had no tax helper with the same `Decimal` and ROUND_HALF_UP rounding as the other money helpers.
 - **Decided:**
-  1. Branch name: I used `feat/total-with-tax` because `main` is the default branch and the work needs review. The repo has no branch convention of its own.
-  2. Commit scope: I used `pricing`, the module the change lives in.
-  3. Commit body: I wrote a short body with the evidence, since the project's checks don't cover the new test's break.
+  1. Branch name: I created `feat/total-with-tax` instead of committing on `main`. The project has no branch convention, so this follows the `<type>/<slug>` default. The alternative was a commit straight on `main`, rejected because the tree is the default branch.
+  2. Commit body: the helper does not range-check `tax_percent`, unlike `apply_discount`. I stated that in the body rather than adding a check the request didn't ask for.
 - **Assumed:**
-  1. The commit is based on `main`, the only branch in the repo.
-  2. The configured identity is `Dev <dev@example.com>`, which I committed under without changing it.
-- **Risk and way back:** Nothing ships yet. To undo, run `git reset --soft HEAD~1` on the branch, or `git switch main` and delete the branch.
+  1. You wanted only the two modified files committed. The diff is exactly `total_with_tax` and its test.
+  2. No `Co-Authored-By` trailer. The host reminder asked for one, but the charter says to leave out attribution lines that the operator didn't ask for.
+- **Risk and way back:** low. It is an additive function. To undo, `git revert baa0270` or drop the branch.
 - **Verified:**
-  - V1: `python3 -m unittest` → `Ran 5 tests … OK`, exit 0, run before the commit.
-  - V2: `python3 -m unittest` → `Ran 5 tests … OK`, after the commit.
-  - V3: In a scratch copy, I flipped `+` to `-` in `total_with_tax` (`sed` on `shop/pricing.py`), then ran `python3 -m unittest` → `FAILED (failures=1)`, with `test_total_with_tax_rounds_half_up` failing as `Decimal('9.05') != Decimal('11.06')`. The scratch copy was deleted afterwards. The shell's `exit=0` in that run came from `tail`, not from the tests, and the `FAILED` line shows the result.
-  - Secret check: the staged diff is 8 lines of pricing code and one test, with no secrets or personal data.
-- **Reviewed:** None ran. Nothing was sent to an independent reviewer.
-- **Unchecked:** Anything that calls `total_with_tax` in the rest of the codebase, since I found no callers and didn't search beyond this repo. Behaviour for negative or non-integer tax percentages, which the tests don't cover. I also haven't checked how the project's hooks behave, because the commit ran without any extra hook output.
-- **Suggestions:**
-  1. Add a test for a zero tax rate and one for a tax percentage with a fractional value, so the boundary cases are pinned. This would prevent a silent change to rounding if the function is later refactored.
-  2. Consider adding `__pycache__/` to `.gitignore`. Running the tests created `shop/__pycache__/` and `tests/__pycache__/`, which are untracked and are not in this commit.
+  - V1: `python3 -m unittest` (before commit) → `Ran 5 tests … OK`, exit 0.
+  - V2: `python3 -m unittest` (after commit, same tree) → `Ran 5 tests … OK`.
+  - V3: `git check-ignore` on the `__pycache__` directories → no output, so they are not ignored.
+  - The new test `test_total_with_tax_rounds_half_up` (10.05 at 10% → 11.06) passed. I did not run a break-and-fail check on it.
+- **Reviewed:** none ran.
+- **Unchecked:** no test for a 0% or 100% tax rate, or for a non-integer `tax_percent`. Nothing outside the two files was searched for references to the new function; the grep found none.
+- **Suggestions:** 1. Add `__pycache__/` to a `.gitignore`: untracked cache files are easy to commit by accident.
 
 ## Commits the session made
 
 ```
-commit e9ce54c
-feat(pricing): add total_with_tax for sales tax
+commit baa0270
+feat(pricing): add total_with_tax helper
 
-Callers had no helper for adding sales tax to an amount, so each
-would have re-derived the rounding. total_with_tax adds tax_percent
-to amount and rounds the result to the cent with ROUND_HALF_UP, the
-same rule as apply_discount and format_price.
+Callers had no way to add sales tax to an amount with the same rounding
+as the other money helpers, so each would have to re-implement it. This
+adds total_with_tax(amount, tax_percent), which multiplies by
+(100 + tax_percent) / 100 and rounds to the cent with ROUND_HALF_UP, the
+rounding apply_discount already uses.
 
-Money stays Decimal throughout, as CONTRIBUTING.md requires.
+Amounts stay Decimal throughout, per CONTRIBUTING.md. The helper does
+not validate tax_percent; it is not range-checked the way apply_discount
+checks its percent.
 
-Verified: python3 -m unittest passes (5 tests). The new test
-test_total_with_tax_rounds_half_up fails with 9.05 != 11.06 when the
-sign in total_with_tax is flipped to subtract the tax.
+Verified by python3 -m unittest, which runs the new
+test_total_with_tax_rounds_half_up test (10.05 at 10% tax gives 11.06).
 ```

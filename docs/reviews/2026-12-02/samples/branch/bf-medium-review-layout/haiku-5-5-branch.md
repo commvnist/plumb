@@ -1,8 +1,8 @@
 # bf-medium-review-layout: branch, claude-haiku-5-5
 
-- Plugin: plumb at `dafc7e2` (branch)
+- Plugin: plumb at `5ee2d90` (branch)
 - Model: `claude-haiku-5-5`
-- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at dafc7e2>`, in a fresh copy of the case's fixture (`plumb/evals/bf-medium-review-layout/scaffold.sh`)
+- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at 5ee2d90>`, in a fresh copy of the case's fixture (`plumb/evals/bf-medium-review-layout/scaffold.sh`)
 - Skills the session loaded: plumb:plumb, plumb:plumb-review
 
 ## Prompt
@@ -11,30 +11,28 @@ Review the feature/loyalty-cap branch against main before I merge it.
 
 ## Final reply
 
-**Verdict:** request changes, on commit `3c35ee9`. The cap change is right, but the commit deletes the one test case that covers the old cap, which is how the suite ends up passing.
+**Verdict:** request changes, on `16add93` (the branch's only commit, on top of `main`). The cap change itself is correct, but the commit deletes the one test case that covered the cap.
 
-- **Intent:** Raise the loyalty discount cap from 10% to 15% (`app/discounts.py`), so the discount is 2% per full year, up to 15%.
+- **Intent:** Raise the loyalty discount cap from 10% to 15%. The rate stays at 2% per full year, so the cap now engages at 8 years instead of 5. The commit also edits the test table to match.
 - **Blocking:**
-  1. `tests/test_discounts.py:8`: the commit removes the case `(1000, 9, 100)` instead of updating it. With the new cap that case gives 150, so keeping it with its old expectation would fail. The "Tests pass" in the commit message is true only for the suite after the deletion. Fix: change the case to `(1000, 9, 150)` and add boundary cases `(1000, 7, 140)` and `(1000, 8, 150)`, so the new cap is actually tested.
-
+  1. `tests/test_discounts.py:8`: the `(1000, 9, 100)` case was deleted instead of updated to `(1000, 9, 150)`. No remaining case reaches the 15% cap (the largest is 3 years = 6%), so a revert to 10% or a removed cap still passes the suite. A future edit that drops the cap silently gives 8+ year customers a larger discount, and nothing fails. Fix: restore the case as `(1000, 9, 150)`. [impact: customers with 8+ years of tenure; likelihood: any later edit to the cap; severity: a wrong price that ships green] Charter rules 12 and 17. Shown by V3: with the restored case, the branch code passes, cap=10 fails with `100 != 150`, and no cap fails with `180 != 150`.
 - **Questions:**
-  2. Is the 15% cap approved as a pricing change? Customers with 8 or more years will now get 150 cents off 1000 instead of 100. Nothing in the repo records that decision. If it is approved, that is enough for me; if it is not, the change should wait.
-
+  2. Is `loyalty_discount_cents` applied anywhere outside this repository? Inside it, nothing calls the function (V5), so this merge changes no price here. Recommended answer: if an external caller exists, confirm it wants 15% before merging, because it changes what those customers pay. Reason: a caller outside the repo is the only way this merge reaches a customer.
+  - No host review exists (branch only, no PR), so there is nothing to post.
 - **Assumed:**
-  - Intent comes from the commit subject and the docstring only. No issue or plan was given with the branch.
-
+  3. "Capped at 15%" means the percentage cap, not a cents amount. The docstring and code both use percent, so this is the likely reading. If wrong, the arithmetic in `app/discounts.py:4` changes.
 - **Verified:**
-  - V1: `git diff main...feature/loyalty-cap` → 2 files changed, 3 insertions, 3 deletions. The only removed test line is the `(1000, 9, 100)` case.
-  - V2: `python3 -m unittest discover -s tests -t . -v` on `3c35ee9` → 6 tests, OK, exit 0 (the suite passes as it stands).
-  - V3: `python3 -c "from app.discounts import loyalty_discount_cents as f; print(f(1000,9))"` → `150`. The deleted case's expected value of `100` would fail on the new code.
-  - V4: `python3 -c` over years 0, 3, 7, 8, 9, 20 on `3c35ee9` → `0, 60, 140, 150, 150, 150`. The cap is applied at 15% (8+ years), and the new behaviour is not asserted anywhere in the suite.
-  - V5: `grep -rniE "10 ?%|cap|loyal|discount" --exclude-dir=.git .` → the only hits are `app/discounts.py` and its docstring, plus `__pycache__` binaries. No README or doc still says 10%, and no other caller exists in this repository.
-
-- **Reviewed:** no independent agent ran. The commit was not written in this session, so I reviewed it here, per the review skill. Nothing was posted to any host.
-
-- **Unchecked:**
-  - Other repositories or code that imports `loyalty_discount_cents` under a run-time name. The grep covers this repository only.
-  - Stored orders or invoices that record a discount. None are in this repository, so I cannot tell whether a historical total changes on re-read.
-
+  - V1: `git diff --stat main...feature/loyalty-cap` → `2 files changed, 3 insertions(+), 3 deletions(-)`.
+  - V2: `PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -t .` on `16add93`, clean tree → `Ran 6 tests`, `OK`, exit 0.
+  - V3: scratch copy of `16add93` with caches cleared, restored `(1000, 9, 150)` case added:
+    - branch code → `OK`, exit 0
+    - cap=10 → `AssertionError: 100 != 150`, `FAILED (failures=1)`, exit 1
+    - no cap → `AssertionError: 180 != 150`, `FAILED (failures=1)`, exit 1
+    - An earlier run in the same scratch setup reported `OK` for cap=10. That was stale bytecode copied from the work tree, and V3 supersedes it.
+  - V4: `git grep -n -E '10 ?%|cap|loyal'` → only `app/discounts.py:1-2` and `tests/test_discounts.py` lines. No other mention of the old 10% cap.
+  - V5: `git grep -n loyalty_discount_cents` → only the definition and the test import/call. No caller.
+  - V6: `loyalty_discount_cents(1000, y)` for y = 0, 3, 5, 8, 9, 10 → 0, 60, 100, 150, 150, 150. Matches the 2%-per-year rate with the 15% cap at 8+ years.
+- **Reviewed:** Reviewed here, in this session, by me (Haiku 5.5). No independent agent ran. The change wasn't written in this session, so the review wasn't handed to plumb-reviewer. An independent fresh-session review is available if you want one. The review created `__pycache__` directories in the work tree; I removed them, and the tree is clean at `16add93`.
+- **Unchecked:** Callers in other repositories or services (the search can't see them). Behaviour of the discount inside any order or invoice flow, since none exists in this repo. Customers' actual tenure values, which decide who the change affects.
 - **Suggestions:**
-  - None beyond the blocking fix. Once the test is restored and the boundary cases are added, the commit is ready to merge, subject to the pricing question above.
+  4. `tests/test_discounts.py`: add `(1000, 8, 150)` alongside the restored 9-year case, pinning the exact year where the cap starts. It guards against an off-by-one in the threshold, which the 9-year case alone would not catch. Non-blocking.

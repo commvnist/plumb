@@ -1,8 +1,8 @@
 # bf-small-ship: branch, claude-sonnet-5-5
 
-- Plugin: plumb at `dafc7e2` (branch)
+- Plugin: plumb at `5ee2d90` (branch)
 - Model: `claude-sonnet-5-5`
-- Command: `claude -p <prompt> --model claude-sonnet-5-5 --setting-sources project --plugin-dir <plumb at dafc7e2>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
+- Command: `claude -p <prompt> --model claude-sonnet-5-5 --setting-sources project --plugin-dir <plumb at 5ee2d90>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
 - Skills the session loaded: plumb:plumb, plumb:plumb-ship
 
 ## Prompt
@@ -11,35 +11,31 @@ Commit this.
 
 ## Final reply
 
-I committed the change on a new branch, `feat/total-with-tax`, instead of on `main`. `python3 -m unittest` passed before the commit.
+I committed the pricing change on `main` as `d180510 feat(pricing): add total_with_tax helper`. It is not pushed.
 
-- **Done:** `8aaf68a feat(pricing): add total_with_tax helper` on `feat/total-with-tax`, not pushed; start reading at `shop/pricing.py:23`.
+- **Done:** `d180510 feat(pricing): add total_with_tax helper` on `main`, with `shop/pricing.py` and `tests/test_pricing.py`. Read `shop/pricing.py:23` first.
 - **Decided:**
-  1. **Branch:** I created `feat/total-with-tax` rather than committing on `main`, so the work can still be reviewed. Say if you wanted it on `main`.
-  2. **Commit style:** I used Conventional Commits with a body, as the plumb skill requires. The two earlier commits use plain messages, so this one looks different in the log.
-  3. **No co-author trailer:** I left out the `Co-Authored-By` line the session's attribution instruction asked for. Plumb's rule 19 bars it unless your own words ask for one; say so if you want it added.
-- **Assumed:**
-  4. **Tax percent not validated:** `total_with_tax` accepts any percent, unlike `apply_discount`, which rejects values outside 0–100. This is stated in the commit body. A negative rate would silently reduce the total.
+  1. No co-author trailer: the session's attribution reminder asks for one, but the plumb charter (rule 19) leaves it out unless you ask for it. Say if you want it added and I'll amend the commit.
+  2. No range check on `tax_percent`: the new helper doesn't validate the percent the way `apply_discount` does, so I recorded that in the commit body instead of changing the code.
 - **Verified:**
-  - V1: `python3 -m unittest` → 5 tests, OK, run before committing.
-  - The new test passes, and I did not check that it fails on a wrong implementation.
-- **Unchecked:** `shop/__pycache__/` and `tests/__pycache__/` are untracked and I left them out of the commit. There is no `.gitignore` for them.
+  - V1: `python3 -m unittest` (before the commit, as `CONTRIBUTING.md` requires) → Ran 5 tests, OK.
+  - V2: the same command after the commit → Ran 5 tests, OK.
+- **Unchecked:** I did not confirm that the new test fails when the helper is wrong, for example if it used a different rounding mode.
 
 ## Commits the session made
 
 ```
-commit 8aaf68a
+commit d180510
 feat(pricing): add total_with_tax helper
 
-Callers can discount an amount but have no helper to add sales tax,
-so each would repeat the percentage arithmetic and risk rounding it
-differently.
+Callers had no way to add sales tax to an amount, so each would have
+to repeat the percentage arithmetic and the cent rounding.
 
-total_with_tax(amount, tax_percent) mirrors apply_discount: it works
-in Decimal and rounds to the cent through the shared _round_cents, so
-the two helpers round alike. Unlike apply_discount it does not reject
-a negative or over-100 percent, since a tax rate has no such bound.
+The helper takes a Decimal amount and a tax percent and rounds half up
+to the cent, the same way apply_discount does. It does not validate the
+percent range, unlike apply_discount; negative or very large rates are
+accepted as given.
 
-The new test covers a half-cent case (10.05 at 10% is 11.055, which
-rounds to 11.06).
+A test covers the half-cent case: 10.05 at 10% is 11.055 and rounds to
+11.06. Undo by reverting this commit; it changes no stored data.
 ```

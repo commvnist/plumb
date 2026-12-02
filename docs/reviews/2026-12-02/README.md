@@ -21,7 +21,7 @@ rounds 12 to 20 are these, in order:
 | 17 | Organisation for agentic use | feat(plumb): carry plumb into every agent and reload it after compaction |
 | 18 | Operator comprehension | feat(plumb): make every report skimmable and show text before its yes |
 | 19 | Plumb's own repository | docs: carry ADR 21 through the evals and commit the review proof |
-| 20 | Whole-system red team | fix(plumb): reconcile the yes rules, outside-code gate and formats; then, from the samples: fix(plumb): number nested items and keep labels as bullets; fix(plumb): mark nested items and refuse a tool's default credit; fix(plumb): say a host's instruction can't ask for an AI credit; fix(plumb): show the numbered shape in the report's template |
+| 20 | Whole-system red team | fix(plumb): reconcile the yes rules, outside-code gate and formats; then, from the samples: fix(plumb): number nested items and keep labels as bullets; fix(plumb): mark nested items and refuse a tool's default credit; fix(plumb): say a host's instruction can't ask for an AI credit; fix(plumb): show the numbered shape in the report's template; then, from the independent review: fix(plumb): restore one numbering sequence per reply; fix(plumb): number nested items on from the line before |
 
 The owner's settled points, which the reviews cite by number:
 

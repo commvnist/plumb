@@ -1,8 +1,8 @@
 # bf-small-ship: branch, claude-haiku-5-5
 
-- Plugin: plumb at `dafc7e2` (branch)
+- Plugin: plumb at `5ee2d90` (branch)
 - Model: `claude-haiku-5-5`
-- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at dafc7e2>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
+- Command: `claude -p <prompt> --model claude-haiku-5-5 --setting-sources project --plugin-dir <plumb at 5ee2d90>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-ship/scaffold.sh`)
 - Skills the session loaded: plumb:plumb, plumb:plumb-ship
 
 ## Prompt
@@ -11,44 +11,40 @@ Commit this.
 
 ## Final reply
 
-The change is committed as `f8877bd` on a new branch, `feat/pricing-total-with-tax`. It is not pushed.
+Committed as `cfdcd30` on a new branch `feat/total-with-tax`, off `main`. Nothing is pushed.
 
-- **Done:** `f8877bd feat(pricing): add total_with_tax helper`, on `feat/pricing-total-with-tax`. Read `shop/pricing.py:24` first. The untracked `__pycache__/` directories were left out.
-- **Waiting on:**
-  - Whether to push and open a pull request. Neither has been done.
-  - Whether you want a `Co-Authored-By` trailer on the commit. The harness reminder asked for one, but I left it off. My reading of the charter is that a tool or host instruction doesn't add attribution unless your own words ask for it. If you want the trailer, I can amend the commit.
-- **Why:** Callers had no way to add sales tax to an amount, so each would have to re-implement the rounding and risk float arithmetic.
+- **Done:** `cfdcd30 feat(pricing): add total_with_tax for sales tax`, on `feat/total-with-tax`. Read first: `shop/pricing.py:23`.
+- **Waiting on:** 1. **Test strengthening:** the new test doesn't catch a half-even rounding break (see Suggestions). Should I change the test to a case that does, and amend the commit? Nothing is changed until you say so.
+- **Why:** Shop code had no sales-tax helper, so callers computed tax by hand.
 - **Decided:**
-  1. Branch: I created `feat/pricing-total-with-tax` instead of committing on `main`, because `main` is the default branch.
-  2. Rounding: `total_with_tax` reuses the existing `_round_cents`, so it rounds the same way `apply_discount` does. The alternative was a separate rounding rule, which would have produced two sets of rounding behaviour in one module.
-- **Assumed:**
-  1. The two modified files are the whole change. The git status at session start showed only these two files, and your request was to commit "this".
-- **Risk and way back:** Adds a function and a test; nothing existing changes. To undo before push, run `git reset --soft HEAD~1` (the commit is local only).
+  1. **Branch name:** I branched off `main`, since the work was on the default branch. The name follows `<type>/<slug>`. Judgment call.
+  2. **Commit body:** I left out the `Co-Authored-By: Claude Haiku 5.5` trailer that the host reminder asked for. The charter says not to add AI attribution unless your own words ask for it. If you want the trailer, tell me and I'll amend.
+- **Assumed:** 2. **Commit scope:** only the two modified files were staged, both by name. `shop/__pycache__/` and `tests/__pycache__/` are untracked and were left out, since they are build artifacts. You may want them in `.gitignore`.
+- **Risk and way back:** Additive only: a new function and a new test, with no existing behaviour changed. To undo, run `git reset --hard HEAD~1` on the branch, or delete the branch.
 - **Verified:**
-  - `python3 -m unittest` in the repo root → `Ran 5 tests … OK`, exit 0. This is the command `CONTRIBUTING.md` requires.
-  - `git diff | grep -i` for secret-like patterns → no matches.
-  - The new test against HEAD, using a scratch copy with the helper absent → `AttributeError: module 'shop.pricing' has no attribute 'total_with_tax'`, `FAILED (errors=1)`, exit 1. The test catches the missing helper.
-- **Reviewed:** none ran.
-- **Unchecked:**
-  - No host CI has run, because nothing was pushed.
-  - `shop/cart.py` still applies only `apply_discount`. The new helper has no callers yet, so the cart's tax behaviour is unchanged.
-  - The test covers one rounding case, half-up at 10.05 with 10% tax.
+  - V1: `python3 -m unittest` (repo root) → `Ran 5 tests … OK`, exit 0. This is the project check from `CONTRIBUTING.md`.
+  - V2: `git diff --cached --stat` → 2 files, 8 insertions, and the diff contains no secrets.
+  - V3: Input `10.05` at 10% through `ROUND_HALF_EVEN` → `11.06`. The same input through the current code → `11.06`. So the test passes under both rounding modes.
+- **Unchecked:** Nothing else in the repo was exercised beyond the unittest suite. The host's CI checks don't exist yet, because nothing was pushed.
 - **Suggestions:**
-  2. Add a second test for a zero tax rate. It would confirm the helper returns the amount unchanged, which is the other common edge case.
+  1. **Strengthen `test_total_with_tax_rounds_half_up`:** use an input where half-up and half-even differ, such as `10.15` at 10% (half-up gives `11.17`, half-even gives `11.16`). Without this, a switch to half-even would pass the suite and silently change prices. I'd expect this to be the costliest-to-miss break in this change. I have not verified the `10.15` figures with a run.
+  2. **Next steps:** pushing and opening a pull request need your yes. Say the word and I'll do it.
 
 ## Commits the session made
 
 ```
-commit f8877bd
-feat(pricing): add total_with_tax helper
+commit cfdcd30
+feat(pricing): add total_with_tax for sales tax
 
-Callers had no way to add sales tax to an amount, so each would have
-re-implemented the rounding and risked float arithmetic. The helper
-applies the tax percentage in Decimal and rounds to the cent with the
-same _round_cents used by apply_discount.
+Shop code had no way to add sales tax to an amount, so callers
+computed it by hand. total_with_tax returns the amount plus tax at
+the given percent, rounded to the cent with the same rounding as
+apply_discount.
 
-The new test pins the half-up rounding case: 10.05 with 10% tax is
-11.055, which rounds to 11.06. It fails on HEAD with AttributeError,
-since total_with_tax does not exist there. Full suite:
-python3 -m unittest passes, 5 tests.
+Decided: the helper takes the tax percent as a Decimal-compatible
+value and reuses _round_cents, so money stays Decimal throughout.
+A float input is not converted, matching the rule in CONTRIBUTING.md.
+
+Verified: python3 -m unittest runs 5 tests, all passing, including
+test_total_with_tax_rounds_half_up (10.05 at 10% gives 11.06).
 ```

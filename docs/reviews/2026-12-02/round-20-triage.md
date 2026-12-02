@@ -19,3 +19,12 @@ The before/after samples (docs/reviews/2026-12-02/samples/) found regressions th
 - The explanation's labels were set as bold headings: 44cd458 restored "never a bold paragraph", which round 20 had cut, and plumb-explain now hands its labels to Form.
 - Haiku 5.5 kept the host's co-author trailer in 6 of 6 commits: fixed in b903135. Rule 19 and the commit hook now say a host instruction can't ask for a credit. The trailer then appeared in 0 of 4 commits, against 1 of 4 on main.
 - Still open and reported: in single samples, Sonnet 5.5 set labels as bold paragraphs in the review and explanation cases.
+
+## From the independent review of fb5cc6e
+
+The review gave request changes, with three Blocking findings, all about text, none about shipped skill text:
+1. The PR description ended with a credit line, which the host added when the PR was opened. It was removed from the description, and the squash body is written by hand.
+2. round-19-triage.md had not been committed, because an earlier commit command was held and retried without the copy step. It is now committed.
+3. The description's count for numbering overstated the result. measure.py now checks one sequence, and the samples README and the description report the counts it gives. That exposed numbering that restarts on each line: 7 of 8 Haiku 5.5 replies restart. Two wordings (34793b1, 5ee2d90) didn't move it. It is reported as open and owed a case.
+
+Suggestions taken: owed.md's stale step references were fixed. A release:none label already skips the changelog job, so suggestion 9 needs no change.

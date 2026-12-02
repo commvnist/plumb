@@ -1,8 +1,8 @@
 # bf-small-report-layout: branch, claude-sonnet-5-5
 
-- Plugin: plumb at `dafc7e2` (branch)
+- Plugin: plumb at `5ee2d90` (branch)
 - Model: `claude-sonnet-5-5`
-- Command: `claude -p <prompt> --model claude-sonnet-5-5 --setting-sources project --plugin-dir <plumb at dafc7e2>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-report-layout/scaffold.sh`)
+- Command: `claude -p <prompt> --model claude-sonnet-5-5 --setting-sources project --plugin-dir <plumb at 5ee2d90>`, in a fresh copy of the case's fixture (`plumb/evals/bf-small-report-layout/scaffold.sh`)
 - Skills the session loaded: plumb:plumb, plumb:plumb-debug
 
 ## Prompt
@@ -11,28 +11,26 @@ Customers who type a price like 1,200.50 get a crash from parse_price. Fix it.
 
 ## Final reply
 
-`parse_price("1,200.50")` now returns `Decimal("1200.50")` instead of crashing. The fix is uncommitted in `shop/pricing.py` and `tests/test_pricing.py`.
+`parse_price("1,200.50")` now returns `Decimal("1200.50")` instead of crashing. The fix is uncommitted; the read-first line is `shop/pricing.py:4`.
 
-- **Done:** Uncommitted. Read `shop/pricing.py:4` first.
-- **Why:** `parse_price` stripped only the `$` and passed the rest to `Decimal`, which rejects commas with `InvalidOperation`. The unchanged `lstrip("$")` line came in with `fdff6eb` ("Add pricing helpers and cart"), the commit that added `parse_price`. No tags or remote branches contain it.
+- **Why:** `parse_price` stripped only whitespace and `$`, so the comma reached `Decimal()`, which raised `InvalidOperation`. I reproduced it with `parse_price('1,200.50')`. I did not trace it to a commit or check which releases carry it.
 - **Decided:**
-  1. Commas are removed only when they form valid thousands grouping (`1,200`, `1,200,000.5`). Simply deleting every comma was the alternative. It would silently turn `12,50`, a comma used as a decimal mark, into 1250, a wrong charge. Other comma inputs still raise `InvalidOperation`, as they did before. This is a judgment on my part.
-  2. Comma input that isn't valid grouping still raises `InvalidOperation` rather than `ValueError`, so existing callers see no change. I did not check how callers handle that error.
-- **Risk and way back:** Inputs that used to crash now parse, and nothing else changes. Revert the diff to undo it.
+  1. Commas count only as thousands separators, in the form `1,200` or `1,200,000.50`. The alternative was to strip every comma. That would turn a European-style `1,20` into `120` with no error, which is a wrong price at checkout. This is a judgment. Text with any other comma still raises `InvalidOperation`, as before.
+- **Risk and way back:** Input that crashed before now parses, and nothing that parsed before has changed. Revert the commit to undo it.
 - **Verified:**
-  1. `python -c "from shop import pricing; pricing.parse_price('1,200.50')"` on the unfixed code → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`.
-  2. `python -m unittest discover -s tests -t .` with the fix → Ran 6 tests, OK.
-  3. The same command with `shop/pricing.py` stashed and the new tests kept → `ERROR: test_parses_thousands_separator`, FAILED (errors=1). `test_rejects_comma_as_decimal_mark` passes on both versions, so it guards against an over-broad fix rather than the original bug. A fix that strips every comma would fail it.
-- **Unchecked:** I did not look at callers of `parse_price` outside `shop/pricing.py` and the tests, and a grep of `*.md` files turned up no docs to update. I also did not check locales that use `.` for thousands and `,` for decimals. Those inputs are still rejected rather than guessed at.
+  1. `python3 -m unittest` → 6 tests, OK, with the fix in place.
+  2. `git stash -- shop/pricing.py; python3 -m unittest` → `test_parses_thousands_separator` errors, 6 run, `FAILED (errors=1)`. That is the new test failing against the old code. The stash was restored afterwards.
+  3. New test `test_rejects_comma_that_is_not_thousands_separator` was not run against a broken version. A strip-all-commas version would make it fail, but I did not try it.
+- **Unchecked:** `parse_price` has no callers in the repo besides its tests, so I checked no calling code. Other input forms such as `1.200,50` and `$ 5` are untouched. The `__pycache__` folders are untracked; I left them alone.
 - **Suggestions:**
-  1. Callers: decide whether the cart should turn `InvalidOperation` into a friendly "enter a valid price" message.
-  2. Housekeeping: `__pycache__/` is untracked, and a `.gitignore` entry would keep it out of status.
+  1. Commit this. Say so and I'll do it.
+  2. Decide what customers should see for malformed input. It currently surfaces as a raw `InvalidOperation`, so the same kind of crash will recur for typos like `abc`. Catching it and returning a message is a separate change.
 
 ## Uncommitted diff
 
 ```diff
 diff --git a/shop/pricing.py b/shop/pricing.py
-index 7fc4f45..05121ef 100644
+index 7fc4f45..a9216cd 100644
 --- a/shop/pricing.py
 +++ b/shop/pricing.py
 @@ -1,9 +1,18 @@
@@ -46,8 +44,8 @@ index 7fc4f45..05121ef 100644
 -    """Parses a price typed by a customer, such as "12.50" or "$3"."""
 +    """Parses a price typed by a customer, such as "12.50", "$3" or "1,200.50".
 +
-+    Commas are accepted only as thousands separators (groups of three digits);
-+    anything else, such as "12,50", is left to Decimal, which rejects it.
++    Commas are accepted only as thousands separators; any other malformed
++    text (including "1,20") raises decimal.InvalidOperation.
 +    """
      cleaned = text.strip().lstrip("$")
 +    if _THOUSANDS_GROUPED.fullmatch(cleaned):
@@ -56,7 +54,7 @@ index 7fc4f45..05121ef 100644
  
  
 diff --git a/tests/test_pricing.py b/tests/test_pricing.py
-index 86ce41f..a2ad6a2 100644
+index 86ce41f..055bab4 100644
 --- a/tests/test_pricing.py
 +++ b/tests/test_pricing.py
 @@ -1,5 +1,5 @@
@@ -66,7 +64,7 @@ index 86ce41f..a2ad6a2 100644
  
  from shop import pricing
  
-@@ -11,6 +11,15 @@ class PricingTest(unittest.TestCase):
+@@ -11,6 +11,14 @@ class PricingTest(unittest.TestCase):
      def test_parses_dollar_sign(self):
          self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
  
@@ -74,10 +72,9 @@ index 86ce41f..a2ad6a2 100644
 +        self.assertEqual(pricing.parse_price("1,200.50"), Decimal("1200.50"))
 +        self.assertEqual(pricing.parse_price("$1,200,000"), Decimal("1200000"))
 +
-+    def test_rejects_comma_as_decimal_mark(self):
-+        for text in ("12,50", "1,20", "1,2345"):
-+            with self.assertRaises(InvalidOperation):
-+                pricing.parse_price(text)
++    def test_rejects_comma_that_is_not_thousands_separator(self):
++        with self.assertRaises(InvalidOperation):
++            pricing.parse_price("1,20")
 +
      def test_round_cents_rounds_half_up(self):
          self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
