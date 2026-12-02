@@ -126,7 +126,7 @@ To run without subagents, because your budget or tool has none, write `- plumb a
 
 ## Status
 
-Plumb's behaviour is checked by seeded tasks in [evals/](evals/README.md), and CI checks that every numbered rule and step reference still points at the right target (`python3 scripts/check_refs.py`). See [CHANGELOG.md](CHANGELOG.md) for what changes between versions; a change in wording is a change in behaviour.
+Each change to plumb's text is proven by the authority it cites and before/after samples of real output ([ADR 21](../docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md)); seeded tasks in [evals/](evals/README.md) add measured evidence where a case reproduces the failure, and CI checks that every numbered rule and step reference still points at the right target (`python3 scripts/check_refs.py`). See [CHANGELOG.md](CHANGELOG.md) for what changes between versions; a change in wording is a change in behaviour.
 
 ## License
 

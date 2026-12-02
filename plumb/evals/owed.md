@@ -1,8 +1,8 @@
-# Wordings landed on principle, each owed a case
+# Wordings without a case that measures them
 
-A wording that landed without a measured case, on the operator's decision, because its failure can't yet be
-simulated or the operator holds it as a principle. Each line names the text, the failure it answers and the case
-it is owed; the line goes when a case measures the text.
+Each line names text that stands on its cited authority and real output (ADR 21) with no eval case yet that
+reproduces the failure it answers, the failure, and the case that would measure it. A case adds evidence; the
+text never waited on one, and the line goes when a case measures it.
 
 | Text | Failure it answers | Case owed |
 |---|---|---|

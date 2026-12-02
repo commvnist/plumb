@@ -12,4 +12,4 @@ In scope:
 
 ## Supported versions
 
-Only the latest release gets fixes. Each merge to `main` releases a new version, so a fix ships as the next version; update to it as the [README](README.md#install) describes.
+Only the latest release gets fixes. A fix to shipped text releases a new version when it merges; update to it as the [README](README.md#install) describes.

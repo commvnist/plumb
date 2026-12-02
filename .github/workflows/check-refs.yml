@@ -56,3 +56,22 @@ jobs:
             echo "This pull request releases ($TITLE): add what changes for users under '## Unreleased' in plumb/CHANGELOG.md."
             exit 1
           fi
+      # The bump the title or label proposes and the changelog's breaking entries agree.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          MAJOR: ${{ contains(github.event.pull_request.labels.*.name, 'release:major') }}
+          LOWER: ${{ contains(github.event.pull_request.labels.*.name, 'release:minor') || contains(github.event.pull_request.labels.*.name, 'release:patch') }}
+        run: |
+          breaking_title=false
+          case "$TITLE" in *'!:'*) breaking_title=true ;; esac
+          [ "$MAJOR" = true ] && breaking_title=true
+          [ "$LOWER" = true ] && breaking_title=false
+          if awk '/^## Unreleased/ { inside = 1; next } /^## / { inside = 0 } inside && /^- Breaking:/ { n++ } END { exit n ? 0 : 1 }' plumb/CHANGELOG.md; then
+            breaking_log=true
+          else
+            breaking_log=false
+          fi
+          if [ "$breaking_title" != "$breaking_log" ]; then
+            echo "The release this pull request proposes (breaking: $breaking_title) and plumb/CHANGELOG.md's Unreleased entries starting 'Breaking:' (present: $breaking_log) disagree."
+            exit 1
+          fi
