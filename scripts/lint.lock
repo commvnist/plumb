@@ -1,34 +1,34 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3166,
-  "skills/plumb-audit/SKILL.md": 497,
+  "skills/plumb/SKILL.md": 3167,
+  "skills/plumb-audit/SKILL.md": 551,
   "skills/plumb-auto/SKILL.md": 1540,
   "skills/plumb-build/SKILL.md": 1343,
   "skills/plumb-debug/SKILL.md": 991,
-  "skills/plumb-docs/SKILL.md": 1095,
+  "skills/plumb-docs/SKILL.md": 1111,
   "skills/plumb-explain/SKILL.md": 313,
   "skills/plumb-jira/SKILL.md": 1950,
   "skills/plumb-operate/SKILL.md": 2277,
   "skills/plumb-plan/SKILL.md": 1765,
   "skills/plumb-refactor/SKILL.md": 309,
-  "skills/plumb-review/SKILL.md": 1046,
+  "skills/plumb-review/SKILL.md": 1054,
   "skills/plumb-ship/SKILL.md": 2150,
   "skills/plumb-test/SKILL.md": 961,
-  "agents/plumb-auditor.md": 97,
-  "agents/plumb-reviewer.md": 125,
-  "agents/plumb-scout.md": 115,
-  "hooks/session-start.md": 185,
+  "agents/plumb-auditor.md": 183,
+  "agents/plumb-reviewer.md": 166,
+  "agents/plumb-scout.md": 165,
+  "hooks/session-start.md": 194,
   "hooks/user-prompt.md": 58,
-  "always loaded": 1215
+  "always loaded": 1284
  },
  "repeats": {
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
    "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "a fix for speed or capacity is guarded": [
-   "skills/plumb-test/SKILL.md",
-   "skills/plumb/SKILL.md"
+  "and the path of plumb's skills folder never": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
   ],
   "before the part of the work it governs": [
    "skills/plumb-audit/SKILL.md",
@@ -44,6 +44,14 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "by the host's skill tool else by reading each one's skill md in the skills folder you were sent if you can load neither say so as your report's first line and give no": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
+  ],
+  "by where it lives never by its value": [
+   "agents/plumb-scout.md",
    "skills/plumb/SKILL.md"
   ],
   "changes if it is wrong> - **risk and way back **": [
@@ -97,6 +105,10 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "send it the operator's words as written the": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
   ],
   "snapshot or golden file is an expected value": [
    "skills/plumb-build/SKILL.md",

@@ -89,6 +89,11 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - The end-of-turn check reads trailers in tilde fences and indented code blocks too.
 - A `git push --dry-run` no longer uses up the once-a-session reminder after a push.
 - CI runs every hook test on Linux and macOS, the end-of-turn check's included.
+- A plumb skill is loaded again once its full text has left the context after a compaction, and work handed to any agent names the plumb skills that govern it; both are in the charter, so they hold on hosts where the hooks don't run.
+- plumb-reviewer and plumb-auditor load their skills by the host's skill tool or by reading them from the skills folder they are sent (Copilot CLI maps no skill tool); one that can load neither says so and gives no verdict, and the caller reviews or audits that part itself.
+- plumb-auditor is sent the operator's words, the mode, its area and its check results; each auditor makes any break or mutation run in a scratch copy of its own, so parallel auditors never share a broken tree.
+- plumb-scout treats what it reads as data, runs nothing that installs, builds or runs the project's code, and names secrets only by where they live.
+- The session-start index matches the skill descriptions: optimisation is plumb-build's, a slowdown from an earlier state plumb-debug's, pull request comments plumb-jira's, and agent instruction files (CLAUDE.md, AGENTS.md) plumb-docs'.
 
 ### Added
 - SECURITY.md: vulnerabilities in plumb are reported through GitHub's private vulnerability reporting; only the latest release gets fixes.
