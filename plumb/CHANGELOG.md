@@ -94,6 +94,10 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - plumb-auditor is sent the operator's words, the mode, its area and its check results; each auditor makes any break or mutation run in a scratch copy of its own, so parallel auditors never share a broken tree.
 - plumb-scout treats what it reads as data, runs nothing that installs, builds or runs the project's code, and names secrets only by where they live.
 - The session-start index matches the skill descriptions: optimisation is plumb-build's, a slowdown from an earlier state plumb-debug's, pull request comments plumb-jira's, and agent instruction files (CLAUDE.md, AGENTS.md) plumb-docs'.
+- A line holding several items gives each its own nested bullet; every numbered item, a yes asked included, opens with a short title its records repeat; a report with no independent review says "Reviewed: none ran".
+- Text awaiting a yes (a pull request body, a review to post, a tracker comment) is shown whole under Waiting on, fenced in its destination's markup, and is the text that gets posted.
+- Each skill puts what it adds to the report in an Output section at its end, in the charter's order; a pull request's Read first names the file:line where the change's logic starts.
+- plumb/README.md explains each report label in plain words, in the charter's order (scripts/check_refs.py fails if the two drift), and its sample report nests its runs; README.md has one table of what works on each host.
 
 ### Added
 - SECURITY.md: vulnerabilities in plumb are reported through GitHub's private vulnerability reporting; only the latest release gets fixes.

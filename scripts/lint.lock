@@ -1,18 +1,18 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3167,
-  "skills/plumb-audit/SKILL.md": 551,
+  "skills/plumb/SKILL.md": 3176,
+  "skills/plumb-audit/SKILL.md": 556,
   "skills/plumb-auto/SKILL.md": 1540,
   "skills/plumb-build/SKILL.md": 1343,
-  "skills/plumb-debug/SKILL.md": 991,
-  "skills/plumb-docs/SKILL.md": 1111,
+  "skills/plumb-debug/SKILL.md": 994,
+  "skills/plumb-docs/SKILL.md": 1139,
   "skills/plumb-explain/SKILL.md": 313,
   "skills/plumb-jira/SKILL.md": 1950,
-  "skills/plumb-operate/SKILL.md": 2277,
+  "skills/plumb-operate/SKILL.md": 2276,
   "skills/plumb-plan/SKILL.md": 1765,
-  "skills/plumb-refactor/SKILL.md": 309,
-  "skills/plumb-review/SKILL.md": 1054,
-  "skills/plumb-ship/SKILL.md": 2150,
+  "skills/plumb-refactor/SKILL.md": 312,
+  "skills/plumb-review/SKILL.md": 1076,
+  "skills/plumb-ship/SKILL.md": 2165,
   "skills/plumb-test/SKILL.md": 961,
   "agents/plumb-auditor.md": 183,
   "agents/plumb-reviewer.md": 166,
@@ -25,6 +25,10 @@
   "- **unchecked ** <what the change touches that nothing run exercised> - **suggestions **": [
    "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "- **verified ** <v1 v2 in the charter's evidence": [
+   "skills/plumb-audit/SKILL.md",
+   "skills/plumb-plan/SKILL.md"
   ],
   "and the path of plumb's skills folder never": [
    "agents/plumb-auditor.md",

@@ -21,8 +21,6 @@ Where the project's rules require an approved change, a freeze or a window, a ch
 
 A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
 
-The report's Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> (its query or dashboard, the share and window read) → <reading before, or in the control> → <reading after>, at <time and zone>`.
-
 ## Backups and recovery
 
 Each store users' data lives in has a recovery point (how much recent data a loss may cost) and a recovery time (how long users may wait), the project's where it has them, else proposed for a yes. Its backups are taken to meet them and held where no credential that can delete the store can delete them. They count only once a restore has run at full size within the recovery time, with that run's date under the runbook's **Last verified** (plumb-build's Migrations rests on this). A restore never writes over the only copy of the current state: it is restored beside the live store and checked there (counts, the records the loss concerns, the application reading it), and what it loses, everything written since the backup, is stated with its count when asking for the yes to put it in service. Moving to a standby site or region is a change like any other, done by a runbook and drilled the same way.
@@ -50,3 +48,7 @@ A postmortem follows every incident the project's criteria name, else every one 
 ## Retiring
 
 Retiring a system, feature or store first shows who still uses it, from its traffic, callers and scheduled jobs over a window that covers its slowest cycle, and tells them (plumb-plan's deprecation). It is then stopped in a way that can be undone (traffic refused, scaled to nothing) for a period the operator sets, before anything is destroyed. Its data is kept, archived or erased as the project's retention rules and any legal hold require: an archive counts only once restored, and an erasure covers every copy (replicas, backups, exports, caches, logs, stores downstream), each erased by a method fit for it or, where it can't be yet, put beyond use and named with the date it expires; the record lists each. Each destroying step needs its own yes. Everything that pointed at it or granted it access is removed before what it points at is released: credentials, accounts, keys, certificates, DNS names, network rules, webhooks, schedules, alerts, dashboards, runbooks and docs. A name others could claim once released (a domain, a package or bucket name) is kept while anything may still use it. Its infrastructure is removed through its code (charter rule 2). The record of what was removed, where its data went and the evidence for each step is kept where the project keeps what shipped.
+
+## Output
+
+Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> (its query or dashboard, the share and window read) → <reading before, or in the control> → <reading after>, at <time and zone>`.

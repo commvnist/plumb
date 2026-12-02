@@ -137,6 +137,16 @@ def main(update):
             errors.append("a numbered rule or step changed its title or number since scripts/refs.lock: "
                           "re-read every reference to it, then run with --update")
 
+    # The README's key to the report lists the labels in the charter's order, so it can't drift from it.
+    labels = re.search(r"\*\*Labels:\*\*.*?then (Waiting on.*?); each uses", texts["plumb"])
+    if labels:
+        order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
+        shown = re.findall(r"^- \*\*([^:*]+):\*\* ", texts["README"].split("A report for a small change")[0], re.M)
+        if shown != order:
+            errors.append(f"plumb/README.md lists the report's labels as {shown}, but the charter's order is {order}")
+    else:
+        errors.append("plumb/SKILL.md: the Labels line's list after \"then\" can't be read")
+
     for e in errors:
         print(e)
     if errors:
