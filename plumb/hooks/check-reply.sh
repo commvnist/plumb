@@ -25,9 +25,10 @@ fi
 # whose newlines are JSON's two characters \n, so a match never runs past the end of a line.
 CREDIT='(^|\\n)(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
 
-# Only quoted text is kept: what sits between fences, and an inline code span holding an address, which is
-# how a reply hands over a single trailer.
-fenced=$(printf '%s\n' "$reply" \
+# Only quoted text is kept: every code block CommonMark defines (a fence of backticks or tildes, an indented
+# block), and an inline code span holding an address, which is how a reply hands over a single trailer.
+indented=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' | grep -E '^(    |\\t)' | sed -E 's/^(    |\\t)//')
+fenced=$(printf '%s\n' "$reply" | sed 's/~~~~*/```/g' \
   | awk '{ n = split($0, part, "```")
            for (i = 1; i <= n; i++) {
              if (i % 2 == 0) { print part[i]; continue }
@@ -40,7 +41,7 @@ fenced=$(printf '%s\n' "$reply" \
                if (s ~ /<[^>]*@[^>]*>/ || s ~ /^[^[:alnum:]]*([a-z]+-session:|(generated|written|created) (with|by) )/) print span[j]
              }
            } }')
-printf '%s\n' "$fenced" | grep -Eiq "$CREDIT" || exit 0
+printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" || exit 0
 
 reason="plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

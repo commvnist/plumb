@@ -271,7 +271,7 @@ class CheckCommit(unittest.TestCase):
         self.assertIn("first person", post("mcp__github__merge_pull_request", {
             "pull_number": 4, "commit_title": "fix: close the cursor", "commit_message": "I closed it."}))
         self.assertEqual(post("mcp__github__merge_pull_request", {"pull_number": 4}), "")
-        self.assertIn("default title", post("mcp__github__merge_pull_request",
+        self.assertIn("didn't read", post("mcp__github__merge_pull_request",
                                             {"pull_number": 4, "commit_message": "Why it merges."}))
         # A message beside a branch is a commit's only for a tool that writes files or commits.
         self.assertEqual(post("mcp__slack__send_message", {"branch": "main", "message": "deploying now"}), "")
@@ -421,7 +421,10 @@ class CheckCommit(unittest.TestCase):
         cases = [
             ('gh pr merge 4 --squash --subject "Merge tax" --body "Carts need tax."', "isn't Conventional Commits"),
             ("gh pr merge 4 --squash --subject 'Merge tax' --body 'Carts need tax.'", "isn't Conventional Commits"),
-            ("gh pr merge 4 --squash", "host's default title"),
+            ("gh pr merge 4 --squash", "didn't read"),
+            ("gh pr merge 4 --merge", None),
+            ('glab mr merge 4 -m "feat: add tax"', None),
+            ('glab mr merge 4 -m "Merge tax"', "isn't Conventional Commits"),
             ('gh pr merge 4 --squash -t "feat: add tax" -b "Carts need tax."', None),
             ("gh pr merge 4 --rebase", None),
             ('glab mr merge 4 --squash --squash-message "Merge tax"', "isn't Conventional Commits"),
@@ -452,6 +455,62 @@ class CheckCommit(unittest.TestCase):
         git(self.repo, "checkout", "-q", "-")
         git(self.repo, "cherry-pick", "--allow-empty", "side")
         self.assertIn("isn't Conventional Commits", hook_output(self.repo, "git cherry-pick side"))
+
+    def test_a_commit_chained_with_a_post_is_still_checked(self):
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "Update stuff")
+        line = "[main 1a2b3c4] Update stuff"
+        head = subprocess.run(["git", "-C", self.repo, "log", "-1", "--format=[main %h] %s"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        out = hook_output(self.repo, "git commit -m 'Update stuff' && git push -u origin HEAD && gh pr create --fill",
+                          head + "\nhttps://github.com/o/r/pull/3")
+        self.assertIn("isn't Conventional Commits", out)
+        # A post's note and a commit's note go out as one answer.
+        out = hook_output(self.repo, "git commit -m 'Update stuff' && gh pr comment 3 --body 'I fixed it.'", head)
+        self.assertEqual(len(out.strip().splitlines()), 1)
+        self.assertIn("first person", out)
+        self.assertIn("isn't Conventional Commits", out)
+
+    def test_a_commit_made_to_be_squashed_is_judged_with_the_one_it_joins(self):
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: add f\n\nCarts need f.")
+        for subject in ("fixup! feat: add f", "squash! feat: add f", "amend! feat: add f"):
+            with self.subTest(subject=subject):
+                git(self.repo, "commit", "-q", "--allow-empty", "-m", subject)
+                self.assertEqual(hook_output(self.repo, "git commit --fixup=HEAD"), "")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "fixup! feat: add f\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
+        self.assertIn("credits an AI tool", hook_output(self.repo, "git commit --fixup=HEAD"))
+
+    def test_finds_a_repository_named_with_home_or_a_quoted_space(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        repo = os.path.join(home.name, "My Project")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        git(repo, "commit", "-q", "--allow-empty", "-m", "Update stuff")
+        line = subprocess.run(["git", "-C", repo, "log", "-1", "--format=[main %h] %s"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        for command in ('cd ~/"My Project" && git commit -m x', 'git -C "$HOME/My Project" commit -m x',
+                        'git -C "${HOME}/My Project" commit -m x', 'cd "%s" && git commit -m x' % repo):
+            with self.subTest(command=command):
+                payload = {"hook_event_name": "PostToolUse", "cwd": elsewhere.name, "tool_name": "Bash",
+                           "tool_input": {"command": command}, "tool_response": {"stdout": line}}
+                env = {k: v for k, v in os.environ.items() if k != "COPILOT_PLUGIN_ROOT"}
+                env["HOME"] = home.name
+                out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                     check=True, env=env).stdout
+                self.assertIn("isn't Conventional Commits", out)
+        # A repository that can't be found is said, not passed in silence.
+        payload = {"hook_event_name": "PostToolUse", "cwd": elsewhere.name, "tool_name": "Bash",
+                   "tool_input": {"command": "git -C /nowhere/at/all commit -m x"}, "tool_response": {"stdout": line}}
+        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True).stdout
+        self.assertIn("couldn't find the repository", out)
+
+    def test_a_long_command_is_read_in_linear_time(self):
+        import time
+        start = time.time()
+        hook_output(self.repo, "echo " + "a " * 200000, "")
+        self.assertLess(time.time() - start, 3)
 
 
 if __name__ == "__main__":

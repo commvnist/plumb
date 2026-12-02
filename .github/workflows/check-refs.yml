@@ -24,18 +24,18 @@ jobs:
           fetch-depth: 0
       - run: python3 scripts/check_refs.py
       - run: python3 scripts/lint_skills.py
-      - run: python3 scripts/test_lint_skills.py
-      - run: python3 scripts/test_fast_select.py
       - run: python3 _fixtures/write_cases.py --check
         working-directory: plumb/evals
       - run: python3 scripts/build_codex.py --check
-      - run: python3 scripts/test_check_commit.py
-      - run: python3 scripts/test_session_start.py
-      - run: python3 scripts/test_charter_gate.py
-      - run: python3 scripts/test_after_push.py
-      - run: python3 scripts/test_release.py
-      - run: python3 scripts/test_graders.py
-      - run: python3 scripts/test_session_env.py
+      # Every test file runs on each system, so a new one can't be left out of CI.
+      - name: Run every scripts/test_*.py
+        run: |
+          status=0
+          for test in scripts/test_*.py; do
+            echo "== $test"
+            python3 "$test" || status=1
+          done
+          exit $status
 
   # A pull request that releases says what changes for users, or the release notes fall back to commit subjects.
   changelog:

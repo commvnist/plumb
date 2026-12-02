@@ -81,6 +81,14 @@ What changes for people using plumb. Versions follow semantic versioning; in Cla
 - Questions are asked costliest-to-guess-wrong first; beyond three, a reading is assumed only where a wrong one is cheap to undo, else what rests on it waits under Waiting on. Assumed names where the work rests on each reading, so it can be overturned after the session.
 - plumb-auto: a fresh session resumes a run only when the operator asks for that run, and otherwise reports any run state it finds (with whether a squash merge already shipped it) and touches nothing; a step named in advance (a merge, a push) runs only on a run that finished clean; "take your recommendation" answers questions only, each listed under Assumed as delegated, never a yes to a rule-2 step; it stops for every yes the charter or a loaded skill requires; the operator's word during a run outranks the request; a reviewer's costly question goes to the operator; both reviews appear under Reviewed; each assumption is in the body of every commit it shapes.
 - Pull request headings are set in plumb-ship; the charter no longer repeats them.
+- The commit check now checks a commit made in the same command as a post (`git commit … && gh pr create`), and gives one combined note.
+- A host merge with no title is no longer called non-Conventional: a squash gets a note that its subject wasn't read and should be confirmed, a merge commit is left alone as a local one is, and `glab mr merge -m` is read as the message it is.
+- `fixup!`, `squash!` and `amend!` commits keep their marker and empty body; only their voice is checked.
+- A commit in a repository named with `~`, `$HOME` or a quoted path with spaces is found; one whose repository can't be found is reported once instead of passing silently.
+- The commit check reads a long command in linear time (an 800 KB command: 16 s before, 0.1 s now).
+- The end-of-turn check reads trailers in tilde fences and indented code blocks too.
+- A `git push --dry-run` no longer uses up the once-a-session reminder after a push.
+- CI runs every hook test on Linux and macOS, the end-of-turn check's included.
 
 ### Added
 - SECURITY.md: vulnerabilities in plumb are reported through GitHub's private vulnerability reporting; only the latest release gets fixes.
