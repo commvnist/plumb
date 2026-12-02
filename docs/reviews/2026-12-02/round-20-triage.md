@@ -28,3 +28,7 @@ The review gave request changes, with three Blocking findings, all about text, n
 3. The description's count for numbering overstated the result. measure.py now checks one sequence, and the samples README and the description report the counts it gives. That exposed numbering that restarts on each line: 7 of 8 Haiku 5.5 replies restart. Two wordings (34793b1, 5ee2d90) didn't move it. It is reported as open and owed a case.
 
 Suggestions taken: owed.md's stale step references were fixed. A release:none label already skips the changelog job, so suggestion 9 needs no change.
+
+## From the second independent review (1ee7adc)
+
+Request changes, with one new Blocking finding: 34793b1 cut rule 11's "or non-reversible reference" to make room. That cut departed from round 1's accepted change (OWASP ASVS V7.1.1 allows irreversibly hashed values) and left the changelog promising it. The clause is restored. To pay for it, two wordings were shortened: rule 13's "names built at run time" became "dynamic names", and Order's "the answer," was dropped, since it repeated "what is now true". The suggestions on the description were taken. The other earlier findings were withdrawn.
