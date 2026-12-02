@@ -19,7 +19,7 @@ def hook_output(repo, command, output=None, copilot=False, transcript=None):
     if output is None:
         line = subprocess.run(["git", "-C", repo, "log", "-1", "--format=[main %h] %s"], check=True,
                               capture_output=True, text=True).stdout.strip()
-        output = line if "commit" in command else ""
+        output = line if any(verb in command for verb in ("commit", "revert", "cherry-pick")) else ""
     payload = {"hook_event_name": "PostToolUse", "cwd": repo, "tool_name": "Bash",
                "tool_input": {"command": command}, "tool_response": {"stdout": output}}
     if transcript:
@@ -407,6 +407,42 @@ class CheckCommit(unittest.TestCase):
         copilot = json.loads(hook_output(self.repo, "git commit -m 'Add stuff'", copilot=True))
         self.assertIn("isn't Conventional Commits", claude["hookSpecificOutput"]["additionalContext"])
         self.assertIn("isn't Conventional Commits", copilot["additionalContext"])
+
+    def test_checks_a_merge_made_on_the_host_as_a_commit(self):
+        cases = [
+            ('gh pr merge 4 --squash --subject "Merge tax" --body "Carts need tax."', "isn't Conventional Commits"),
+            ("gh pr merge 4 --squash --subject 'Merge tax' --body 'Carts need tax.'", "isn't Conventional Commits"),
+            ("gh pr merge 4 --squash", "host's default title"),
+            ('gh pr merge 4 --squash -t "feat: add tax" -b "Carts need tax."', None),
+            ("gh pr merge 4 --rebase", None),
+            ('glab mr merge 4 --squash --squash-message "Merge tax"', "isn't Conventional Commits"),
+        ]
+        for command, flag in cases:
+            with self.subTest(command=command):
+                out = hook_output(self.repo, command)
+                if flag:
+                    self.assertIn(flag, out)
+                    self.assertIn("merge commit this command made on the host", out)
+                else:
+                    self.assertEqual(out, "")
+
+    def test_checks_a_revert_and_a_cherry_pick(self):
+        with open(os.path.join(self.repo, "a.txt"), "w") as f:
+            f.write("a\n")
+        git(self.repo, "add", "a.txt")
+        git(self.repo, "commit", "-q", "-m", "feat: add a\n\nCarts need a.")
+        git(self.repo, "revert", "--no-edit", "HEAD")
+        self.assertIn("isn't Conventional Commits", hook_output(self.repo, "git revert --no-edit HEAD"))
+        git(self.repo, "commit", "-q", "--amend", "-m", "revert: feat: add a\n\nIt broke checkout.\n\nRefs: abc")
+        self.assertEqual(hook_output(self.repo, "git revert --no-edit HEAD~1"), "")
+        # -n on a revert means no commit, never a skipped hook; no commit was made, so nothing is said.
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "Add stuff")
+        git(self.repo, "checkout", "-q", "-b", "side", "HEAD~1")
+        self.assertEqual(hook_output(self.repo, "git revert -n HEAD", output=""), "")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "Tweak b")
+        git(self.repo, "checkout", "-q", "-")
+        git(self.repo, "cherry-pick", "--allow-empty", "side")
+        self.assertIn("isn't Conventional Commits", hook_output(self.repo, "git cherry-pick side"))
 
 
 if __name__ == "__main__":

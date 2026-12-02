@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
-# message, so this catches a commit just made whose subject isn't Conventional
+# message, so this catches a commit just made (by commit, revert or cherry-pick, or a merge on the host) whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
 # the project's hooks, and asks the agent to fix it while it's still unpushed and
 # cheap. Pull request, review and issue text posted with gh, a tracker's CLI or a
@@ -105,7 +105,7 @@ skeleton=$(printf '%s' "$unheredoc" \
 # Text posted to a pull request, review or issue (by gh, or a tracker's CLI) is held to the same voice as a
 # commit message, whether it is written inline, read from a file, or sent through the API.
 # A quoted gh (bash -c '...') still posts, so only heredoc bodies are left out here.
-if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
+if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((pr|issue)[[:space:]]+(create|edit|comment|review|merge)|api[[:space:]][^;&|]*(pulls|issues|comments|reviews))|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note|comment|merge)|jira[[:space:]]+(issue[[:space:]]+)?(create|edit|comment)|acli[[:space:]]+jira[[:space:]]+[a-z]+[[:space:]]+(create|edit|comment|transition))'; then
   posted=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//')
   # A path may be quoted, and gh api -F reads a file named after =@.
   note=""
@@ -127,18 +127,39 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
     && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it."
   printf '%s\n' "$posted" | grep -Eq "$FIRST" \
     && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
+  # A merge on the host writes a commit: its subject and body get the commit check, as a connector's merge does.
+  if printf '%s' "$skeleton" | grep -Eq '(^|[^[:alnum:]_-])(gh[[:space:]]+pr|glab[[:space:]]+mr)[[:space:]]+merge([[:space:]]|$)'; then
+    flagval() { printf '%s' "$posted" | grep -Eo -- "($1)([[:space:]]+|=)('[^']*'|\\\\\"([^\\\\]|\\\\[^\"])*\\\\\")" | head -n 1 \
+      | sed -E "s/^[^[:space:]=]*([[:space:]]+|=)//; s/^'//; s/'\$//; s/^\\\\\"//; s/\\\\\"\$//"; }
+    msubject=$(flagval '--subject|-t|--squash-message|--message')
+    mbody=$(flagval '--body|-b')
+    mnote=""
+    if [ -n "$msubject" ]; then
+      printf '%s\n' "$msubject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
+        || mnote=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
+    elif printf '%s' "$skeleton" | grep -Eq '[[:space:]](--squash|-s|--merge|-m)([[:space:]]|$)'; then
+      mnote=" It gave no commit title, so the host's default title was used; set one in Conventional Commits, as plumb-ship says."
+    fi
+    if [ -n "$mnote" ]; then
+      say "plumb: check the merge commit this command made on the host.$mnote$note It is already on the shared branch: tell the operator and propose the corrected message, rewriting it only with their yes."
+      exit 0
+    fi
+  fi
   # The post is already on a shared system, so a correction to it is the operator's call (charter rule 2).
   [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
   exit 0
 fi
 
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
-printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]]commit([[:space:]]|\\|"|$)' || exit 0
+printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|\\|"|$)' || exit 0
+# Which command made it: only commit's flags mean what the hook check below reads.
+verb=$(printf '%s\n' "$skeleton" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
+  | grep -Eo '(commit|revert|cherry-pick)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
 
 # commit's own arguments, cut at the next separator.
 commit_args=$(printf '%s\n' "$skeleton" \
-  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]]commit([[:space:]]|$)' \
-  | sed -E 's/.*[[:space:]]commit([[:space:]]|$)/ /')
+  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
+  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)/ /')
 
 # The message a commit is given in the command itself: each -m or --message string (quoted once, or again
 # inside a quoted remote command), and a heredoc that
@@ -199,7 +220,7 @@ git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || not_here
 entry=$(git -C "$dir" reflog -1 --date=unix --format='%gd %gs' 2>/dev/null) || not_here
 case $entry in
   *"} commit (merge):"*) exit 0 ;;
-  *"} commit"*) ;;
+  *"} commit"*|*"} revert:"*|*"} cherry-pick:"*) ;;
   *) not_here ;;
 esac
 made=$(printf '%s' "$entry" | sed 's/^[^{]*{\([0-9]*\)}.*/\1/')
@@ -237,7 +258,7 @@ if [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
   note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator or the project's rules asked for another format."
 fi
 # --no-verify, -n alone or among commit's argument-free short flags, or hooks pointed at nothing.
-if printf '%s' "$commit_args" | grep -Eq '[[:space:]](--no-verify|-[aqsve]*n[aqsve]*m?)([[:space:]]|$)' \
+if { [ "$verb" = commit ] && printf '%s' "$commit_args" | grep -Eq '[[:space:]](--no-verify|-[aqsve]*n[aqsve]*m?)([[:space:]]|$)'; } \
   || printf '%s' "$command" | grep -Eq -- "-c[[:space:]]*(\\\\\"|')?core\.hooks[Pp]ath=(/dev/null|\\\\\"|'|[[:space:]]|$)"; then
   note="$note It skipped the project's commit hooks (--no-verify, -n or core.hooksPath set to nothing); run them, unless the operator asked to skip them."
 fi
