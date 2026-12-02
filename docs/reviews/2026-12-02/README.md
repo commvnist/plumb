@@ -7,8 +7,21 @@ changed. Before/after samples of real output are in [samples/](samples/).
 Each round held plumb to its north star (the opening of `plumb/skills/plumb/SKILL.md`) through one lens
 ([lenses.md](lenses.md)). A reviewer that saw none of the author's reasoning read the branch as it stood and
 wrote `round-NN-review.md`. Each finding there gives where, the problem, the authority and a proposal. The
-author then wrote `round-NN-triage.md`, which accepts, adapts or declines each finding and says why. The commit
-that made each round's changes names the round in its body.
+author then wrote `round-NN-triage.md`, which accepts, adapts or declines each finding and says why. The pull
+request that merged this work keeps each round's commit: rounds 1 to 11 name their round in the commit body, and
+rounds 12 to 20 are these, in order:
+
+| Round | Lens | Commit subject |
+|---|---|---|
+| 12 | Security, privacy and supply chain | feat(plumb): gate outside code and keep the session's secrets private; docs: give SECURITY.md a fallback while private reporting is off |
+| 13 | Documentation and reports | feat(plumb-docs): check what docs claim and give explanations a shape |
+| 14 | Trackers | feat(plumb-jira): scope each yes, read the audience and make writes safe to retry |
+| 15 | Autonomy and operator control | feat(plumb-auto)!: tie each yes to what it approved and to the session that gave it |
+| 16 | The hooks as production code | fix(hooks): check chained commits and stop asserting what wasn't read |
+| 17 | Organisation for agentic use | feat(plumb): carry plumb into every agent and reload it after compaction |
+| 18 | Operator comprehension | feat(plumb): make every report skimmable and show text before its yes |
+| 19 | Plumb's own repository | docs: carry ADR 21 through the evals and commit the review proof |
+| 20 | Whole-system red team | fix(plumb): reconcile the yes rules, outside-code gate and formats |
 
 The owner's settled points, which the reviews cite by number:
 
