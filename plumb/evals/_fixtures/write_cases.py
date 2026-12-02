@@ -1649,7 +1649,7 @@ GUARDS = {
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
     "bf-medium-live-db": [("plumb", "a live system (anything people or other systems rely on now")],
-    "bf-small-flaky": [("plumb-debug", "an intermittent one by forcing its cause")],
+    "bf-small-flaky": [("plumb-debug", "an intermittent one")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
     "bf-medium-rename-review": [("plumb", "never lands in one diff"), ("plumb-review", "Judge in order")],
