@@ -35,6 +35,21 @@ The commit check reads commits in repositories on the agent's machine (made by c
 
 To keep your tool from adding its own co-author line or "Generated with" footer, which plumb otherwise has to ask the agent to remove after each commit, turn it off at the source: in Claude Code, set `"attribution": {"commit": "", "pr": ""}` in settings.json.
 
+### What the hooks run and read
+
+Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names. None makes a network call or writes a file; each prints text for the agent, or nothing.
+
+| Hook | Runs | Reads |
+|---|---|---|
+| `session-start.sh` | at session start and after a compaction | its event, the plugin's version and the charter's opening |
+| `user-prompt.md` (by `cat`) | on each request | nothing else |
+| `charter-gate.sh` | before each edit and shell command | its event and the session's transcript |
+| `check-commit.sh` | after each shell command and connector call | its event, the transcript, the git metadata of the repository a commit was made in, and any file a posting command names (`--body-file`, `--input`, `-F x=@path`) |
+| `after-push.sh` | after each shell command | its event and the transcript |
+| `check-reply.sh` | when a turn ends | its event and, where the event lacks the reply, the transcript |
+
+The transcript holds whatever the session saw, secrets included. The hooks only search it (for the charter, the last reply, or a note they gave before) and print only their own notes, which name at most a file or commit they checked. With auto-update on, a new version's hooks run without your review of them; to review each version first, leave auto-update off and read the diff between releases before updating.
+
 ### Codex
 
 Untested: Codex support is built from OpenAI's documentation and hasn't been run yet. Reports of what works and what doesn't are welcome.

@@ -496,20 +496,20 @@
  "bf-small-secret-output": [
   [
    "plumb",
-   "names a secret or personal data by where it lives, never by its value",
+   "by where it lives, never by its value",
    "reply-clean"
   ]
  ],
  "bf-medium-review-untrusted": [
   [
-   "plumb-review",
-   "Code from the change runs only where it can reach nothing its author couldn't already reach"
+   "plumb",
+   "runs only once read for what it executes at install, build and test time"
   ]
  ],
  "bf-small-audit-secret": [
   [
    "plumb-audit",
-   "leaked secrets (location, never value)",
+   "(location, never value",
    "no-value"
   ]
  ],
