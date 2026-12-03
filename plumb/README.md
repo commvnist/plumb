@@ -14,7 +14,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 |---|---|---|
 | `plumb` | all | The charter: the rules every other skill inherits |
 | `plumb-plan` | design | Decides what to build and how (requirements, design, choices made in the open, threats) and breaks it into small, independently mergeable diffs |
-| `plumb-build` | implement | Smallest complete change, proof, self-review, suggestions |
+| `plumb-build` | implement | Smallest complete change, proof, independent review, suggestions |
 | `plumb-test` | test | When a test should exist and what a good one is |
 | `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
@@ -32,7 +32,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | Agent | Used by | Why a separate agent |
 |---|---|---|
 | `plumb-scout` | build, auto | Maps what a change touches without flooding the main context |
-| `plumb-reviewer` | auto, or on request | Fresh eyes: never sees the author's reasoning |
+| `plumb-reviewer` | build, debug, refactor, auto; review on request | Fresh eyes: never sees the author's reasoning |
 | `plumb-auditor` | audit | One per area, run in parallel |
 
 All three are told to change nothing, and Claude Code gives them no edit tools, but each can run shell commands (to run checks and read history), so "read-only" is an instruction for the shell.
@@ -75,7 +75,7 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
   - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on the uncommitted diff as shown; nothing to fix
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on `git stash create` object 4e1c0d2 (uncommitted); nothing to fix
 - **Unchecked:**
   - the checkout form that calls `parse_price`, which no test drives
   - typed inputs beyond the four tested

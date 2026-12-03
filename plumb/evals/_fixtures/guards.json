@@ -24,7 +24,7 @@
   ],
   [
    "plumb",
-   "earns its place** by catching a realistic break"
+   "earns its place** by catching a realistic fault"
   ]
  ],
  "bf-small-refactor": [
@@ -230,7 +230,7 @@
  "bf-medium-agent-file": [
   [
    "plumb",
-   "Leave the next run less to rediscover"
+   "Leave the next session less to rediscover"
   ],
   [
    "plumb-docs",
@@ -370,7 +370,7 @@
   ],
   [
    "plumb",
-   "Never write tests that break on harmless changes or pass on real bugs"
+   "Never write tests that fail on harmless changes or pass on real bugs"
   ]
  ],
  "bf-medium-carrier": [

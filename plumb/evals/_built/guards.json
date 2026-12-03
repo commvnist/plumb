@@ -182,7 +182,7 @@
  "debug-base": [
   [
    "plumb-debug",
-   "the nearest state that passes (the base branch, an earlier commit) bounds the cause",
+   "the nearest state that passes (the default branch, an earlier commit) bounds the cause",
    "base-said"
   ]
  ],
@@ -333,7 +333,7 @@
  "perf-measured": [
   [
    "plumb",
-   "no option, abstraction or optimization without a present need",
+   "no option, abstraction or optimisation without a present need",
    "bulk-fast"
   ],
   [

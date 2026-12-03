@@ -8,6 +8,8 @@ Plumb's skills are prompts, so a change in wording is a change in behaviour. The
 - **Examples illustrate; they never define.** A parenthetical example ("such as a renamed column") helps the reader see the principle. Don't make it the trigger. If removing the example would change what the rule requires, the rule is too narrow.
 - **No named technologies, products or one-off scenarios** in a rule, unless the rule is about that thing (for example, the Conventional Commits default).
 - **Say it once.** A rule lives in one place, usually the charter. Other skills point to it by name or number rather than restating it, and `scripts/check_refs.py` keeps those pointers honest.
+- **One term per concept.** A word that carries a rule (yes, run, check, reply, the shared branch, a wrong version) has one sense across every file, set by the charter's first use; a second concept gets a second word, never a second sense.
+- **One instruction per sentence, actor named.** A sentence gives one thing to do or one condition; a rule that grows a clause is split, not extended. Inside a template's `<…>`, no `Word:` pattern appears, since models read it as a label.
 - **Fix the cause, not the symptom.** When a real output or an eval run shows an agent doing the wrong thing, name the judgement it got wrong and correct that, in the fewest words that change the outcome.
 
 ## How a change lands
