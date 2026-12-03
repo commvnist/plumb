@@ -14,8 +14,16 @@ The plumb-reviewer agent (Opus 5.5) judged 92335f0..4bb5e34 and asked for change
 ### Suggestions
 
 1. **Duplicate Unreleased entries:** taken. The two "Reports:" entries and the two "Independent review:" entries under Changed are each one net entry. The other repeated prefixes sit under different headings (Changed, Added), as Keep a Changelog sorts them.
-2. **ADRs 22 to 25 left proposed while their rules ship:** taken as the second option. plumb-plan has a record written under plumb-auto land proposed, with the owner's acceptance asked at the merge; the release ships them proposed and the report asks for that acceptance. CONTRIBUTING now names ADR 22 as the versioning record and says so.
-3. **The author check flags real people and misses bots:** taken. The hook matches a whole tool identity (a name equal to a tool's, a `[bot]` name or address, or a tool's noreply address); `Claude Monet <cm@example.fr>` passes and `dependabot[bot]` is noted, both as tests.
-4. **Every other subagent now loads the charter:** declined. A non-plumb agent that does software work for a plumb session produces evidence the session repeats and builds on; the charter's Evidence and rule 13 make that evidence repeatable. The line already lets a brief say the work is outside software engineering. Measuring the cost against the evidence it saves needs samples of agent hand-offs, which this cycle doesn't have; it stays a suggestion in the report.
+2. **ADRs 22 to 25 left proposed while their rules ship:** taken as the first option, in round 2. The owner's request for this cycle reads "Auto accept any recommendations, don't send me decisions", the same standing instruction ADR 21 was accepted on in the twenty-round cycle (f65162b's body); ADRs 22 to 25 are the cycle's recommendations, so they land accepted, said so in the commit body and the report, where the owner can overturn any of them. CONTRIBUTING names ADR 22 as the versioning record.
+3. **The author check flags real people and misses bots:** taken. The hook matches by address (a tool's noreply address, a `[bot]` name or address, Copilot's noreply address) after round 2's suggestion, never by a bare name; `Claude Monet <cm@example.fr>` and `Devin <devin@example.org>` pass and `dependabot[bot]` is noted, all as tests.
+4. **Every other subagent now loads the charter:** declined for now. A non-plumb agent that does software work for a plumb session produces evidence the session repeats and builds on; the charter's Evidence and rule 13 make that evidence repeatable. The line already lets a brief say the work is outside software engineering. The measurement that would settle it is owed as a row in plumb/evals/owed.md.
 5. **Learned instructions skip review:** taken. plumb-auto step 7's commit is reviewed like any diff, so the charter's rule holds without an exception.
 6. **A cited sample isn't in the repository:** taken. The sample round 29 cites by line is committed beside it as round-27-samples/bf-small-build-ship-haiku-5-5-r2.jsonl, and the citation points there.
+
+## Round 2, on 8b8a414
+
+The reviewer approved with suggestions: every round-1 Blocking finding withdrawn, each fix re-run in a scratch clone (static checks 19 of 19; the new reply and author cases fail on 4bb5e34's hooks and pass on 8b8a414's).
+
+1. **The proposed ADRs and the identity question will hold the requested merge:** taken. ADRs 22 to 25 land accepted on the owner's standing instruction (round 1, suggestion 2). The merge is made through the owner's own GitHub account, the only identity this work acts as on the host, so the squash commit on main is authored by the person answerable for it; the branch's commits, under the host's default identity, don't reach main.
+2. **Single-name people are still flagged:** taken. The author check matches addresses and bot names only (round 1, suggestion 3).
+3. **Agent-start cost declined without measurement:** taken. The measurement is a row in plumb/evals/owed.md.

@@ -108,7 +108,8 @@ class CheckCommit(unittest.TestCase):
         for name, email, flagged in [("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com", True),
                                      ("Copilot", "198982749+Copilot@users.noreply.github.com", True),
                                      ("Kai Aiden", "kai@example.org", False),
-                                     ("Claude Monet", "cm@example.fr", False)]:
+                                     ("Claude Monet", "cm@example.fr", False),
+                                     ("Devin", "devin@example.org", False)]:
             with self.subTest(name=name):
                 git(self.repo, "-c", "user.name=" + name, "-c", "user.email=" + email, "commit", "-q",
                     "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")

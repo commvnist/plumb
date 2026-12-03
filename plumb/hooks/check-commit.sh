@@ -297,9 +297,10 @@ if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$bo
   note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
 fi
 # The author is part of the record: an identity that is a tool's, a model's or a bot's credits it (charter rule 19).
-# Matched whole, so a person who shares a word with a tool (Claude Monet) is not flagged.
+# Matched by address (a tool's noreply address, a bot's) or a bot's name, so a person who shares a name with a tool
+# (Claude Monet, a Devin) is not flagged.
 author=$(git -C "$dir" log -1 --format='%an <%ae>')
-if printf '%s\n' "$author" | grep -Eiq '^((claude( code)?|codex|(github )?copilot|gemini|cursor( agent)?|chatgpt|devin) <|[^<]*\[bot\] <|[^<]*<(noreply@(anthropic|openai)\.com|[^>]*\[bot\]@[^>]*)>$)'; then
+if printf '%s\n' "$author" | grep -Eiq '(\[bot\] <|<(noreply@(anthropic|openai)\.com|[^>]*\[bot\]@[^>]*|[0-9]+\+copilot@users\.noreply\.github\.com)>$)'; then
   note="$note Its author, $author, is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
 fi
 # A body paragraph that opens with a report label (Why:, Decided:) reads as a footer to git's trailer parser,
