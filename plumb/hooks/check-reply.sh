@@ -53,7 +53,15 @@ LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Test
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
 label=""
 prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
-  | awk '/^[[:space:]]*(```|~~~)/ { inside = !inside; next } !inside')
+  | awk '# A fence closes only on its own character, at least as long, with nothing after it (CommonMark), so a
+         # shorter fence quoted inside a longer one stays quoted.
+         match($0, /^[[:space:]]*(```+|~~~+)/) {
+           run = substr($0, RSTART, RLENGTH); sub(/^[[:space:]]*/, "", run)
+           if (!open) { open = run; next }
+           rest = substr($0, RSTART + RLENGTH)
+           if (substr(run, 1, 1) == substr(open, 1, 1) && length(run) >= length(open) && rest ~ /^[[:space:]]*$/) { open = ""; next }
+         }
+         !open')
 printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
 # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
 # stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.

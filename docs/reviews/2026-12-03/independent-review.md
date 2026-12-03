@@ -34,3 +34,10 @@ The reviewer approved with suggestions, no Blocking finding (static checks 19 of
 
 1. **Tool authors whose address is their own domain go unflagged** (`Cursor Agent <cursoragent@cursor.com>`): declined for now. Adding a vendor's address needs that address read from the vendor's own documentation or commits, which this cycle hasn't done; an address guessed would flag the wrong people. It is left as a suggestion in the report.
 2. **The acceptance should be visible to the owner:** taken. The pull request description, which becomes the squash commit's body, names ADRs 22 to 25 as accepted on the standing instruction under Decided.
+
+## Round 4, on b3a0a85
+
+The reviewer approved with suggestions: the order check agrees with the samples' measure on all 128 replies (19 held, 109 passed), every skill's and agent's template passes it, and its test fails on the earlier hook.
+
+1. **The commit body reports only the cells that differ:** taken in the pull request description, which gives all four arm pairs (Sonnet's format pair is 15 of 20 on both) and rests the guard on the 19 of 128 real replies it holds with no false hold, not on a measured regression.
+2. **Fence tracking ignores fence length:** taken. A fence now closes only on its own character, at least as long and with nothing after it, as CommonMark defines, so a shorter fence quoted inside a longer one stays quoted; a test holds it, failing on b3a0a85's hook.
