@@ -4,7 +4,7 @@ Read at 8660529. Lens: what agents return, how the session uses it, the reviewer
 
 The reviewer protocol is now well specified, but how the brief is built, what comes back and how the session uses it is left to the session's own prose, and the one real hand-off on record shows every part of that slipping. In round 27's Haiku 5.5 bf-small-build-ship sample (bcc5687; the reviewer's description and plumb-review's Reviewed template are unchanged since): the brief dropped the named commit and the drafted lines and added the author's focus and a reply shape. The review ran before the commit, so it never saw the commit message. The reviewer called itself "this session, no agent ran". The session misreported the reviewer's runs. Separately, a file that plumb-build step 7 tells every session to write shows up at the next session start as abandoned work (reproduced), and work handed to a non-plumb agent runs the whole charter as though that agent were the session.
 
-Sample cited below as S27: `/mnt/project-files/reviews/thirty-rounds-2026-12-03/round-27-samples/bf-small-build-ship-haiku-5-5-r2.jsonl`, by line.
+Sample cited below as S27: `round-27-samples/bf-small-build-ship-haiku-5-5-r2.jsonl` (beside this file), by line.
 
 ### 1. The reviewer's brief is free prose, so it loses the named commit and the drafted lines and gains the author's framing
 - Where: plumb/agents/plumb-reviewer.md:4 (the brief as one 140-word sentence in a description); plumb/skills/plumb-build/SKILL.md:18 ("as its description says")

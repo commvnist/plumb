@@ -75,6 +75,8 @@ class CheckReply(unittest.TestCase):
             "PR body:\n\n```markdown\n## Why\nTotals drifted.\n```",
             "The **Verified** line lists V1.",
             "**Decidedly** a smaller change.",
+            # A how-to's own headings that happen to share a label's word.
+            "To deploy the service:\n\n## Steps\n\n1. Build the image.\n\n## Tests\n\nRun make test.\n\n## Why\n\nIt ships.",
         ]:
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))

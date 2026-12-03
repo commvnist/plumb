@@ -15,12 +15,14 @@ decision-makers: commvnist
 - Charter rule 19: nothing committed credits or mentions how it was produced.
 - Never setting an identity the operator didn't choose (ADR 9's reason for its sentence).
 - A host's configuration is not the operator's words.
+- Work left to run without the operator (plumb-auto) goes on without stopping for anything a later answer can still fix: a question stops it only where a wrong guess is costly to undo (plumb-auto step 4).
 
 ## Considered options
 
 1. Keep ADR 9's sentence: commit under whatever identity is configured.
 2. Commit under the identity of the person answerable for the work: the configured one where it names a person; where it names a tool, a model or a bot, ask the operator which identity to use before the first commit and commit under none until they name one.
 3. Always set the identity from the repository's history (the most frequent author).
+4. Commit on the work's own branch under the configured identity, ask which identity to use under Waiting on, and let nothing reach the shared branch under a tool's identity: the merge is authored by the identity the operator names, and a merge that keeps the branch's commits as they are takes them re-authored by it first.
 
 ## Pros and cons of the options
 
@@ -39,9 +41,16 @@ decision-makers: commvnist
 - Good, because it needs no question.
 - Bad, because it commits under a person's name without their word, which may not be the operator's.
 
+### 4. The configured identity on the work's branch, the answerable person's on the shared branch
+
+- Good, because unattended work commits, pushes its branch and is reviewed as it would anywhere, and the question waits for the one step that needs it, the merge, which needs the operator's yes anyway (charter rule 2).
+- Good, because the history that lasts, the shared branch's, carries only an identity the operator named, and the agent still chooses none.
+- Bad, because until the merge the work's branch and its pull request's commit list show the tool's identity.
+- Bad, because a project that merges commits as they are (a merge commit or a rebase) needs the branch rewritten with the named author before merging, a rewrite of the work's own branch done with a lease on the operator's yes.
+
 ## Decision outcome
 
-Option 2. plumb-ship states the rule; `hooks/check-commit.sh` notes a new commit whose author names a tool or model. This supersedes ADR 9's sentence "Commits use the configured git identity, never one the agent sets"; the rest of ADR 9 stands.
+Option 4. Option 2 stops a plumb-auto task at its first commit on every host whose default identity names the tool (this repository's own 2026-12-03 cycle ran on one), leaving the operator uncommitted work and a question, for a credit that option 4 keeps off the shared branch just the same; option 2's one advantage, no tool identity on the work's branch, does not outweigh losing the commits that make unattended work reviewable and resumable. plumb-ship states the rule; `hooks/check-commit.sh` notes a new commit whose author names a tool, a model or a bot, so the question is asked before the merge. This supersedes ADR 9's sentence "Commits use the configured git identity, never one the agent sets"; the rest of ADR 9 stands.
 
 ### Confirmation
 
@@ -49,5 +58,6 @@ Option 2. plumb-ship states the rule; `hooks/check-commit.sh` notes a new commit
 
 ## Consequences
 
-- On hosted environments the first commit of a session waits for the operator's choice of identity.
-- A branch already committed under a tool's identity reaches main under the answerable person's identity only by a squash or rewrite with an explicit author, on the operator's word.
+- On hosted environments, work commits and pushes its branch as before; the merge waits for the operator's choice of identity, asked under Waiting on, and plumb-auto lists it there without stopping.
+- A branch committed under a tool's identity reaches the shared branch under the answerable person's identity only by a squash merge authored by them, or by a rewrite with an explicit author before a merge that keeps commits as they are, on the operator's word.
+- Reversing this record means choosing option 2 (commits wait for the answer) or option 1 (the tool's identity reaches the shared branch); either is a text change to plumb-ship and the commit hook.

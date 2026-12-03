@@ -1,0 +1,21 @@
+# Independent review of the branch
+
+The plumb-reviewer agent (Opus 5.5) judged 92335f0..4bb5e34 and asked for changes, with four Blocking findings and six suggestions. Each is answered below, fixed in the commit after 4bb5e34.
+
+## Round 1, on 4bb5e34
+
+### Blocking
+
+1. **The release notes give wrong maps for renamed and removed steps** (plumb/CHANGELOG.md:9-10): plumb-debug step 8 and plumb-refactor step 4 were listed as "Have it reviewed"; plumb-plan was said to have four steps after 4bb5e34 added a fifth. Fixed: both entries give the titles the skills hold ("Send the change to the plumb-reviewer agent"), and the plumb-plan entry names new step 5 "Have it reviewed".
+2. **The identity rule stops unattended work on hosted environments, and ADR 25 leaves out the option the branch uses** (plumb-ship, ADR 25): fixed by adding that option (option 4) to ADR 25 and choosing it. The work's own branch is committed under the configured identity; which identity to use is asked under Waiting on; nothing reaches the shared branch under a tool's identity, the merge being authored by the identity named. plumb-ship, the commit hook's note and the changelog say the same.
+3. **The reply-label check blocks ordinary Markdown headings** (plumb/hooks/check-reply.sh:55): fixed as the reviewer tried it. A heading is held only for a label no ordinary answer uses as one (Read first, Fix first, Waiting on, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Unknowns); a bold paragraph is still held for every label. scripts/test_check_reply.py gains the how-to reply as a case that must pass, and fails on 4bb5e34's hook.
+4. **The growth in loaded words is never stated** (CONTRIBUTING's cost bullet): fixed in the changelog's Context entry and the pull request description, with the per-set figures measured by the branch's lint rules at 92335f0 and at head, and what they buy (plumb-test loaded in 4 of 8 fix sessions when named only in a step, the charter in 8 of 8 when named in a preamble; round-16-17-18-triage.md).
+
+### Suggestions
+
+1. **Duplicate Unreleased entries:** taken. The two "Reports:" entries and the two "Independent review:" entries under Changed are each one net entry. The other repeated prefixes sit under different headings (Changed, Added), as Keep a Changelog sorts them.
+2. **ADRs 22 to 25 left proposed while their rules ship:** taken as the second option. plumb-plan has a record written under plumb-auto land proposed, with the owner's acceptance asked at the merge; the release ships them proposed and the report asks for that acceptance. CONTRIBUTING now names ADR 22 as the versioning record and says so.
+3. **The author check flags real people and misses bots:** taken. The hook matches a whole tool identity (a name equal to a tool's, a `[bot]` name or address, or a tool's noreply address); `Claude Monet <cm@example.fr>` passes and `dependabot[bot]` is noted, both as tests.
+4. **Every other subagent now loads the charter:** declined. A non-plumb agent that does software work for a plumb session produces evidence the session repeats and builds on; the charter's Evidence and rule 13 make that evidence repeatable. The line already lets a brief say the work is outside software engineering. Measuring the cost against the evidence it saves needs samples of agent hand-offs, which this cycle doesn't have; it stays a suggestion in the report.
+5. **Learned instructions skip review:** taken. plumb-auto step 7's commit is reviewed like any diff, so the charter's rule holds without an exception.
+6. **A cited sample isn't in the repository:** taken. The sample round 29 cites by line is committed beside it as round-27-samples/bf-small-build-ship-haiku-5-5-r2.jsonl, and the citation points there.

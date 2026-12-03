@@ -104,10 +104,15 @@ class CheckCommit(unittest.TestCase):
     def test_flags_an_author_that_names_a_tool(self):
         git(self.repo, "-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q",
             "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
-        self.assertIn("names a tool rather than the person", hook_output(self.repo, "git commit -m x"))
-        git(self.repo, "-c", "user.name=Kai Aiden", "-c", "user.email=kai@example.org", "commit", "-q",
-            "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
-        self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
+        self.assertIn("identity rather than the person", hook_output(self.repo, "git commit -m x"))
+        for name, email, flagged in [("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com", True),
+                                     ("Copilot", "198982749+Copilot@users.noreply.github.com", True),
+                                     ("Kai Aiden", "kai@example.org", False),
+                                     ("Claude Monet", "cm@example.fr", False)]:
+            with self.subTest(name=name):
+                git(self.repo, "-c", "user.name=" + name, "-c", "user.email=" + email, "commit", "-q",
+                    "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
+                self.assertEqual("identity rather than the person" in hook_output(self.repo, "git commit -m x"), flagged)
 
     def test_flags_a_commit_without_a_body(self):
         cases = [("feat: add tax", True), ("feat: add tax\n\nCarts need tax at checkout.", False)]
