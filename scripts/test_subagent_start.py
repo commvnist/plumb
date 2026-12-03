@@ -24,10 +24,15 @@ class SubagentStart(unittest.TestCase):
         self.assertIn("load the `plumb` skill", out["hookSpecificOutput"]["additionalContext"])
         self.assertIn("load the `plumb` skill", run("Explore", copilot=True)["additionalContext"])
 
-    def test_plumbs_own_agents_load_their_skills_themselves(self):
+    def test_plumbs_own_agents_are_given_only_the_installed_version(self):
+        # They load their skills themselves; a Codex copy names the version it was built from.
+        with open(os.path.join(os.path.dirname(__file__), "..", "plumb", ".claude-plugin", "plugin.json")) as f:
+            version = json.load(f)["version"]
         for name in ("plumb-reviewer", "plumb:plumb-auditor", "plumb-scout"):
             with self.subTest(name=name):
-                self.assertIsNone(run(name))
+                context = run(name)["hookSpecificOutput"]["additionalContext"]
+                self.assertIn(f"plumb {version} is installed", context)
+                self.assertNotIn("load the `plumb` skill", context)
 
 
 if __name__ == "__main__":

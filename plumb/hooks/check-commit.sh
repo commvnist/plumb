@@ -39,7 +39,7 @@ FIRST="(^|\\\\n|[^[:alnum:]_/@-])(I|I'm|I've|I'll|I'd|[Mm]e|[Mm]y|mine|[Ww]e|[Ww
 case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
   *'"mcp__'*)
     tool=$(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1)
-    call=$(printf '%s' "$input" | sed 's/"tool_response".*//')
+    call=$(printf '%s' "$input" | sed -E 's/"tool_(response|result)".*//')
     field() { printf '%s' "$call" | grep -Eo "\"$1\" *: *\"([^\"\\\\]|\\\\.)*\"" | head -n 1 | sed 's/^"[^"]*" *: *"//; s/"$//'; }
     # A call is judged by what it writes, not by its name: one that writes files to a branch or merges
     # carries a commit message, and gets the commit check on it, as a local commit does.
@@ -222,7 +222,7 @@ not_here() {
   say "$unseen Check the commit it made against plumb-ship and charter rule 19 where it ran, and amend it there while it's unpushed."
   exit 0
 }
-response=$(printf '%s' "$input" | sed -n 's/.*"tool_response" *: *//p')
+response=$(printf '%s' "$input" | sed -En 's/.*"tool_(response|result)" *: *//p')
 
 # The commit may be in another repository than the session's folder: git -C <dir>, or a cd before it.
 # A path is one shell word: a quoted stretch keeps its spaces, and a leading ~, $HOME or ${HOME} is expanded
@@ -263,10 +263,11 @@ case $entry in
 esac
 made=$(printf '%s' "$entry" | sed 's/^[^{]*{\([0-9]*\)}.*/\1/')
 [ $(( $(date +%s) - made )) -le 120 ] || not_here
-# A recent commit may be the operator's, made just before this command failed or made none. Where the tool
-# reports the command's output (Copilot CLI doesn't), git's success line ("[main 1a2b3c4] subject") must name
-# HEAD; a quiet commit prints none, so there only a failure message rules it out.
-if printf '%s' "$input" | grep -Eq '"tool_response" *:'; then
+# A recent commit may be the operator's, made just before this command failed or made none. Where the host
+# reports the command's output (Claude Code and Codex as tool_response, Copilot CLI as tool_result), git's
+# success line ("[main 1a2b3c4] subject") must name HEAD; a quiet commit prints none, so there only a
+# failure message rules it out.
+if printf '%s' "$input" | grep -Eq '"tool_(response|result)" *:'; then
   head_sha=$(git -C "$dir" rev-parse HEAD)
   mine=""
   for sha in $(printf '%s' "$response" | grep -Eo '\[[^]"]* [0-9a-f]{7,40}\]' | sed 's/.* \([0-9a-f]*\)\]$/\1/'); do

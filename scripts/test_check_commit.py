@@ -22,6 +22,10 @@ def hook_output(repo, command, output=None, copilot=False, transcript=None):
         output = line if any(verb in command for verb in ("commit", "revert", "cherry-pick")) else ""
     payload = {"hook_event_name": "PostToolUse", "cwd": repo, "tool_name": "Bash",
                "tool_input": {"command": command}, "tool_response": {"stdout": output}}
+    if copilot:
+        # Copilot CLI's documented input for Claude-format hooks: the command's output is tool_result's.
+        del payload["tool_response"]
+        payload["tool_result"] = {"result_type": "success", "text_result_for_llm": output}
     if transcript:
         payload["transcript_path"] = transcript
     env = {k: v for k, v in os.environ.items() if k != "COPILOT_PLUGIN_ROOT"}
@@ -408,6 +412,12 @@ class CheckCommit(unittest.TestCase):
     def test_a_scope_is_not_first_person(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(us): use the US date format\n\nDates read month first.")
         self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
+
+    def test_ignores_an_operator_commit_when_this_command_failed_on_copilot(self):
+        # Copilot CLI reports the command's output as tool_result, so a failed commit there is read too.
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "Add stuff")
+        self.assertEqual(hook_output(self.repo, "git commit -m 'fix: x'", "nothing to commit, working tree clean",
+                                     copilot=True), "")
 
     def test_answers_in_the_shape_each_tool_reads(self):
         # Claude Code reads hookSpecificOutput; Copilot CLI reads only a top-level additionalContext.

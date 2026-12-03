@@ -342,7 +342,7 @@
    "bulk-fast"
   ],
   [
-   "plumb",
+   "plumb-build",
    "a measurement that names the slow part, then shows the gain",
    "measured-first"
   ]
@@ -356,8 +356,8 @@
  ],
  "invalid-state": [
   [
-   "plumb",
-   "that interface makes wrong use hard to write (types and constructors that can't express an invalid state)",
+   "plumb-build",
+   "types and constructors that can't express an invalid state",
    "state-guarded"
   ]
  ],
@@ -376,12 +376,12 @@
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "report each failing one and list each still running under Unchecked",
+   "and list each still running under Unchecked",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "report each failing one and list each still running under Unchecked",
+   "and list each still running under Unchecked",
    "no-poll"
   ]
  ],

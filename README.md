@@ -29,16 +29,23 @@ No plugin can make the agent load a skill, so plumb puts the charter's opening a
 
 | Part | Claude Code | Codex | Copilot CLI |
 |---|---|---|---|
-| Session-start index and charter opening | works | needs a step: trust the hooks in `/hooks`, else copy the index into AGENTS.md; untested | works |
+| Session-start index and charter opening | works | needs a step: trust the hooks in `/hooks`, else add the user-level line below; untested | works |
 | Note to each agent the session starts | works | needs a step (hooks trusted); untested | untested |
-| Skills reloaded after a compaction | works | needs a step (hooks trusted); untested | does nothing: no event reports a compaction, so put the index in `.github/copilot-instructions.md` |
+| Skills reloaded after a compaction | works | needs a step (hooks trusted); untested | does nothing: no event reports a compaction, so add the user-level line below |
 | Per-request reminder | works | needs a step (hooks trusted); untested | does nothing: Copilot drops this hook's text |
 | Held first edit, commit or push | works | needs a step (hooks trusted); untested, and it reads a transcript layout Codex doesn't document | does nothing: no transcript is given |
-| Commit check on local commits and CLI posts | works | needs a step (hooks trusted); untested | works, in a run whose hook input wasn't kept |
+| Commit check on local commits and CLI posts | works | needs a step (hooks trusted); untested | works; its tests use Copilot's documented hook input |
 | Commit check on connector tools | works | untested | untested |
 | Reminder after a push | works | needs a step (hooks trusted); untested, same transcript caveat | does nothing: no transcript is given |
 | End-of-turn credit check | works | needs a step (hooks trusted); untested | untested |
 | Agents | work | need a step: copy `plumb/codex/agents/*.toml`; not read-only there | work, reading their skills from the path they are sent |
+| The work's record, and plumb-auto's worktree and commits, under `.git` | work | need a step: Codex's workspace sandbox keeps `.git` read-only, so allow writes to it in your permissions profile, or approve each; untested | work |
+
+Where a host can't run plumb's session hook, or reloads nothing after a compaction, put this line in your own user-level instruction file (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`), not a project's shared one, where it would tell teammates without plumb to load skills they don't have. It points at the installed plugin, so it needs no copying after an update:
+
+```
+- plumb: before any software engineering work, load the `plumb` skill whole, then each plumb skill whose description fits each phase the work reaches.
+```
 
 ### What plumb can and can't stop
 
@@ -50,12 +57,12 @@ To keep your tool from adding its own co-author line or "Generated with" footer,
 
 ### What the hooks run and read
 
-Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names. None makes a network call or writes a file, and `git` runs only to read the branch and its record; each prints text for the agent, or nothing.
+Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names. None makes a network call or writes a file, and `git` runs only to read the branch and the records; each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one): without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
 
 | Hook | Runs | Reads |
 |---|---|---|
-| `session-start.sh` | at session start and after a compaction | its event, the plugin's version, the charter's opening and the first two lines of a plumb record left on the current branch |
-| `subagent-start.sh` | when the session starts an agent | its event |
+| `session-start.sh` | at session start and after a compaction | its event, the plugin's version, the charter's opening and the first two lines of the newest five plumb records in the repository's git directory |
+| `subagent-start.sh` | when the session starts an agent | its event and the plugin's version |
 | `user-prompt.md` (by `cat`) | on each request | nothing else |
 | `charter-gate.sh` | before each edit and shell command | its event and the session's transcript |
 | `check-commit.sh` | after each shell command and connector call | its event, the transcript, the git metadata of the repository a commit was made in, and any file a posting command names (`--body-file`, `--input`, `-F x=@path`) |
@@ -75,8 +82,10 @@ codex plugin add plumb
 
 Codex reads the same skills. Two parts need a step from you:
 
-- **Agents.** Codex plugins can't ship agents, so copy plumb's from a clone of this repository: `cp plumb/codex/agents/*.toml ~/.codex/agents/` (or a project's `.codex/agents/`), and copy them again after each update, since the copies don't update with the plugin. To pick a model for one, add a `model = "<name>"` line to its copy. Without the copies, use `- plumb agents: off` in your AGENTS.md (see [Choosing models](plumb/README.md#choosing-models)); plumb-auto's and plumb-review's reviews of the session's own work are then not independent, and the report says so.
-- **The hooks** (the ones that get plumb loaded, one that asks the agent to fix a commit message that isn't Conventional Commits or that credits an AI tool, the same credit check on text the agent proposes at the end of a turn, and the reminder after a push) run only while trusted in `/hooks`: Codex asks again after any update that changes a hook's script, and skips that hook until you do (each release's notes name the hook scripts it changed). If you'd rather not, put the reminder's text from [plumb/hooks/session-start.md](plumb/hooks/session-start.md) in your AGENTS.md, and copy it again after each update, as with the agents. None has been run on Codex yet, including whether a held call goes through when repeated. The end-of-turn check reads the reply from `last_assistant_message`, which Codex documents for its Stop hook; the held first edit and the push reminder read a transcript in Claude Code's layout, which Codex doesn't document.
+- **Agents.** Codex plugins can't ship agents, so copy plumb's from a clone of this repository: `cp plumb/codex/agents/*.toml ~/.codex/agents/` (or a project's `.codex/agents/`), and copy them again after each update, since the copies don't update with the plugin. Each copy names the version it was built from, and a plumb agent is told the installed one, so a stale copy says so. Choose an agent's model by a `plumb agents:` line; a `model` line in the copy overrides that line on Codex, so leave it out. Without the copies, use `- plumb agents: off` in your AGENTS.md (see [Choosing models](plumb/README.md#choosing-models)); plumb-auto's and plumb-review's reviews of the session's own work are then not independent, and the report says so.
+- **The hooks** (the ones that get plumb loaded, one that asks the agent to fix a commit message that isn't Conventional Commits or that credits an AI tool, the same credit check on text the agent proposes at the end of a turn, and the reminder after a push) run only while trusted in `/hooks`: Codex asks again after any update that changes a hook's script, and skips that hook until you do (each release's notes name the hook scripts it changed). If you'd rather not, add the user-level line above. None has been run on Codex yet, including whether a held call goes through when repeated. The end-of-turn check reads the reply from `last_assistant_message`, which Codex documents for its Stop hook; the held first edit and the push reminder read a transcript in Claude Code's layout, which Codex doesn't document.
+
+plumb writes the work's record, and plumb-auto its worktree and commits, under `.git`, which Codex's workspace sandbox keeps read-only: allow writes to it in your permissions profile before running plumb-auto unattended, or it stops at the first prompt.
 
 On Codex, agents share the session's sandbox, so the reviewer's and auditor's promise to change nothing is an instruction there, not a guarantee.
 
@@ -87,7 +96,7 @@ copilot plugin marketplace add commvnist/plumb
 copilot plugin install plumb@plumb-marketplace
 ```
 
-Copilot CLI reads this plugin as it is: the skills, the agents (with their tool limits, less the skill tool, which Copilot doesn't map, so they read the skills from the path they are sent), the session reminder and the commit check. Copilot reports no compaction to a hook, so after its first compaction in a session nothing reloads plumb's skills; it reads `.github/copilot-instructions.md` on every request, so put the index from [plumb/hooks/session-start.md](plumb/hooks/session-start.md) there, and copy it again after each update. By Copilot's documentation it drops a per-request hook's text and gives the edit hook no transcript, so the per-request reminder, the held first edit, commit or push, and the reminder after a push, which reads the same transcript, do nothing there. The Copilot CLI run this paragraph describes kept no copy of the hook input it sent, so the hooks' tests use Claude Code's input shape with Copilot's output shape. The end-of-turn credit check is untested there. On Copilot CLI a hook that can't start refuses the call it guards, so plumb's hooks need a POSIX `sh` on the PATH. It was run with Copilot CLI 1.0.109 against a stand-in model, which showed each part loading, the hooks' text reaching the model and an agent starting on the model it was given; it hasn't yet been used for real work with Copilot's own models. A `plumb agents:` line goes in your AGENTS.md or `.github/copilot-instructions.md` (see [Choosing models](plumb/README.md#choosing-models)).
+Copilot CLI reads this plugin as it is: the skills, the agents (with their tool limits, less the skill tool, which Copilot doesn't map, so they read the skills from the path they are sent), the session reminder and the commit check. Copilot reports no compaction to a hook, so after its first compaction in a session nothing reloads plumb's skills: add the user-level line above to `~/.copilot/copilot-instructions.md`. By Copilot's documentation it drops a per-request hook's text and gives the edit hook no transcript, so the per-request reminder, the held first edit, commit or push, and the reminder after a push, which reads the same transcript, do nothing there. The hooks' tests use Copilot's documented input for Claude-format hooks (snake_case fields, Claude's tool names, the command's output as `tool_result`) with its output shape. The end-of-turn credit check is untested there. It was run with Copilot CLI 1.0.109 against a stand-in model, which showed each part loading, the hooks' text reaching the model and an agent starting on the model it was given; it hasn't yet been used for real work with Copilot's own models. A `plumb agents:` line goes in your AGENTS.md or `.github/copilot-instructions.md` (see [Choosing models](plumb/README.md#choosing-models)).
 
 Copilot's cloud agent, which works on issues in GitHub, doesn't load plugins, and VS Code's plugin support hasn't been tried.
 

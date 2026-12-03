@@ -6,7 +6,6 @@ plumb-auto 2: Plan the diffs
 plumb-auto 5: Build each diff
 plumb-auto 7: Record what was learned
 plumb-build 2: Size it
-plumb-build 4: Climb the ladder
 plumb-build 6: Try to break it
 plumb-build 7: Have it reviewed before reporting
 plumb-debug 4: Measure what it already did

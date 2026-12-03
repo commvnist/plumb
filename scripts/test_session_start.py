@@ -45,27 +45,41 @@ class SessionStart(unittest.TestCase):
         self.assertTrue(out.strip().startswith(expected_reminder()))
         # charter-gate.sh resets on this line where the host writes no boundary entry of its own.
         self.assertIn("The conversation was just " "compacted", out)
-        self.assertIn("git rev-parse --git-common-dir)/plumb/<branch>", out)
+        with tempfile.TemporaryDirectory() as d:
+            # Outside a repository the note gives the path's form; inside one, the path itself.
+            self.assertIn("git rev-parse --git-common-dir)/plumb/<branch>/", run(False, source="compact", cwd=d))
+            subprocess.run(["git", "init", "-q", "-b", "fix/x", d], check=True)
+            self.assertIn("under .git/plumb/fix/x/ that opens", run(False, source="compact", cwd=d))
         self.assertNotIn("compacted", run(False, source="resume"))
         for source in ("startup", "resume", "new"):
             with self.subTest(source=source):
                 self.assertNotIn("compacted", json.loads(run(True, source=source))["additionalContext"])
 
-    def test_names_a_record_left_on_the_branch(self):
+    def test_names_each_record_only_at_a_start_without_earlier_conversation(self):
         with tempfile.TemporaryDirectory() as d:
-            subprocess.run(["git", "init", "-q", "-b", "fix/x", d], check=True)
-            os.makedirs(os.path.join(d, ".git", "plumb", "fix"))
-            with open(os.path.join(d, ".git", "plumb", "fix", "x"), "w") as f:
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            # A record on another branch (a plumb-auto worktree's) is named from this checkout too.
+            os.makedirs(os.path.join(d, ".git", "plumb", "fix", "x"))
+            with open(os.path.join(d, ".git", "plumb", "fix", "x", "2026-12-03T05-24Z"), "w") as f:
                 f.write("Fix the parse_price crash.\nStarted at 4e1c0d2.\nV1 ...\n")
+            with open(os.path.join(d, ".git", "plumb", "fix", "x", "2026-12-03T05-24Z.claims"), "w") as f:
+                f.write("claims\n")
             out = run(False, cwd=d)
-            self.assertIn("A plumb record from earlier work exists for this branch", out)
-            self.assertIn("> Fix the parse_price crash.", out)
+            self.assertIn("A plumb record from earlier work is not this session's", out)
+            self.assertIn("2026-12-03T05-24Z, branch fix/x (branch gone):", out)
+            self.assertIn("  > Fix the parse_price crash.", out)
             self.assertNotIn("V1", out)
-            self.assertNotIn("record from earlier work", run(False, source="compact", cwd=d))
+            self.assertNotIn(".claims", out)
+            # A resumed, forked or compacted session carries its own conversation, so its record is its own.
+            for source in ("compact", "resume", "fork"):
+                with self.subTest(source=source):
+                    self.assertNotIn("record from earlier work", run(False, source=source, cwd=d))
+            for source in ("clear", "new"):
+                with self.subTest(source=source):
+                    self.assertIn("record from earlier work", run(False, source=source, cwd=d))
             self.assertIn("record from earlier work", json.loads(run(True, cwd=d))["additionalContext"])
         with tempfile.TemporaryDirectory() as d:
             self.assertNotIn("record from earlier work", run(False, cwd=d))
-
 
 if __name__ == "__main__":
     unittest.main()

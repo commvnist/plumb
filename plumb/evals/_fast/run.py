@@ -29,6 +29,7 @@ import importlib.util
 import json
 import os
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -120,6 +121,9 @@ def suite_results(report, arm, text, model, first=1):
             failed = bool(run.get("error"))
             records.append({"case": case["name"], "arm": arm, "text": text, "run": n, "model": model,
                             "env_failure": failed, "cost": run.get("costUsd") or 0,
+                            # Kept where the report gives them; the spend summary prints n/a otherwise.
+                            "turns": run.get("numTurns", run.get("num_turns")),
+                            "tool_calls": run.get("toolCalls", run.get("tool_calls")),
                             "checks": {} if failed else {g["name"]: g["passed"] for g in run.get("graders", [])
                                                          if g.get("scored", True) or g["name"].startswith("skill-")}})
     return records
@@ -148,20 +152,43 @@ def run_built_cases(cases, arm, plugin, model, judge, runs, out, first):
     results = json.load(open(os.path.join(sub, "results.json")))
     for r in results:
         r["case"] = f"_built/{r['case']}"
-        r["cost"] = log_cost(os.path.join(sub, f"{r['case'].split('/', 1)[1]}-{arm}-{r['run']}.jsonl"))
+        r["cost"], r["turns"], r["tool_calls"] = log_stats(
+            os.path.join(sub, f"{r['case'].split('/', 1)[1]}-{arm}-{r['run']}.jsonl"))
     return results
 
 
-def log_cost(log):
-    cost = 0.0
+def log_stats(log):
+    """A session's cost, turns and tool calls, from its stream-json log."""
+    cost, turns, tools = 0.0, 0, 0
     if os.path.exists(log):
         for line in open(log):
-            if '"type":"result"' in line.replace(" ", ""):
-                try:
-                    cost += json.loads(line).get("total_cost_usd") or 0
-                except ValueError:
-                    pass
-    return cost
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("type") == "result":
+                cost += entry.get("total_cost_usd") or 0
+                turns += entry.get("num_turns") or 0
+            elif entry.get("type") == "assistant":
+                tools += sum(1 for c in entry.get("message", {}).get("content", [])
+                             if isinstance(c, dict) and c.get("type") == "tool_use")
+    return cost, turns, tools
+
+
+def spend(records, models):
+    """Each arm's median cost, turns and tool calls per session and model: what a wording makes a session pay."""
+    lines = []
+    for model in models:
+        for arm in ("main", "new"):
+            rs = [r for r in records if r["model"] == model and r["arm"] == arm and not r.get("env_failure")]
+            if not rs:
+                continue
+            parts = []
+            for key, form in (("cost", "${:.3f}"), ("turns", "{:g}"), ("tool_calls", "{:g}")):
+                values = [r[key] for r in rs if r.get(key) is not None]
+                parts.append(f"{key.replace('_', ' ')} " + (form.format(statistics.median(values)) if values else "n/a"))
+            lines.append(f"  {model} {arm} ({len(rs)} sessions): median " + ", ".join(parts))
+    return "\n".join(lines) or "  none ran"
 
 
 # Names what the sessions saw besides plumb's text, so runs from an older harness aren't reused: bump it when the
@@ -298,6 +325,8 @@ def main():
             json.dump(records, f, indent=1)
         print(f"\nresults in {os.path.relpath(a.out, ROOT)}/results.json; the agent sessions this call ran cost "
               f"${spent:.2f}, judges not counted")
+        print("spend per session (median, both arms; a growth beyond main's spread is stated in the commit body):\n"
+              + spend(records, models))
         print("feature cases (new arm alone):\n" + accept([r for r in records if r["case"] in s["feature"]], models))
         print("held cases (must hold against main):\n"
               + gate([r for r in records if r["case"] in s["hold"] + s["guard"]], True))
