@@ -27,3 +27,10 @@ The reviewer approved with suggestions: every round-1 Blocking finding withdrawn
 1. **The proposed ADRs and the identity question will hold the requested merge:** taken. ADRs 22 to 25 land accepted on the owner's standing instruction (round 1, suggestion 2). The merge is made through the owner's own GitHub account, the only identity this work acts as on the host, so the squash commit on main is authored by the person answerable for it; the branch's commits, under the host's default identity, don't reach main.
 2. **Single-name people are still flagged:** taken. The author check matches addresses and bot names only (round 1, suggestion 3).
 3. **Agent-start cost declined without measurement:** taken. The measurement is a row in plumb/evals/owed.md.
+
+## Round 3, on d96e378
+
+The reviewer approved with suggestions, no Blocking finding (static checks 19 of 19; the single-name author case fails on 8b8a414's hook and passes on d96e378's).
+
+1. **Tool authors whose address is their own domain go unflagged** (`Cursor Agent <cursoragent@cursor.com>`): declined for now. Adding a vendor's address needs that address read from the vendor's own documentation or commits, which this cycle hasn't done; an address guessed would flag the wrong people. It is left as a suggestion in the report.
+2. **The acceptance should be visible to the owner:** taken. The pull request description, which becomes the squash commit's body, names ADRs 22 to 25 as accepted on the standing instruction under Decided.

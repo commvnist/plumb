@@ -52,12 +52,19 @@ LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Test
 # A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
 label=""
-printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
-  | awk '/^[[:space:]]*(```|~~~)/ { inside = !inside; next } !inside' \
-  | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
-[ -n "$credit$label" ] || exit 0
+prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
+  | awk '/^[[:space:]]*(```|~~~)/ { inside = !inside; next } !inside')
+printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
+# The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
+# stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
+order=""
+printf '%s\n' "$prose" | sed -n 's/^- \*\*\([A-Z][a-z ]*\):\*\*.*/\1/p' \
+  | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
+      ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
+[ -n "$credit$label$order" ] || exit 0
 
 reason=""
 [ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, in the template's order, and bold marks nothing else: send the whole reply again in that form."
+[ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order ($(printf '%s' "$LABELS" | sed 's/|/, /g')); a skimming operator finds each line by where it stands: send the whole reply again with them in that order."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"
