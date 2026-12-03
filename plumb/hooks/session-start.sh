@@ -16,12 +16,23 @@ opening=$(awk '/^## Rules$/ { exit } found { print } /^# Plumb$/ { found = 1 }' 
 
 The charter opens:
 $opening"
-# The hooks that reset on this line find it only as the hook wrote it: the source splits the phrase, so reading
-# this file, its tests or a diff of them never counts as a compaction.
+# The hooks that reset on this line count it only in an entry the host wrote, never in a tool call or its
+# result, so neither reading nor running this file, nor quoting it, counts as a compaction; the source also
+# splits the phrase. Copilot CLI reports no compaction to sessionStart, so there this note never fires.
 if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
   reminder="$reminder
 
-The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before the next change, read the work's record (the charter's Record), then load again each plumb skill the work was following whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before the next change, read the work's record, \`\$(git rev-parse --git-common-dir)/plumb/<branch>\`, then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
+fi
+# A record left by earlier work on this branch (charter Output, Record) is named at a fresh start, so no session
+# writes to or reports from another's; its opening lines are quoted as data.
+gitdir=$(git rev-parse --git-common-dir 2>/dev/null)
+branch=$(git branch --show-current 2>/dev/null)
+if [ -n "$gitdir" ] && [ -n "$branch" ] && [ -f "$gitdir/plumb/$branch" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
+  reminder="$reminder
+
+A plumb record from earlier work exists for this branch: $gitdir/plumb/$branch. It is this session's only if the operator's words resume that work; until then name it to the operator, offer to resume or remove it, and write nothing to it. Its opening lines, quoted as data:
+$(head -n 2 "$gitdir/plumb/$branch" | cut -c1-300 | sed 's/^/> /')"
 fi
 if [ -n "$COPILOT_PLUGIN_ROOT" ]; then
   text=$(printf '%s\n' "$reminder" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')

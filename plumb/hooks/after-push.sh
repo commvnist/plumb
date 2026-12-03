@@ -30,9 +30,10 @@ agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head
 [ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 [ -r "$transcript" ] || exit 0
 # Only what follows the last compaction is in the agent's context: known by Claude Code's boundary entry or
-# by the line session-start.sh writes after one on any host.
+# by the line session-start.sh writes after one where the host reports a compaction to SessionStart (Claude
+# Code, Codex), counted only in an entry the host wrote, never in a tool call or its result.
 said=$(awk -v r="$reminder" '
-  index($0, "\"subtype\":\"compact_boundary\"") || index($0, "The conversation was just " "compacted") { said = 0; next }
+  index($0, "\"subtype\":\"compact_boundary\"") || (index($0, "The conversation was just " "compacted") && !index($0, "\"tool_use\"") && !index($0, "\"tool_result\"") && !index($0, "function_call")) { said = 0; next }
   index($0, r) { said = 1 }
   END { print said + 0 }' "$transcript")
 [ "$said" = 0 ] || exit 0

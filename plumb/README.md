@@ -77,7 +77,7 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
   - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on `git stash create` object 4e1c0d2 (uncommitted); nothing to fix
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on review commit 4e1c0d2 (uncommitted work, written through a temporary index); nothing to fix
 - **Unchecked:**
   - the checkout form that calls `parse_price`, which no test drives
   - typed inputs beyond the four tested
@@ -92,7 +92,7 @@ Every change's report has a `Decided` line for the choices a reviewer could have
 Each of these is on purpose:
 
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
-- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb-auto/<branch>`; a later session resumes it only when you ask.
+- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb/<branch>`; a later session resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
 - **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under your own git identity.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
@@ -118,7 +118,7 @@ Plumb names no model for its agents. Unless you choose, each one runs on your to
 What each role needs, to help you spend where it counts:
 
 - **Scout and auditor** read, search and map. A small, fast model usually does this well, and an audit starts one auditor per area, so their cost multiplies.
-- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts, unless agents are off). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
+- **Reviewer** is the last independent check before you merge, and runs on every change plumb-build, plumb-debug or plumb-refactor makes, and on each plan and branch under plumb-auto, unless agents are off, each Blocking round a further pass. This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
 
 Every reply that started an agent says which model each ran on, or that it ran on your tool's default when the tool doesn't report which, so you can see what a run cost and spot a setting that didn't take.
 

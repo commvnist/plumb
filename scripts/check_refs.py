@@ -96,12 +96,27 @@ def numbers(first, last):
     return range(int(first), int(last or first) + 1)
 
 
+# What the repository root holds; anything else tracked there is a file nothing names (a stray download, a
+# scratch output) and fails, so it can't reach main unseen.
+ROOT_SET = {".agents", ".claude-plugin", ".github", ".gitignore", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md",
+            "LICENSE", "README.md", "SECURITY.md", "docs", "plumb", "scripts"}
+
+
+def stray_root_files(tracked):
+    """The top-level entries of `tracked` (paths git lists) outside ROOT_SET."""
+    return sorted({p.split("/", 1)[0] for p in tracked} - ROOT_SET)
+
+
 def main(update):
     files = skill_files()
     texts = {name: open(path).read() for name, path in files.items()}
     rules = numbered(texts["plumb"], "Rules")
     steps = {name: numbered(text, "Steps") for name, text in texts.items()}
     errors = []
+    listed = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True)
+    if listed.returncode == 0:
+        errors += [f"{p}: tracked at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, "
+                   "or add it there with what names it" for p in stray_root_files(listed.stdout.split())]
 
     for name, text in texts.items():
         for lineno, line in enumerate(text.splitlines(), 1):

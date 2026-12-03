@@ -28,8 +28,9 @@ agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head
 
 # A compaction replaces everything before it with a summary, so only what follows the last one is in the
 # agent's context; the summary itself is left out, since it may name the charter without holding it. A
-# compaction is known by Claude Code's boundary entry or by the line session-start.sh writes after one on
-# any host. The charter's mark is its first rule: session-start.sh also gives the charter's opening, which
+# compaction is known by Claude Code's boundary entry or by the line session-start.sh writes after one, where
+# the host reports a compaction to SessionStart (Claude Code, Codex), and only in an entry the host wrote: a
+# tool call or its result that quotes the line (reading or running the hook) is no compaction. The charter's mark is its first rule: session-start.sh also gives the charter's opening, which
 # isn't the charter loaded.
 # One pass: 1 when the charter is in that context, 2 when this hold was already given there.
 reason="plumb held this call: the plumb charter isn't loaded in this session."
@@ -37,7 +38,7 @@ charter="$(dirname "$0")/../skills/plumb/SKILL.md"
 marker=$(awk 'found && NF { print; exit } /^## Rules$/ { found = 1 }' "$charter")
 [ -n "$marker" ] || exit 0
 seen=$(awk -v m="$marker" -v r="$reason" '
-  index($0, "\"subtype\":\"compact_boundary\"") || index($0, "The conversation was just " "compacted") { charter = 0; held = 0; next }
+  index($0, "\"subtype\":\"compact_boundary\"") || (index($0, "The conversation was just " "compacted") && !index($0, "\"tool_use\"") && !index($0, "\"tool_result\"") && !index($0, "function_call")) { charter = 0; held = 0; next }
   index($0, "\"isCompactSummary\":true") { next }
   index($0, m) { charter = 1 }
   index($0, r) { held = 1 }

@@ -39,5 +39,12 @@ class DeadLinks(unittest.TestCase):
         self.assertEqual(check_refs.dead_links(root), [])
 
 
+
+class RootFiles(unittest.TestCase):
+    def test_a_file_nothing_names_at_the_root_fails(self):
+        self.assertEqual(check_refs.stray_root_files(["README.md", "plumb/x", "tiktoken-0.14.0-py3.whl"]),
+                         ["tiktoken-0.14.0-py3.whl"])
+        self.assertEqual(check_refs.stray_root_files(["README.md", "docs/adr/1.md", ".github/x.yml"]), [])
+
 if __name__ == "__main__":
     unittest.main()

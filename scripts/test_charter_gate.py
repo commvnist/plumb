@@ -92,6 +92,14 @@ class CharterGate(unittest.TestCase):
         with open(os.path.join(ROOT, "hooks", "session-start.sh")) as f:
             source = f.read()
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, source]))
+        # Running the hook, or any tool call or result that quotes the line, is no compaction either.
+        quoted = {"type": "user", "message": {"content": [{"type": "tool_result", "content": plumb_line}]}}
+        command = {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": "grep '" + plumb_line + "' x"}}]}}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, quoted, "go on"]))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, command, "go on"]))
+        hold = run("Edit", {"file_path": "a.py"}, ["fix it"])
+        refused = {"type": "tool_result", "is_error": True, "content": hold["permissionDecisionReason"]}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, ["fix it", refused, quoted]))
 
     def test_reads_a_subagents_own_transcript(self):
         # A subagent's call carries the session's transcript path and the agent's id.

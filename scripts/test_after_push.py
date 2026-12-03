@@ -67,6 +67,8 @@ class AfterPush(unittest.TestCase):
         self.assertEqual(run("git push", before), "")
         boundary = {"type": "system", "subtype": "compact_boundary"}
         self.assertIn(REMINDER, said(run("git push", before + [boundary])))
+        quoted = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "The conversation was just " "compacted, so"}]}}
+        self.assertEqual(run("git push", before + [quoted]), "")
 
     def test_says_nothing_without_a_transcript(self):
         # Without one there is no way to say it only once, and a reminder on every push is noise.
