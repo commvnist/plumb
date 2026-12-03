@@ -102,6 +102,22 @@ class Selection(unittest.TestCase):
                        "16. **A test earns its place** by catching a break that could happen;"))
         self.assertIn("bf-small-build-ship", picked(s))
 
+    def test_a_preamble_load_counts_wherever_its_skill_loads(self):
+        texts = {"plumb-a": "Load `plumb`, the charter, and `plumb-b` before this skill's first step: go.\n",
+                 "plumb-b": "Load `plumb`, the charter, and `plumb-c` before this skill's first step: go.\n",
+                 "plumb-c": "Load `plumb`, the charter, before this skill's first step: go.\n"}
+        self.assertEqual(affected.preamble_closure({"plumb-a"}, texts), {"plumb-a", "plumb-b", "plumb-c"})
+        debug = [n for n, c in CASES.items() if "plumb-debug" in c["loads"]]
+        self.assertTrue(debug and all("plumb-test" in CASES[n]["loads"] for n in debug))
+
+    def test_a_changed_preamble_runs_the_probes_on_what_it_loads(self):
+        old = {"plumb-debug": "---\nname: plumb-debug\ndescription: D.\n---\n\nLoad `plumb`, the charter, before this skill's first step: go.\n"}
+        new = {"plumb-debug": old["plumb-debug"].replace("the charter, before", "the charter, and `plumb-build` before")}
+        s = affected.select(old, new, CASES, PROBES)
+        self.assertIn("debug-crash", s["routing"])
+        self.assertIn("build-euro", s["routing"])
+        self.assertNotIn("operate-postmortem", s["routing"])
+
     def test_new_skill_runs_every_routing_probe(self):
         new = dict(MAIN, **{"plumb-jira": "---\nname: plumb-jira\ndescription: Jira.\n---\n\n# Plumb: jira\n"})
         s = affected.select(MAIN, new, CASES, PROBES)

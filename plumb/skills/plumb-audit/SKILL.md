@@ -5,7 +5,7 @@ description: Use for "audit this repo", "tech debt", "security check", "what can
 
 # Plumb: audit
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
 
 An audit changes nothing it reads: a break, a mutation run or anything else that writes is made in a scratch copy of its own (one per auditor), running only the tests that break concerns, and the copy is removed after. Mode: `code`, `tests` or `both`. For a repository too large for one session, run the project's checks once, after the charter's gate for code the operator hasn't vouched for, then one plumb-auditor agent per area, sent as that agent's description says (or, where none can start or one couldn't load its skills, that area audited here), and merge and re-rank their findings, their runs relettered into one sequence that each finding's citations follow, each naming the agent and model that made it; each Fix first finding's run is repeated here before it is reported, else marked as the agent's, unrepeated; say which you did, or why it fits one session.
 

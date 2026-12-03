@@ -19,8 +19,10 @@ _built/guards.json) answers the question that kind of change asks:
   step 4", plumb-x's "Section"), and, outside the charter, every case that loads the changed skill or dispatches
   the changed agent. A change is read where it is used: the regressions past gates caught sat in these cases as
   often as in the deciding ones (see scripts/test_fast_select.py).
-- routing: the probes in _fast/routing.py that expect or forbid a skill whose description changed; all of them
-  when a skill is added or removed, or a hook text changes, since either can move any request.
+- routing: probes run whenever text that decides what loads changes. The probes in _fast/routing.py that expect
+  or forbid a skill whose description or load preamble changed (or a skill that preamble names); all of them
+  when a skill is added or removed, a hook text changes, or the charter's loading paragraph or Owners line
+  changes, since any of these can move any request.
 - owed: new or grown text no case new with the change guards. The existing cases were built for other text, so
   it is owed a case of its own (then read as a feature) rather than judged by beating main on them; until one
   exists the text stands on its proof (ADR 21).
@@ -182,6 +184,32 @@ def references(name, text):
     return refs
 
 
+PREAMBLE = "Load `plumb`"
+LOADS_TEXT = ("Load `plumb`", "**Owners:**", "A plumb skill named")
+
+
+def preamble_loads(text):
+    """The skills a skill's opening load line names (the line starting "Load `plumb`"), the charter left out."""
+    for line in text.splitlines():
+        if line.startswith(PREAMBLE):
+            return {n for n in re.findall(r"`(plumb-[a-z]+)`", line.split(":")[0])}
+    return set()
+
+
+def preamble_closure(loads, texts=None):
+    """`loads` with every skill a loaded skill's preamble loads, and so on: a skill loaded by another's preamble
+    counts as loaded wherever that skill is."""
+    if texts is None:
+        texts = {n: open(os.path.join(PLUGIN, "skills", n, "SKILL.md")).read()
+                 for n in os.listdir(os.path.join(PLUGIN, "skills"))}
+    seen, todo = set(loads), list(loads)
+    while todo:
+        for n in preamble_loads(texts.get(todo.pop(), "")) - seen:
+            seen.add(n)
+            todo.append(n)
+    return seen
+
+
 def load_cases():
     """Every case: {name: {"loads": set of skill and agent names, "guards": [(file, phrase)], "kind": ...}}."""
     sys.path.insert(0, os.path.join(EVALS, "_fixtures"))
@@ -194,7 +222,7 @@ def load_cases():
                 loads |= set(re.findall(r"(plumb(?:-[a-z]+)?)\"", g["input_match"]))
         # A tag that names a skill says the task is that skill's, whether or not a grader checks it loaded.
         loads |= {f"plumb-{t}" for t in case["tags"] if os.path.isdir(os.path.join(PLUGIN, "skills", f"plumb-{t}"))}
-        cases[name] = {"kind": "suite", "loads": loads, "tags": case["tags"], "guards": []}
+        cases[name] = {"kind": "suite", "loads": preamble_closure(loads), "tags": case["tags"], "guards": []}
     for name, entries in json.load(open(os.path.join(EVALS, "_fixtures", "guards.json"))).items():
         cases[name]["guards"] = [tuple(e[:2]) for e in entries]
     spec = importlib.util.spec_from_file_location("built_run", os.path.join(EVALS, "_built", "run.py"))
@@ -206,7 +234,7 @@ def load_cases():
         raise SystemExit(f"_built/run.py: {', '.join(missing)} not in LOADS: add the plumb skills and agents its "
                          "sessions load, so a change to them selects it")
     for name, case in built.BUILT.items():
-        cases[f"_built/{name}"] = {"kind": "built", "loads": set(built.LOADS[name]), "tags": [],
+        cases[f"_built/{name}"] = {"kind": "built", "loads": preamble_closure(set(built.LOADS[name])), "tags": [],
                                    "guards": [tuple(e[:2]) for e in built_guards.get(name, [])]}
     return cases
 
@@ -344,13 +372,18 @@ def select(old, new, cases, routing_probes=(), full=False, old_cases=None):
 
     routing = []
     described = {n for n in changed if "frontmatter" in changed[n]}
-    if added or removed or {"session-start", "user-prompt"} & set(changed):
+    preambled = {n for n in changed if n != "plumb" and any(PREAMBLE in u for u in changed[n])}
+    for n in set(preambled):
+        described |= {n} | preamble_loads(old.get(n, "")) | preamble_loads(new.get(n, ""))
+    charter_loading = any(any(t in u for t in LOADS_TEXT[1:]) for u in changed.get("plumb", ()))
+    if added or removed or charter_loading or {"session-start", "user-prompt"} & set(changed):
         routing = [p for p, _ in routing_probes]
-        routing_why = "a skill was added or removed, or a hook text changed: any request can route differently"
+        routing_why = ("a skill was added or removed, a hook text or the charter's loading text changed: any "
+                       "request can route differently")
     elif described:
         routing = [p for p, skills in routing_probes if skills & {n.replace("plumb-", "") for n in described}
                    or ("charter" in skills and "plumb" in described)]
-        routing_why = f"description changed: {', '.join(sorted(described))}"
+        routing_why = f"description or load preamble changed: {', '.join(sorted(described))}"
     else:
         routing_why = "no description changed"
 

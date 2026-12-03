@@ -18,13 +18,13 @@ Semantic Versioning 2.0.0 §1 requires a project to declare its public API, and 
 
 ## Considered options
 
-1. Names and triggers only: skill and agent names and the phrases that route to them.
+1. Names and claims only: skill and agent names and the work each one's description claims.
 2. Option 1 plus the report's labels and their order, the formats each skill sets, and hook outputs.
-3. The set of names a user's text can cite or a tool can match: option 2 plus step numbers and titles and each format's headings and head lines; a change to the judgement a step asks for, under unchanged names, is not part of it.
+3. The set of names a user's text can cite or a tool can match: option 2 plus step numbers and titles and each format's headings and head lines; a change to the judgement a step asks for, under unchanged names, is not part of it, and neither is an example trigger phrase within a description's unchanged claim, since the host's model routes on meaning, so no user's text or tool can observe one phrase's removal.
 
 ## Pros and cons of the options
 
-### 1. Names and triggers only
+### 1. Names and claims only
 
 - Good, because most text changes release as minor or patch.
 - Bad, because a renamed label, a changed format or a renumbered step changes what users' files and parsers rely on with no major bump.

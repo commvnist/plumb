@@ -5,7 +5,7 @@ description: Use for "document this", "write the README", "API docs", "onboardin
 
 # Plumb: docs
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
 
 A doc serves one reader doing one thing (learning, a task, lookup, understanding), and its form follows that need: a tutorial, one path that always works; a how-to, numbered steps toward one goal; reference, one entry per item in one structure, generated from the source the code uses where the project can, never kept by hand beside it; an explanation, the why, linking to the decision records rather than restating them. It links to the others rather than mixing them, states what is true for the versions it covers (naming them where more than one is supported and, where readers pin versions, when each item was added, changed or deprecated), never the story of how it got there, and names its owner where the project tracks them. A diagram or image never carries information alone: the text beside it names each part and connection it shows, an image has alt text saying what it shows, and a link's text names its target.
 

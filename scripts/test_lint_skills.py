@@ -28,10 +28,22 @@ class Checks(unittest.TestCase):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Load plumb-gone first.")})
         self.assertTrue(any("plumb-gone" in e for e in errors), errors)
 
-    def test_trigger_phrase_in_two_descriptions(self):
-        errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", 'Use for "Review this".'),
-                              "skills/plumb-b/SKILL.md": skill("plumb-b", 'Use for "review this".')})
-        self.assertTrue(any("trigger phrase 'review this'" in e for e in errors), errors)
+    def test_a_handoff_needs_a_probe_on_its_boundary(self):
+        found = {"skills/plumb-a/SKILL.md": skill("plumb-a", 'Use for "x". A spike is plumb-b\'s.'),
+                 "skills/plumb-b/SKILL.md": skill("plumb-b", 'Use for "y". Users hurt now are plumb-a\'s first.')}
+        errors = lint.check(found, [])[0]
+        self.assertTrue(any("hands work to plumb-b" in e for e in errors), errors)
+        self.assertFalse(any("hands work to plumb-a" in e for e in errors), errors)
+        self.assertEqual(lint.check(found, [({"b"}, {"a"})])[0], [])
+        self.assertTrue(lint.check(found, [({"b"}, set())])[0])
+
+    def test_a_preamble_load_counts_in_the_skill_set(self):
+        found = {"skills/plumb/SKILL.md": skill("plumb", "C.", "one two"),
+                 "skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Load `plumb`, the charter, and `plumb-b` first: go.\n\nthree"),
+                 "skills/plumb-b/SKILL.md": skill("plumb-b", "B.", "four five six")}
+        sizes = lint.check(found, [])[1]
+        self.assertEqual(sizes["load plumb-b"], 2 + 3)
+        self.assertEqual(sizes["load plumb-a"], 2 + len(lint.words("Load `plumb`, the charter, and `plumb-b` first: go.\n\nthree")) + 3)
 
     def test_frontmatter_name_differs_from_folder(self):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-b", "A.")})

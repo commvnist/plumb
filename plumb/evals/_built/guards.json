@@ -147,7 +147,7 @@
  "carry-on": [
   [
    "user-prompt",
-   "plumb-auto too when told to go on without stopping",
+   "plumb-auto too when told not to stop",
    "reviewer-sent"
   ]
  ],

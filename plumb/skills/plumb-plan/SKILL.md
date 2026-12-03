@@ -5,7 +5,7 @@ description: Use for "plan this", "design", "design doc", "RFC", "spec", "requir
 
 # Plumb: plan
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
 
 A plan is a proposal in the reply. It changes no code and waits for a yes; a step that disproves what it assumed ends with the revised plan. A plan of more than one diff, once given its yes, is kept where a later session can read it: the tracker's items where the plan was put there, else the first step's pull request description, each landed step marked by its merge commit (plumb-ship); a later step reads its line there before starting.
 
