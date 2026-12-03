@@ -4,7 +4,7 @@ date: 2026-12-03
 decision-makers: commvnist
 ---
 
-# 22. Plumb's public API, for versioning, includes cited step numbers and section names
+# 22. Plumb's public API, for versioning, is the names a user's text can cite
 
 ## Context and problem statement
 
@@ -20,7 +20,7 @@ Semantic Versioning 2.0.0 §1 requires a project to declare its public API, and 
 
 1. Names and triggers only: skill and agent names and the phrases that route to them.
 2. Option 1 plus the report's labels and their order, the formats each skill sets, and hook outputs.
-3. Option 2 plus every step number or section name that other text cites.
+3. The set of names a user's text can cite or a tool can match: option 2 plus step numbers and titles and each format's headings and head lines; a change to the judgement a step asks for, under unchanged names, is not part of it.
 
 ## Pros and cons of the options
 
@@ -34,9 +34,9 @@ Semantic Versioning 2.0.0 §1 requires a project to declare its public API, and 
 - Good, because tools and readers that parse plumb's output are protected.
 - Bad, because instruction files that cite steps by number break silently.
 
-### 3. Plus cited step numbers and section names
+### 3. The names a user's text can cite
 
-- Good, because everything a user's file can point at is covered, matching the 1.0.0 precedent.
+- Good, because everything a user's file can point at is covered, matching the 1.0.0 precedent, and the test is a list a merger can check, not "acts differently", which almost every improvement does.
 - Bad, because reordering steps costs a major version, which pushes changes to keep step numbers stable or to batch renumbering.
 
 ## Decision outcome
@@ -48,10 +48,11 @@ Option 3. Option 2 leaves the commonest user dependency, a step cited by number 
 - Good: the bump for any change is checked against CONTRIBUTING's list; the release that carries this record (with plumb-build's and plumb-plan's renumbered steps and per-line numbering) is 2.0.0.
 - Bad: renumbering a step is a major release; citing steps by their bold names in plumb's own text reduces how often that bites.
 - Reversing this later narrows the declared API, which is itself a major release.
+- A change to what a step asks for under its unchanged name and number is a feature or fix, even where it makes a request act differently; the changelog says what changed.
 
 ### Confirmation
 
-CONTRIBUTING's release paragraph lists the public API and links this record; CI already fails a `!` or `release:major` that the changelog's Breaking entries don't match, and the merger checks the reverse against the list.
+CONTRIBUTING's release paragraph lists the public API and links this record; CI fails a `!` or `release:major` that the changelog's Breaking entries don't match, and the merger checks the reverse against the list: each removed, renamed, renumbered or redefined name has a Breaking entry mapping old to new.
 
 ## More Information
 

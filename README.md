@@ -88,6 +88,14 @@ Copilot CLI reads this plugin as it is: the skills, the agents (with their tool 
 
 Copilot's cloud agent, which works on issues in GitHub, doesn't load plugins, and VS Code's plugin support hasn't been tried.
 
+## Development
+
+To change plumb, see [CONTRIBUTING.md](CONTRIBUTING.md). One command runs every check CI runs: `python3 plumb/evals/_fast/run.py --static-only`.
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
+
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).

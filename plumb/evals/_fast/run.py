@@ -5,6 +5,7 @@ when a static check fails.
 
   python3 _fast/run.py --judge <the strongest model> [--base origin/main] [--runs 6] \
       [--model claude-haiku-5-5 --model claude-sonnet-5-5] [--baseline DIR] [--dry-run]
+  python3 _fast/run.py --static-only   (every check CI runs, and nothing else; CI calls this)
 
 Run from plumb/evals. Main is the plugin text at --base; new is the working tree. Both arms run the working
 tree's cases, so a case changed with the wording judges both the same way.
@@ -37,11 +38,12 @@ EVALS = os.path.dirname(HERE)
 PLUGIN = os.path.dirname(EVALS)
 ROOT = os.path.dirname(PLUGIN)
 MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"]
+# Every check CI runs, and CI runs this list (--static-only), so the two can't differ; a new
+# scripts/test_*.py joins by its name.
 STATIC = [["python3", "scripts/lint_skills.py"], ["python3", "scripts/check_refs.py"],
-          ["python3", "plumb/evals/_fixtures/write_cases.py", "--check"], ["python3", "scripts/test_lint_skills.py"],
-          ["python3", "scripts/test_fast_select.py"],
-          ["python3", "scripts/test_graders.py"], ["python3", "scripts/test_discrimination.py"],
-          ["python3", "scripts/test_sim.py"], ["python3", "scripts/test_session_env.py"]]
+          ["python3", "plumb/evals/_fixtures/write_cases.py", "--check"],
+          ["python3", "scripts/build_codex.py", "--check"]] + [
+    ["python3", os.path.relpath(t, ROOT)] for t in sorted(glob.glob(os.path.join(ROOT, "scripts", "test_*.py")))]
 # A feature's case is read as passing in at least this share of runs on each model, from the first stage of
 # runs; a reading offered as evidence, never a gate (ADR 21).
 ACCEPT, FIRST_STAGE = 2 / 3, 6
@@ -213,10 +215,13 @@ def main():
     ap.add_argument("--out", default=os.path.join(EVALS, "results", "fast"))
     ap.add_argument("--full", action="store_true", help="select every case")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--static-only", action="store_true", help="run only the static checks, as CI does")
     a = ap.parse_args()
     models = a.model or MODELS
 
     failed = static()
+    if a.static_only:
+        sys.exit(1 if failed else 0)
     s = affected.select(affected.read_tree(a.base), affected.read_tree(), affected.load_cases(),
                         affected.routing_probes(), a.full, affected.case_names(a.base))
     selected = [c for tier in affected.RANK for c in s[tier]]
