@@ -49,9 +49,9 @@ Every reply has one layout: a plain sentence with the result as it stands, then 
 - the format's head lines: Done (what now exists and where to start reading; anything left is in the opening sentence); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
 - **Waiting on:** what the work needs from you, the next step and its skill first, each yes and question numbered, with any text to be posted shown in full under it
 - **Why:** what is wrong or missing without the change
-- **Decided:** each choice, the strongest alternative and what decided it
+- **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
-- **Risk and way back:** what could break once shipped, and how it's undone
+- **Risk and way back:** what could break once shipped, how it's undone at each stage, and where that stops
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
 - **Reviewed:** who reviewed the work independently, or that no one did
 - **Unchecked:** what nothing that ran exercised

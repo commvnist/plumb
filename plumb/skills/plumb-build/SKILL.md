@@ -5,17 +5,17 @@ description: Use for "implement", "add", "build", "change", "set up CI", "pipeli
 
 # Plumb: build
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
+Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded, since its steps write or judge tests: this skill applies it, cites its rules by number and ends in its Output, else the charter's report; load each plumb skill named below the same way, before the part of the work it governs.
 
 ## Steps
 
 1. **Read before writing:** the code, its tests, its callers, a nearby example; in a large or unfamiliar codebase, send the plumb-scout agent.
-2. **Size it** from what the reading showed: too big for one diff, or adding a trust boundary, a privilege or a kind of stored personal data: load plumb-plan first.
+2. **Size it** from what the reading showed: too big for one diff, or adding a trust boundary, a privilege or a kind of stored personal data, or making a choice the charter gives a decision record: load plumb-plan first.
 3. **Define done:** name the check that proves it, by the project's own test command, at the lowest level that can show the break; for a step of an accepted plan, the check, flag and watch signal its Steps line names.
 4. **Climb the ladder** (charter rule 5) and make the change; where the code resists it, first offer the refactor that makes it easy, as its own diff.
-5. **Prove it** by plumb-test: the check passes with the change and fails as charter rule 16 says.
+5. **Prove it** to plumb-test: the check passes with the change and fails as charter rule 16 says.
 6. **Try to break it:** name the likeliest way it is wrong (a misread request, an untried input, an unrun caller, what it shares state with) and check it; what was tried goes under Verified.
-7. **Have it reviewed before reporting:** read the diff itself, never your memory of it, as its reviewer; then send it to the plumb-reviewer agent as its description says, since an author can't see past their own assumptions. Each Blocking finding is fixed or answered with evidence (a run, a line) and the change sent back with those answers for plumb-review's later round, until none stands; its verdict goes under Reviewed. Where no agent can start, Reviewed says only the author reviewed it.
+7. **Have it reviewed before reporting:** read the diff itself, never your memory of it, as its reviewer; then send it to the plumb-reviewer agent as its description says, with the report's lines as drafted (each Verified run and each claim under Why, Decided, Assumed and Risk and way back) as claims to repeat, never as reasons, since an author can't see past their own assumptions. Each Blocking finding is fixed or answered with evidence (a run, a line) and the change sent back with those answers for plumb-review's later round, until none stands; its verdict goes under Reviewed. The reviewer judges a named state: a commit, or for uncommitted work a commit object of the tree made without moving a branch, the index or a file (`git stash create`, with untracked files the change wrote added first); Reviewed names it, and an edit or claim after its last round is sent back or named there as unseen. Where no agent can start, Reviewed says only the author reviewed it.
 
 A request that goes on past the diff (commit it, open a pull request, deploy it) reaches another phase: load its skill before that step, plumb-ship to package the change and plumb-operate to change a live system.
 
