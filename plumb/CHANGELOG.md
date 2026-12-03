@@ -2,7 +2,7 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 2.0.0 - 2026-12-03
 
 ### Changed
 - Breaking: plumb-build's steps are reordered and one is renamed. Old 1 "Size it" is now 2; old 2 "Define done" is now 3; old 3 "Read before writing" is now 1; old 7 "Review your own diff as its reviewer" is now 7 "Have it reviewed before reporting", which sends the change to the plumb-reviewer agent.
