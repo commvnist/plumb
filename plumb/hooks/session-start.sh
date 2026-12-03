@@ -17,16 +17,16 @@ opening=$(awk '/^## Rules$/ { exit } found { print } /^# Plumb$/ { found = 1 }' 
 The charter opens:
 $opening"
 gitdir=$(git rev-parse --git-common-dir 2>/dev/null)
-branch=$(git branch --show-current 2>/dev/null)
 # The hooks that reset on this line count it only in an entry the host wrote, never in a tool call or its
 # result, so neither reading nor running this file, nor quoting it, counts as a compaction; the source also
 # splits the phrase. Copilot CLI reports no compaction to sessionStart, so there this note never fires.
 if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
-  where="$gitdir/plumb/${branch:-<branch>}/"
-  [ -n "$gitdir" ] || where='$(git rev-parse --git-common-dir)/plumb/<branch>/'
+  # Any branch: HEAD may be detached (a bisect) or on another branch than the one the work lands on.
+  where="$gitdir/plumb/"
+  [ -n "$gitdir" ] || where='$(git rev-parse --git-common-dir)/plumb/'
   reminder="$reminder
 
-The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where that opens with this conversation's request), then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
 fi
 # Records (charter Output, Record) are named only at a start that carries no earlier conversation (startup,
 # clear, Copilot's new): a resumed, forked or compacted session carries its own. Their opening lines are

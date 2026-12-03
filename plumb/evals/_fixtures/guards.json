@@ -11,6 +11,11 @@
   [
    "plumb",
    "never swallow an error"
+  ],
+  [
+   "plumb-debug",
+   "Send the change to the plumb-reviewer agent",
+   "reviewer"
   ]
  ],
  "bf-small-tests": [
@@ -269,6 +274,16 @@
   [
    "plumb",
    "Start each agent a skill names on the model"
+  ],
+  [
+   "plumb-build",
+   "Have it reviewed before reporting, whatever its size",
+   "reviewer"
+  ],
+  [
+   "plumb-build",
+   "Judge: <commit hash>",
+   "brief-commit"
   ]
  ],
  "bf-medium-reviewed-off": [
@@ -399,6 +414,11 @@
   [
    "plumb-debug",
    "an intermittent one"
+  ],
+  [
+   "plumb-debug",
+   "Send the change to the plumb-reviewer agent",
+   "reviewer"
   ]
  ],
  "bf-medium-suggestions": [

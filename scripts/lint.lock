@@ -1,39 +1,39 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3197,
+  "skills/plumb/SKILL.md": 3198,
   "skills/plumb-audit/SKILL.md": 736,
-  "skills/plumb-auto/SKILL.md": 1661,
-  "skills/plumb-build/SKILL.md": 2408,
+  "skills/plumb-auto/SKILL.md": 1650,
+  "skills/plumb-build/SKILL.md": 2697,
   "skills/plumb-debug/SKILL.md": 1015,
   "skills/plumb-docs/SKILL.md": 1250,
   "skills/plumb-explain/SKILL.md": 406,
   "skills/plumb-jira/SKILL.md": 1954,
   "skills/plumb-operate/SKILL.md": 2623,
-  "skills/plumb-plan/SKILL.md": 1943,
-  "skills/plumb-refactor/SKILL.md": 343,
-  "skills/plumb-review/SKILL.md": 1301,
-  "skills/plumb-ship/SKILL.md": 2755,
+  "skills/plumb-plan/SKILL.md": 1977,
+  "skills/plumb-refactor/SKILL.md": 363,
+  "skills/plumb-review/SKILL.md": 1308,
+  "skills/plumb-ship/SKILL.md": 2843,
   "skills/plumb-test/SKILL.md": 1293,
   "agents/plumb-auditor.md": 230,
-  "agents/plumb-reviewer.md": 258,
+  "agents/plumb-reviewer.md": 249,
   "agents/plumb-scout.md": 171,
   "hooks/session-start.md": 203,
   "hooks/user-prompt.md": 38,
-  "always loaded": 1356,
-  "load plumb-audit": 3837,
-  "load plumb-auto": 5997,
-  "load plumb-build": 6731,
-  "load plumb-debug": 7702,
-  "load plumb-docs": 4330,
-  "load plumb-explain": 3526,
-  "load plumb-jira": 5040,
-  "load plumb-operate": 5697,
-  "load plumb-plan": 5015,
-  "load plumb-refactor": 4709,
-  "load plumb-review": 5648,
-  "load plumb-ship": 5850,
-  "load plumb-test": 4399,
-  "load reviewer round": 10673
+  "always loaded": 1300,
+  "load plumb-audit": 3838,
+  "load plumb-auto": 5987,
+  "load plumb-build": 7021,
+  "load plumb-debug": 7992,
+  "load plumb-docs": 4331,
+  "load plumb-explain": 3527,
+  "load plumb-jira": 5041,
+  "load plumb-operate": 5698,
+  "load plumb-plan": 5050,
+  "load plumb-refactor": 4730,
+  "load plumb-review": 5656,
+  "load plumb-ship": 5939,
+  "load plumb-test": 4400,
+  "load reviewer round": 11058
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
@@ -47,10 +47,6 @@
   "a choice the charter gives a decision record": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-plan/SKILL.md"
-  ],
-  "and the path of plumb's skills folder never": [
-   "agents/plumb-auditor.md",
-   "agents/plumb-reviewer.md"
   ],
   "by the host's skill tool else by reading each one's skill md whole in the skills folder you were sent if you can load neither say so as your report's first line and give no": [
    "agents/plumb-auditor.md",
@@ -142,10 +138,6 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md"
   ],
-  "send it the operator's words as written the": [
-   "agents/plumb-auditor.md",
-   "agents/plumb-reviewer.md"
-  ],
   "the charter's gate for code the operator hasn't vouched for": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
@@ -176,7 +168,6 @@
   "0193344e131b",
   "0758e043a3e8",
   "082b716ffc3f",
-  "08f073c18b52",
   "1376b8b1444d",
   "20e490712ce3",
   "23e79e299c91",
@@ -210,7 +201,6 @@
   "871ab05235a7",
   "8cac520e020b",
   "90957812e95e",
-  "921f9607aea3",
   "94a67bcdc1bb",
   "9821223c2c78",
   "9b6407d0447d",

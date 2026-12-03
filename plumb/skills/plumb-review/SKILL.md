@@ -34,6 +34,6 @@ Asking for a review is not asking to post it: the reply gives the review complet
 - **Questions:** <what only the author can answer and the code, commits and description don't, on which a verdict would rest>
 - **Assumed:** as the charter's
 - **Verified:** as the charter's (V1, V2, …), each finding citing the run or trace that shows it
-- **Reviewed:** <who gave this verdict (this session, or the agent, with its model); where the change was written in this session and no agent ran, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
+- **Reviewed:** <who gave this verdict (this session, or the plumb-reviewer agent, which names itself and the model it runs on); where the change was written in this session and no agent ran, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
 - **Unchecked:** as the charter's
 - **Suggestions:** <findings>

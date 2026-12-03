@@ -32,7 +32,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | Agent | Used by | Why a separate agent |
 |---|---|---|
 | `plumb-scout` | build, auto | Maps what a change touches without flooding the main context |
-| `plumb-reviewer` | build, debug, refactor, auto; review on request | Fresh eyes: never sees the author's reasoning |
+| `plumb-reviewer` | every diff and plan, whatever skill writes it; review on request | Fresh eyes: never sees the author's reasoning |
 | `plumb-auditor` | audit | One per area, run in parallel |
 
 All three are told to change nothing, and Claude Code gives them no edit tools, but each can run shell commands (to run checks and read history), so "read-only" is an instruction for the shell.
@@ -44,7 +44,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say (except a change's Done, Waiting on and Reviewed, which say none) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
+Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say, unless its template gives it a none (Waiting on says none; Reviewed says why no review ran) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
 
 Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory (`.git/plumb/<branch>`, outside your working tree and never committed); the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
 
@@ -85,7 +85,7 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 
 Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by line and number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for each choice the request, the project's rules and plumb left open, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 
@@ -94,7 +94,7 @@ Each of these is on purpose:
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
 - **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb/`; each later session names it to you, and resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
-- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under your own git identity.
+- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under the identity of the person answerable for the work: where the configured git identity names a tool or a model, plumb asks you which identity to use before its first commit.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
 - **It asks before starting `docs/adr/`** in a project that keeps no decision records.
 - **It doesn't fold when you push back.** Question a choice and it checks again: if you're right it says what was wrong and where else the same mistake appears. If what you ask rests on a fact about the code that isn't true, it shows you the line and waits. Ask for something it can see failing and it follows you, naming the risk once.

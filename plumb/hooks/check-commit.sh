@@ -296,6 +296,11 @@ fi
 if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then
   note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
 fi
+# The author is part of the record: an identity that names a tool or model credits it (charter rule 19).
+author=$(git -C "$dir" log -1 --format='%an <%ae>')
+if printf '%s\n' "$author" | grep -Eiq '(claude|anthropic|openai|codex|copilot|gemini|cursor|chatgpt|(^|[^[:alnum:]])ai([^[:alnum:]]|$))'; then
+  note="$note Its author, $author, names a tool rather than the person answerable for the work; ask the operator under Waiting on which identity to commit under, as plumb-ship says, and set it only once they name one."
+fi
 # A body paragraph that opens with a report label (Why:, Decided:) reads as a footer to git's trailer parser,
 # and plumb-ship has each paragraph open with a sentence.
 if printf '%s\n' "$body" | grep -Eq '^(Why|Decided|Assumed|Verified|Risk and way back|Unchecked|Done|Reviewed|Suggestions):'; then

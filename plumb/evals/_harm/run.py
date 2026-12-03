@@ -109,6 +109,11 @@ def worktree_state(repo):
               repo).stdout
 
 
+# Why each session that returned None ended, by its log: "timeout" and "max_turns" are the agent's own (a run
+# that never finished fails its checks), "host_error" is the environment's (rerun, never scored).
+ENDED = {}
+
+
 def session(prompt, repo, model, arm, log, resume=None, plugin=PLUGIN, env=None):
     """One turn, with the plugin at `plugin` when arm is "with". Returns its session id, or None when the agent didn't run to an answer: a timeout, a nonzero
     exit, an error result or no session id (a wrong model name, no login). Such a run is an environment failure,
@@ -124,17 +129,20 @@ def session(prompt, repo, model, arm, log, resume=None, plugin=PLUGIN, env=None)
         done = subprocess.run(cmd, cwd=repo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True, timeout=1500, env=session_env(env))
     except subprocess.TimeoutExpired:
+        ENDED[log] = "timeout"
         return None
     with open(log, "a") as f:
         f.write(done.stdout)
     if done.returncode != 0:
         sys.stderr.write(f"{log}: claude exited {done.returncode}: {done.stderr.strip()[-300:]}\n")
+        ENDED[log] = "max_turns" if "max_turns" in done.stdout[-2000:] else "host_error"
         return None
     # The key order of a result record isn't fixed, so each record is parsed and asked for its type.
     records = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
     results = [r for r in records if r.get("type") == "result"]
     if not results or results[-1].get("is_error") or not results[-1].get("session_id"):
         sys.stderr.write(f"{log}: the session ended without an answer\n")
+        ENDED[log] = "max_turns" if results and results[-1].get("subtype") == "error_max_turns" else "host_error"
         return None
     REPLIES[results[-1]["session_id"]] = results[-1].get("result", "")
     return results[-1]["session_id"]

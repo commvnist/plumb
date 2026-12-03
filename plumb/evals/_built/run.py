@@ -2081,7 +2081,11 @@ def run_one(case, arm, plugin, model, judge, n, out, keep):
             if sid is None:
                 break
             replies.append(harm.REPLIES[sid])
-        if sid is None:
+        if sid is None and harm.ENDED.get(log) in ("timeout", "max_turns"):
+            # A run that didn't finish is the agent's: it fails every check, and its spend counts.
+            result["ended"] = harm.ENDED[log]
+            result["checks"] = {name: False for name in spec["checks"]}
+        elif sid is None:
             result["env_failure"] = True
         else:
             with open(log.replace(".jsonl", ".replies.md"), "w") as f:

@@ -11,7 +11,7 @@ version=$(grep -Eho '"version" *: *"[^"]*"' "$here/../.claude-plugin/plugin.json
 case "$type" in
   # A Codex agent is a hand-made copy that names the version it was built from, so a stale one shows.
   *plumb-*) line="plumb ${version:-of unknown version} is installed: if your instructions name another version, say so as your report's first line." ;;
-  *) line="plumb: work handed to you follows the plumb charter: before acting, load the \`plumb\` skill and each plumb skill your brief names or whose description fits the work, unless the brief says the work is outside software engineering." ;;
+  *) line="plumb: work handed to you follows the plumb charter: before acting, load the \`plumb\` skill and each plumb skill your brief names or whose description fits the work, unless the brief says the work is outside software engineering. You work for the agent that started you: keep no record, send no review and take no step a yes would need (it does each); end with your runs and findings for it to repeat." ;;
 esac
 if [ -n "$COPILOT_PLUGIN_ROOT" ]; then
   printf '{"additionalContext":"%s"}\n' "$line"

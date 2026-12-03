@@ -15,19 +15,31 @@ Load `plumb`, the charter, and `plumb-test` before this skill's first step if th
 4. **Climb the ladder** (charter rule 5) and make the change, its interfaces making wrong use hard to write by types and constructors that can't express an invalid state where the language has them (charter rule 9), and any work it leaves cited in the code as `TODO(<issue id>): <what>` (charter rule 10); where the code resists it, first offer the refactor that makes it easy, as its own diff.
 5. **Prove it** to plumb-test: the check passes with the change and fails as charter rule 16 says. While working, run step 3's check and whatever failed last (the runner's last-failed selection where it has one) until they pass; the project's full checks run once on the state that goes to review, and a claim about the whole suite cites that run.
 6. **Try to break it:** name the likeliest way it is wrong (a misread request, an untried input, an unrun caller, what it shares state with) and check it; what was tried goes under Verified.
-7. **Have it reviewed before reporting, whatever its size:** send every change to the plumb-reviewer agent as its description says, after reading the diff itself, never your memory of it, as its reviewer.
-   - Send with it the path of the report's drafted lines (each Verified run and each claim under Why, Decided, Assumed and Risk and way back) as claims to repeat, written to `plumb/<branch>/` in git's shared directory.
-   - Fix each Blocking finding or answer it with evidence (a run, a line), and send those answers back to the reviewer that raised them for plumb-review's later round, until none stands; its verdict goes under Reviewed.
-   - Answer a question the reviewer puts from the code and send it back where you can; otherwise put it to the operator under Waiting on.
-   - Put a finding still standing after a second round under Waiting on with both sides' evidence; the author never closes it.
-   - Put the reviewer's Suggestions under the report's Suggestions, unapplied.
-   - The reviewer judges a named state: a commit, or for uncommitted work a commit of HEAD plus the change's own paths alone, written through a temporary index so no branch, index or file moves and the operator's staged work stays out:
+7. **Have it reviewed before reporting, whatever its size:** send every change, one an agent made for this session included, to the plumb-reviewer agent, after reading the diff itself, never your memory of it, as its reviewer.
+   - Send it this brief, filled, and nothing else (no focus, no reply shape, no summary of the change or of a file the reviewer can read):
+
+     ```
+     Request: <the operator's words as written, then each later word of theirs on this work, as written>
+     Pointed at: <each issue, document or plan they named: its path, or its text as read, marked with its source>
+     Judge: <commit hash>   Round: <1 | n: each finding with the evidence answering it>
+     Drafted lines: <path>   Skills: <path of plumb's skills folder>
+     ```
+
+   - The drafted lines are the report's lines as claims to repeat (each Verified run and each claim under Why, Decided, Assumed and Risk and way back), written beside the work's record as `<the record's name>.claims` and removed with it.
+   - Where the request includes the commit, plumb-ship writes it first and the reviewer judges that commit, its message part of the record; a fix is a new commit sent back, squashed only once it stands, and a squash that leaves the tree unchanged keeps the verdict, Reviewed naming both hashes.
+   - For work left uncommitted, the reviewer judges a commit of HEAD plus the change's own paths alone, written through a temporary index so no branch, index or file moves and the operator's staged work stays out:
 
      ```sh
      i=$(mktemp); GIT_INDEX_FILE=$i git read-tree HEAD; GIT_INDEX_FILE=$i git add -A -- <each path the change wrote or removed>; git commit-tree "$(GIT_INDEX_FILE=$i git write-tree)" -p HEAD -m review; rm "$i"
      ```
 
-     Reviewed names it, and an edit or claim after its last round is sent back or named there as unseen.
+     Where git's directory can't be written (a host's sandbox), the state judged is the change's patch (`git diff --binary HEAD -- <paths>`) in a scratch directory outside the repository, with the claims file beside it, which the reviewer applies to a scratch export of HEAD (`git archive HEAD`); Reviewed names the patch's hash.
+   - Run the reviewer in the foreground where the host offers it. Where the host returns first, the turn's reply is one plain sentence naming the agent, the commit it judges and what waits on it, and nothing in the tree it judges changes until it returns.
+   - Fix each Blocking finding or answer it with evidence (a run, a line), and send those answers back to the reviewer that raised them for plumb-review's later round, until none stands.
+   - Answer a question the reviewer puts from the code and send it back where you can; otherwise put it to the operator under Waiting on.
+   - Put a finding still standing after a second round under Waiting on with both sides' evidence; the author never closes it.
+   - Put the reviewer's verdict and each finding's title under Reviewed in its own words, its runs cited by its letters prefixed R (RV5); a result of its own it marks untraced, or a run of its that yours contradicts, goes back to it as a round, never into the report as settled. Its Suggestions go under the report's Suggestions, unapplied.
+   - Reviewed names the state judged, and an edit or claim after its last round is sent back or named there as unseen.
 
 A request that goes on past the diff (commit it, open a pull request, deploy it) reaches another phase: load its skill before that step, plumb-ship to package the change and plumb-operate to change a live system.
 

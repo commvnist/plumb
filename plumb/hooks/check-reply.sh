@@ -47,7 +47,8 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 # The reply's own prose (outside fenced blocks) sets a report label as a bold paragraph or a heading, where the
 # charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
 # for the bullet misses the line.
-LABELS='Done|Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions|Verdict|Intent|Blocking|Questions'
+# The charter's Labels list; scripts/test_check_reply.py holds the two equal.
+LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Waiting on|Questions|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Suggestions'
 label=""
 printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
   | awk '/^[[:space:]]*(```|~~~)/ { inside = !inside; next } !inside' \

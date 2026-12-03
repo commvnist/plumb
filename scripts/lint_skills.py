@@ -141,6 +141,18 @@ def check(found, routing=None):
             if not any(short(target) in expect and short(own) in forbid for expect, forbid in routing):
                 errors.append(f"{own}'s description hands work to {target}, and no routing probe expects "
                               f"{short(target)} and forbids {short(own)}: add one to plumb/evals/_fast/routing.py")
+        # A probe can't forbid what its routed skill's preamble loads before the first step.
+        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+        for expect, forbid in routing:
+            first = set()
+            for s in expect:
+                text = texts_.get("plumb-" + s, "")
+                line = next((l for l in text.splitlines() if l.startswith("Load `plumb`")), "")
+                first |= {n.replace("plumb-", "") for n in re.findall(r"`(plumb-[a-z]+)`",
+                                                                     line.split(" before this skill's first step")[0])}
+            for s in sorted(first & forbid):
+                errors.append(f"plumb/evals/_fast/routing.py: a probe expecting {sorted(expect)} forbids {s}, which "
+                              f"its preamble loads before the first step")
     sizes["always loaded"] = always
     skills = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
 

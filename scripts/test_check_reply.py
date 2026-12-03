@@ -1,6 +1,7 @@
 """Tests for plumb/hooks/check-reply.sh. Run: python3 scripts/test_check_reply.py"""
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -77,6 +78,15 @@ class CheckReply(unittest.TestCase):
         ]:
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))
+
+    def test_judges_every_label_the_charter_lists(self):
+        with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
+            line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
+        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Every"}
+        with open(HOOK) as f:
+            hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
+        self.assertEqual(hook, charter)
+        self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
 
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):

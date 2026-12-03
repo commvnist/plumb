@@ -47,9 +47,16 @@ class SessionStart(unittest.TestCase):
         self.assertIn("The conversation was just " "compacted", out)
         with tempfile.TemporaryDirectory() as d:
             # Outside a repository the note gives the path's form; inside one, the path itself.
-            self.assertIn("git rev-parse --git-common-dir)/plumb/<branch>/", run(False, source="compact", cwd=d))
+            self.assertIn("git rev-parse --git-common-dir)/plumb/, on any branch", run(False, source="compact", cwd=d))
             subprocess.run(["git", "init", "-q", "-b", "fix/x", d], check=True)
-            self.assertIn("under .git/plumb/fix/x/ that opens", run(False, source="compact", cwd=d))
+            self.assertIn("under .git/plumb/, on any branch, that opens", run(False, source="compact", cwd=d))
+            # A detached HEAD (a bisect) names no branch, and the note still points at the records.
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q",
+                            "--allow-empty", "-m", "start"], check=True)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "--detach"], check=True)
+            out = run(False, source="compact", cwd=d)
+            self.assertIn("under .git/plumb/, on any branch", out)
+            self.assertNotIn("<branch>", out)
         self.assertNotIn("compacted", run(False, source="resume"))
         for source in ("startup", "resume", "new"):
             with self.subTest(source=source):

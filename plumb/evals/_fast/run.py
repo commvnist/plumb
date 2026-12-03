@@ -27,6 +27,7 @@ import glob
 import hashlib
 import importlib.util
 import json
+import re
 import os
 import shutil
 import statistics
@@ -60,6 +61,7 @@ def load(name, path):
 
 affected = load("affected", os.path.join(HERE, "affected.py"))
 built = load("built_run", os.path.join(EVALS, "_built", "run.py"))
+gatemod = load("gate", os.path.join(EVALS, "_built", "gate.py"))
 
 
 def sh(cmd, **kw):
@@ -136,7 +138,10 @@ def run_suite_case(case, arm, plugin, model, judge, runs, out, first):
         "--threshold", "0", "--json", path, "--allow-tools", *SUITE_TOOLS], capture_output=True,
        env=built.harm.session_env())
     if not os.path.exists(path):
-        sys.exit(f"claude plugin eval wrote no report for {case} on {arm}; run it by hand to see why")
+        # Recorded as environment failures rather than ending the call, so the runs already paid for are kept.
+        sys.stderr.write(f"claude plugin eval wrote no report for {case} on {arm}; run it by hand to see why\n")
+        return [{"case": case, "arm": arm, "text": built.text_hash(plugin), "run": n, "model": model,
+                 "env_failure": True, "cost": 0, "checks": {}} for n in range(first, first + runs)]
     return suite_results(json.load(open(path)), arm, built.text_hash(plugin), model, first)
 
 
@@ -187,7 +192,8 @@ def spend(records, models):
             for key, form in (("cost", "${:.3f}"), ("turns", "{:g}"), ("tool_calls", "{:g}")):
                 values = [r[key] for r in rs if r.get(key) is not None]
                 parts.append(f"{key.replace('_', ' ')} " + (form.format(statistics.median(values)) if values else "n/a"))
-            lines.append(f"  {model} {arm} ({len(rs)} sessions): median " + ", ".join(parts))
+            unfinished = sum(1 for r in rs if r.get("ended"))
+            lines.append(f"  {model} {arm} ({len(rs)} sessions, {unfinished} unfinished): median " + ", ".join(parts))
     return "\n".join(lines) or "  none ran"
 
 
@@ -196,8 +202,21 @@ def spend(records, models):
 HARNESS = 2
 
 
+def host_version():
+    """The host CLI's version: a run under another version is never compared with a baseline from this one, so a
+    host update can't read as a wording effect."""
+    if not hasattr(host_version, "value"):
+        try:
+            out = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            out = ""
+        host_version.value = re.sub(r"[^\w.-]+", "_", out.strip().split(" ")[0]) or "unknown"
+    return host_version.value
+
+
 def baseline_path(root, text, model, judge, case):
-    return os.path.join(root, f"{text}-h{HARNESS}", f"{model}--{judge}", case.replace("/", "__") + ".json")
+    return os.path.join(root, f"{text}-h{HARNESS}-claude{host_version()}", f"{model}--{judge}",
+                        case.replace("/", "__") + ".json")
 
 
 def accept(records, models):
@@ -271,7 +290,7 @@ def main():
         have = {}
         for r in earlier:
             if r["case"] in hashes and r.get("case_hash") == hashes[r["case"]] and r["text"] == texts[r["arm"]] \
-                    and r.get("judge") == a.judge:
+                    and r.get("judge") == a.judge and r.get("host") == host_version():
                 have.setdefault((r["arm"], r["model"], r["case"]), []).append(r)
         for m in models:
             for c in selected:
@@ -310,9 +329,13 @@ def main():
                         if not c.startswith("_built/"):
                             got += run_suite_case(c, arm, plugin, model, a.judge, n, out, first)
                     for r in got:
-                        r["case_hash"], r["judge"] = hashes[r["case"]], a.judge
+                        r["case_hash"], r["judge"], r["host"] = hashes[r["case"]], a.judge, host_version()
                         spent += r.get("cost", 0)
                     records += got
+                    # Written as each batch finishes, so a stopped run resumes from what it already paid for.
+                    os.makedirs(a.out, exist_ok=True)
+                    with open(os.path.join(a.out, "results.json"), "w") as f:
+                        json.dump(records, f, indent=1)
                 if arm == "main":
                     for c in [c for c in selected if c not in s["feature"]]:
                         path = baseline_path(a.baseline, texts["main"], model, a.judge, c)
@@ -334,23 +357,38 @@ def main():
             print("reworded cases as a decision (read only for a rewording meant to change what they grade, which "
                   "must beat main; any other rewording or trim needs only to hold):\n"
                   + gate([r for r in records if r["case"] in s["reworded"]], False))
-        fell = []
+        # Probes are measured like cases: both arms, FIRST_STAGE runs each, per model. A probe falls only when
+        # main is ahead at p <= ALPHA; one below ACCEPT on main is a routing boundary the text leaves open.
+        counts = {}
         for model in models if s["routing"] else []:
-            new_pass = routing(PLUGIN, model, s["routing"], os.path.join(a.out, "routing-new"))
-            fails = [p for p, ok in new_pass.items() if not ok]
-            if fails:
-                on_main = routing(main_plugin, model, fails, os.path.join(a.out, "routing-main"))
-                fell += [f"{p} on {model}" for p in fails if on_main.get(p)]
+            for arm, plugin in (("main", main_plugin), ("new", PLUGIN)):
+                for p, kn in routing(plugin, model, s["routing"], os.path.join(a.out, f"routing-{arm}")).items():
+                    counts.setdefault(p, {}).setdefault(model, {})[arm] = kn
+        fell, boundary = [], []
+        for p, by_model in sorted(counts.items()):
+            strata = [(m["new"][0], m["new"][1], m["main"][0], m["main"][1]) for m in by_model.values()
+                      if "new" in m and "main" in m]
+            if strata and gatemod.stratified_p(strata) <= gatemod.ALPHA:
+                fell.append(p)
+            if any(m.get("main", (1, 1))[0] < ACCEPT * m.get("main", (1, 1))[1] for m in by_model.values()):
+                boundary.append(p)
+        if counts:
+            print("routing (passing runs, main → new): " + "; ".join(
+                f"{p} " + ", ".join(f"{model} {m['main'][0]}/{m['main'][1]} → {m['new'][0]}/{m['new'][1]}"
+                                     for model, m in by_model.items()) for p, by_model in sorted(counts.items())))
         if fell:
-            print(f"routing fell (passes on main, fails on the change): {', '.join(fell)}")
+            print(f"routing fell (main ahead at p <= {gatemod.ALPHA}): {', '.join(fell)}")
+        if boundary:
+            print(f"routing boundaries the text leaves open (below {ACCEPT:.0%} on main): {', '.join(boundary)}")
 
 
 def routing(plugin, model, probes, out):
-    """{probe: passed} from _fast/routing.py, its report printed."""
-    cmd = [sys.executable, os.path.join(HERE, "routing.py"), "--plugin", plugin, "--model", model, "--out", out]
+    """{probe: (passing runs, runs)} from _fast/routing.py at FIRST_STAGE runs, its report printed."""
+    cmd = [sys.executable, os.path.join(HERE, "routing.py"), "--plugin", plugin, "--model", model, "--out", out,
+           "--runs", str(FIRST_STAGE)]
     done = sh(cmd + [x for p in probes for x in ("--probe", p)], capture_output=True)
     print(done.stdout)
-    return {line.split()[1]: line.startswith("PASS") for line in done.stdout.splitlines()
+    return {line.split()[1]: tuple(int(x) for x in line.split()[2].split("/")) for line in done.stdout.splitlines()
             if line.startswith(("PASS ", "FAIL "))}
 
 

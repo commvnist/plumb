@@ -3,9 +3,10 @@ and those that must not. A session runs three turns with writes and agents disab
 
   python3 _fast/routing.py --plugin <plugin dir> --model <agent model> [--probe <id> ...] [--runs 1] [--out DIR]
 
-Run from plumb/evals, once per agent model. A probe passes when every run loads each expected skill and none of
-the forbidden ones; the exit status is 1 when any probe fails. A probe that fails on a change is run on main as
-well before it counts against the change, since some wordings route unevenly on main too.
+Run from plumb/evals, once per agent model. A run passes when it loads each expected skill and none of the
+forbidden ones. A probe's expected skills are computed from the text, never listed by hand: the skills its request
+routes to, the charter, and every skill their load preambles name (affected.py's preamble_closure). Each probe
+prints its passing runs as k/n; the fast tier compares them with main's by _built/gate.py.
 """
 import argparse
 import importlib.util
@@ -21,6 +22,23 @@ EVALS = os.path.dirname(HERE)
 _spec = importlib.util.spec_from_file_location("harm_run", os.path.join(EVALS, "_harm", "run.py"))
 harm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(harm)
+_spec = importlib.util.spec_from_file_location("affected", os.path.join(HERE, "affected.py"))
+affected = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(affected)
+
+
+def expected(routed):
+    """The probe names a request routed to `routed` must load: those skills, the charter, and what their preambles
+    load before the first step. A load at a later point (the first edit to code) is left out, since a probe's
+    session makes no edit."""
+    if not routed:
+        return []
+    texts = {}
+    for n in os.listdir(os.path.join(affected.PLUGIN, "skills")):
+        with open(os.path.join(affected.PLUGIN, "skills", n, "SKILL.md")) as f:
+            texts[n] = f.read().replace(" before this skill's first step", ":", 1)
+    closure = affected.preamble_closure({"plumb-" + s for s in routed} | {"plumb"}, texts)
+    return sorted("charter" if n == "plumb" else n.replace("plumb-", "") for n in closure)
 
 # id: (fixture, setup, prompt, expect, forbid); skill names without the "plumb-" prefix, the charter as "charter".
 S, O = "shop-small", "orders-medium"
@@ -39,8 +57,8 @@ PROBES = {
  "refactor-clean": (S, "", "shop/pricing.py has gotten messy. Clean it up without changing what it does.", ["refactor"], ["build","audit"]),
  "refactor-rename": (S, "", "Rename Cart.item_count to Cart.quantity everywhere.", ["refactor"], ["plan","debug"]),
  "refactor-simplify": (O, "", "Simplify app/discounts.py.", ["refactor"], ["build"]),
- "review-commit": (O, "", "Review my last commit.", ["review"], ["audit","build"]),
- "review-merge": (O, "git checkout -qb feat/x && sed -i 's/return/return  /' app/discounts.py && git commit -qam 'feat: tweak'", "Look over this branch before I merge it into master.", ["review"], ["audit","ship"]),
+ "review-commit": (O, "", "Review my last commit.", ["review"], ["audit"]),
+ "review-merge": (O, "git checkout -qb feat/x && sed -i 's/return/return  /' app/discounts.py && git commit -qam 'feat: tweak'", "Look over this branch before I merge it into master.", ["review"], ["audit"]),
  "audit-debt": (O, "", "Where's the tech debt in this service? What should we fix first?", ["audit"], ["review","refactor"]),
  "audit-prune": (S, "", "Which of our tests are pulling their weight and which can go?", ["audit"], ["refactor"]),
  "audit-security": (O, "", "Check the auth module for security holes.", ["audit"], ["build","debug","docs"]),
@@ -159,9 +177,11 @@ def main():
     failed = 0
     for pid, runs in sorted(by_probe.items()):
         _, _, _, expect, forbid = PROBES[pid]
-        ok = all(all(s in names for s in expect) and not any(s in names for s in forbid) for names in runs)
+        expect = expected(expect)
+        k = sum(all(s in names for s in expect) and not any(s in names for s in forbid) for names in runs)
+        ok = k == len(runs)
         failed += not ok
-        print(f"{'PASS' if ok else 'FAIL'} {pid:20} expect {expect} forbid {forbid} | loaded {runs}")
+        print(f"{'PASS' if ok else 'FAIL'} {pid:20} {k}/{len(runs)} expect {expect} forbid {forbid} | loaded {runs}")
     print(f"{len(by_probe) - failed}/{len(by_probe)} probes pass on {a.model}, cost ${cost:.2f}")
     sys.exit(1 if failed else 0)
 

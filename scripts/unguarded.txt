@@ -7,17 +7,16 @@ plumb-auto 5: Build each diff
 plumb-auto 7: Record what was learned
 plumb-build 2: Size it
 plumb-build 6: Try to break it
-plumb-build 7: Have it reviewed before reporting, whatever its size
 plumb-debug 4: Measure what it already did
 plumb-debug 6: Fix at the origin
 plumb-debug 7: Clean up
-plumb-debug 8: Send the change to the plumb-reviewer agent
 plumb-explain 1: Take scope and depth from the question
 plumb-explain 4: Give the reasons
 plumb-explain 5: Say where the code could misbehave
 plumb-plan 1: State the goal as outcomes
 plumb-plan 2: Decide only what is expensive to reverse, in the open
 plumb-plan 3: Ask what can go wrong
+plumb-plan 5: Have it reviewed
 plumb-refactor 1: Name the goal
 plumb-refactor 3: Move in small steps
 plumb-refactor 4: Send the change to the plumb-reviewer agent

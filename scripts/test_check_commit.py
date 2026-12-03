@@ -101,6 +101,14 @@ class CheckCommit(unittest.TestCase):
             "-m", "Without this, totals drift by a cent. Decided: nothing else.")
         self.assertNotIn("opens with a label", hook_output(self.repo, "git commit -m x"))
 
+    def test_flags_an_author_that_names_a_tool(self):
+        git(self.repo, "-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q",
+            "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
+        self.assertIn("names a tool rather than the person", hook_output(self.repo, "git commit -m x"))
+        git(self.repo, "-c", "user.name=Kai Aiden", "-c", "user.email=kai@example.org", "commit", "-q",
+            "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
+        self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
+
     def test_flags_a_commit_without_a_body(self):
         cases = [("feat: add tax", True), ("feat: add tax\n\nCarts need tax at checkout.", False)]
         for message, flagged in cases:

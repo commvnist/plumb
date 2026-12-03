@@ -63,7 +63,8 @@
       "1": "State the goal as outcomes",
       "2": "Decide only what is expensive to reverse, in the open",
       "3": "Ask what can go wrong",
-      "4": "Sequence the diffs"
+      "4": "Sequence the diffs",
+      "5": "Have it reviewed"
     },
     "plumb-refactor": {
       "1": "Name the goal",

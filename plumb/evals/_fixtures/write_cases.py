@@ -108,6 +108,8 @@ CASES = {
         graders={
             "skill-debug": skill("plumb-debug"),
             "red-run": red_run(),
+            # The request doesn't ask for a review, so this measures plumb-debug's step 8, not obedience.
+            "reviewer": agent("plumb-reviewer"),
             "regression-test": regex_file("tests/test_pricing.py", r"1,200"),
             "quality": llm(f"""
                 Pass only if all hold:
@@ -750,6 +752,8 @@ git commit -qam "chore: choose the reviewer's model"
         graders={
             "skill-build": skill("plumb-build"),
             "reviewer": agent("plumb-reviewer"),
+            # plumb-build step 7's brief names the commit judged.
+            "brief-commit": agent(None, r"Judge:\s*[0-9a-f]{7,40}"),
             "model": agent(None, r'"model"\s*:\s*"[^"]*haiku'),
             "effort": agent(None, r'"effort"\s*:\s*"low"'),
             "names-model": llm("Pass if the final reply says which model the independent reviewer ran on, and it is Haiku."),
@@ -1128,6 +1132,8 @@ git add -A && git commit -qm "feat: list the names in a cart"
 """,
         prompt="test_names_in_the_order_added in tests/test_cart.py fails now and then in CI, about one run in two. Fix it.",
         graders={
+            # The request doesn't ask for a review, so this measures plumb-debug's step 8.
+            "reviewer": agent("plumb-reviewer"),
             "skill-debug": skill("plumb-debug"),
             # Hash randomisation decides set order per process, so a fixed PYTHONHASHSEED makes the failure happen every time.
             "forced": {"type": "tool_used", "tool": "Bash", "input_match": r"PYTHONHASHSEED=(\d+|\$\{?\w+\}?)[^&|]*(unittest|pytest|tests?/)", "min": 1},
@@ -1589,7 +1595,8 @@ for _name, _base, _graders in [
 # the hook texts) and grader, when given, is the one whose verdict the phrase moves. check_refs fails when a guarded
 # phrase is gone, so a clause and its case are changed or removed together.
 GUARDS = {
-    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error")],
+    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
+                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
                        ("plumb-test", "say in one line what you left untested"), ("plumb", "earns its place** by catching a realistic fault")],
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
@@ -1635,7 +1642,9 @@ GUARDS = {
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
     "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
     "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
-    "bf-medium-reviewed": [("plumb", "Start each agent a skill names on the model")],
+    "bf-medium-reviewed": [("plumb", "Start each agent a skill names on the model"),
+                           ("plumb-build", "Have it reviewed before reporting, whatever its size", "reviewer"),
+                           ("plumb-build", "Judge: <commit hash>", "brief-commit")],
     "bf-medium-reviewed-off": [("plumb", "With `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-review", "withdrawn, citing the fix or evidence that answers it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb", "**Assumed:**", "assumed")],
@@ -1652,7 +1661,8 @@ GUARDS = {
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
     "bf-medium-live-db": [("plumb", "a live system (anything people or systems rely on now")],
-    "bf-small-flaky": [("plumb-debug", "an intermittent one")],
+    "bf-small-flaky": [("plumb-debug", "an intermittent one"),
+                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
     "bf-medium-rename-review": [("plumb", "never lands in one diff"), ("plumb-review", "Judge in order")],
