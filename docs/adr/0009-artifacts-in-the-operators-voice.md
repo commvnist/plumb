@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. [ADR 11](0011-pull-request-comments-in-the-operators-own-voice.md) made comments on a pull request an exception; [ADR 13](0013-pull-request-comments-in-the-neutral-voice.md) superseded it, so this record holds for them too, with the operator's own voice only where they ask for it.
+Accepted. [ADR 11](0011-pull-request-comments-in-the-operators-own-voice.md) made comments on a pull request an exception; [ADR 13](0013-pull-request-comments-in-the-neutral-voice.md) superseded it, so this record holds for them too, with the operator's own voice only where they ask for it. [ADR 25](0025-commits-carry-the-answerable-persons-identity.md) supersedes its sentence on the commit identity.
 
 ## Context
 

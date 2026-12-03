@@ -22,6 +22,10 @@ def hook_output(repo, command, output=None, copilot=False, transcript=None):
         output = line if any(verb in command for verb in ("commit", "revert", "cherry-pick")) else ""
     payload = {"hook_event_name": "PostToolUse", "cwd": repo, "tool_name": "Bash",
                "tool_input": {"command": command}, "tool_response": {"stdout": output}}
+    if copilot:
+        # Copilot CLI's documented input for Claude-format hooks: the command's output is tool_result's.
+        del payload["tool_response"]
+        payload["tool_result"] = {"result_type": "success", "text_result_for_llm": output}
     if transcript:
         payload["transcript_path"] = transcript
     env = {k: v for k, v in os.environ.items() if k != "COPILOT_PLUGIN_ROOT"}
@@ -87,6 +91,29 @@ class CheckCommit(unittest.TestCase):
             with self.subTest(message=message):
                 git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
                 self.assertEqual("first person" in hook_output(self.repo, "git commit -F msg"), flagged)
+
+    def test_flags_a_body_paragraph_that_opens_with_a_label(self):
+        # The shape of a Haiku 5.5 commit body at bcc5687 (round 26's samples).
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
+            "-m", "Decided: round each line before the coupon.", "-m", "Verified: pytest passes.")
+        self.assertIn("opens with a label", hook_output(self.repo, "git commit -m x"))
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
+            "-m", "Without this, totals drift by a cent. Decided: nothing else.")
+        self.assertNotIn("opens with a label", hook_output(self.repo, "git commit -m x"))
+
+    def test_flags_an_author_that_names_a_tool(self):
+        git(self.repo, "-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-q",
+            "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
+        self.assertIn("identity rather than the person", hook_output(self.repo, "git commit -m x"))
+        for name, email, flagged in [("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com", True),
+                                     ("Copilot", "198982749+Copilot@users.noreply.github.com", True),
+                                     ("Kai Aiden", "kai@example.org", False),
+                                     ("Claude Monet", "cm@example.fr", False),
+                                     ("Devin", "devin@example.org", False)]:
+            with self.subTest(name=name):
+                git(self.repo, "-c", "user.name=" + name, "-c", "user.email=" + email, "commit", "-q",
+                    "--allow-empty", "-m", "fix(cart): round EUR totals", "-m", "Without this, totals drift.")
+                self.assertEqual("identity rather than the person" in hook_output(self.repo, "git commit -m x"), flagged)
 
     def test_flags_a_commit_without_a_body(self):
         cases = [("feat: add tax", True), ("feat: add tax\n\nCarts need tax at checkout.", False)]
@@ -408,6 +435,12 @@ class CheckCommit(unittest.TestCase):
     def test_a_scope_is_not_first_person(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(us): use the US date format\n\nDates read month first.")
         self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
+
+    def test_ignores_an_operator_commit_when_this_command_failed_on_copilot(self):
+        # Copilot CLI reports the command's output as tool_result, so a failed commit there is read too.
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "Add stuff")
+        self.assertEqual(hook_output(self.repo, "git commit -m 'fix: x'", "nothing to commit, working tree clean",
+                                     copilot=True), "")
 
     def test_answers_in_the_shape_each_tool_reads(self):
         # Claude Code reads hookSpecificOutput; Copilot CLI reads only a top-level additionalContext.

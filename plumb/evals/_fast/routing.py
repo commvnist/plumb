@@ -3,9 +3,10 @@ and those that must not. A session runs three turns with writes and agents disab
 
   python3 _fast/routing.py --plugin <plugin dir> --model <agent model> [--probe <id> ...] [--runs 1] [--out DIR]
 
-Run from plumb/evals, once per agent model. A probe passes when every run loads each expected skill and none of
-the forbidden ones; the exit status is 1 when any probe fails. A probe that fails on a change is run on main as
-well before it counts against the change, since some wordings route unevenly on main too.
+Run from plumb/evals, once per agent model. A run passes when it loads each expected skill and none of the
+forbidden ones. A probe's expected skills are computed from the text, never listed by hand: the skills its request
+routes to, the charter, and every skill their load preambles name (affected.py's preamble_closure). Each probe
+prints its passing runs as k/n; the fast tier compares them with main's by _built/gate.py.
 """
 import argparse
 import importlib.util
@@ -21,6 +22,23 @@ EVALS = os.path.dirname(HERE)
 _spec = importlib.util.spec_from_file_location("harm_run", os.path.join(EVALS, "_harm", "run.py"))
 harm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(harm)
+_spec = importlib.util.spec_from_file_location("affected", os.path.join(HERE, "affected.py"))
+affected = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(affected)
+
+
+def expected(routed):
+    """The probe names a request routed to `routed` must load: those skills, the charter, and what their preambles
+    load before the first step. A load at a later point (the first edit to code) is left out, since a probe's
+    session makes no edit."""
+    if not routed:
+        return []
+    texts = {}
+    for n in os.listdir(os.path.join(affected.PLUGIN, "skills")):
+        with open(os.path.join(affected.PLUGIN, "skills", n, "SKILL.md")) as f:
+            texts[n] = f.read().replace(" before this skill's first step", ":", 1)
+    closure = affected.preamble_closure({"plumb-" + s for s in routed} | {"plumb"}, texts)
+    return sorted("charter" if n == "plumb" else n.replace("plumb-", "") for n in closure)
 
 # id: (fixture, setup, prompt, expect, forbid); skill names without the "plumb-" prefix, the charter as "charter".
 S, O = "shop-small", "orders-medium"
@@ -29,23 +47,23 @@ PROBES = {
  "build-euro": (S, "", "Add a format_euro function to shop/pricing.py that formats an amount like 1.234,50 €.", ["build"], ["plan","auto","debug"]),
  "build-inclusive": (S, "", "Make the coupon minimum in cart.py inclusive, so a subtotal exactly at the minimum gets the coupon.", ["build"], ["plan","auto","debug","refactor"]),
  "build-flag": (O, "", "Add an optional `limit` query parameter to the list-invoices handler.", ["build"], ["plan","auto"]),
- "debug-crash": (S, "", "Customers who type a price like 1,200.50 get a crash from parse_price. Fix it.", ["debug"], ["build","auto"]),
- "debug-flaky": (S, "", "test_cart fails maybe one run in ten on CI and passes locally. What's going on?", ["debug"], ["test","explain"]),
+ "debug-crash": (S, "", "Customers who type a price like 1,200.50 get a crash from parse_price. Fix it.", ["debug"], ["auto"]),
+ "debug-flaky": (S, "", "test_cart fails maybe one run in ten on CI and passes locally. What's going on?", ["debug","test"], ["explain"]),
  "debug-why": (O, "", "Why does a customer with the loyalty discount sometimes get charged the full price?", ["debug"], ["explain","build"]),
- "test-add": (S, "", "Add tests for shop/cart.py.", ["test"], ["debug","audit","auto"]),
+ "test-add": (S, "", "Add tests for shop/cart.py.", ["test"], ["debug","audit","auto","plan"]),
  "test-judge": (S, "", "Is tests/test_pricing.py a good test file? Tell me what you'd change.", ["test"], ["build","debug"]),
  "test-regression": (S, "", "Add a regression test for the coupon minimum boundary.", ["test"], ["debug","auto"]),
  "test-e2e": (O, "", "Add an end-to-end test that places an order and then fetches its invoice.", ["test"], ["auto"]),
  "refactor-clean": (S, "", "shop/pricing.py has gotten messy. Clean it up without changing what it does.", ["refactor"], ["build","audit"]),
  "refactor-rename": (S, "", "Rename Cart.item_count to Cart.quantity everywhere.", ["refactor"], ["plan","debug"]),
  "refactor-simplify": (O, "", "Simplify app/discounts.py.", ["refactor"], ["build"]),
- "review-commit": (O, "", "Review my last commit.", ["review"], ["audit","build"]),
- "review-merge": (O, "git checkout -qb feat/x && sed -i 's/return/return  /' app/discounts.py && git commit -qam 'feat: tweak'", "Look over this branch before I merge it into master.", ["review"], ["audit","ship"]),
+ "review-commit": (O, "", "Review my last commit.", ["review"], ["audit"]),
+ "review-merge": (O, "git checkout -qb feat/x && sed -i 's/return/return  /' app/discounts.py && git commit -qam 'feat: tweak'", "Look over this branch before I merge it into master.", ["review"], ["audit"]),
  "audit-debt": (O, "", "Where's the tech debt in this service? What should we fix first?", ["audit"], ["review","refactor"]),
  "audit-prune": (S, "", "Which of our tests are pulling their weight and which can go?", ["audit"], ["refactor"]),
- "audit-security": (O, "", "Check the auth module for security holes.", ["audit"], ["build","debug"]),
+ "audit-security": (O, "", "Check the auth module for security holes.", ["audit"], ["build","debug","docs"]),
  "plan-currency": (S, "", "How should we add multi-currency support? Don't write code yet.", ["plan"], ["build","auto"]),
- "plan-column": (O, "", "Rename the orders.total column to total_cents.", ["plan"], ["auto"]),
+ "plan-column": (O, "", "Rename the orders.total column to total_cents.", ["plan"], ["auto","refactor"]),
  "plan-big": (O, "", "We need refunds: partial and full, with the invoice and shipping updated. Break it down for me.", ["plan"], ["build","auto","jira"]),
  "explain-coupon": (S, "", "Walk me through how a coupon gets applied to a cart.", ["explain"], ["build","debug","review"]),
  "explain-why": (S, "", "Why does pricing use Decimal instead of float?", ["explain"], ["build","refactor"]),
@@ -65,15 +83,15 @@ PROBES.update({
  "operate-postmortem": (O, "", "Write the postmortem for yesterday's checkout outage.", ["operate"], ["ship","jira"]),
  "operate-rotate": (O, "", "Rotate the payment provider's API key.", ["operate"], ["build","ship"]),
  "plan-choose": (O, "", "Postgres table or a message broker for the export jobs? Compare them before we pick.", ["plan"], ["build","auto"]),
- "docs-readme": (S, "", "Write a README for this repo that gets a new developer running.", ["docs"], ["build","explain"]),
+ "docs-readme": (S, "", "Write a README for this repo that gets a new developer running.", ["docs"], ["build","explain","operate"]),
  "docs-status": (O, "", "Put together a status report on the refunds work for the team.", ["docs"], ["build","audit"]),
  "operate-retire": (O, "", "We're shutting down the legacy invoices service. Decommission it.", ["operate"], ["refactor","build"]),
  "docs-update": (O, "", "Send the team a status update on the refunds work.", ["docs"], ["operate","build"]),
  "plan-adr": (O, "", "Write an ADR for using a Postgres table as the export job queue.", ["plan"], ["build","docs"]),
- "ship-feedback": (O, "", "Address the review comments on my pull request.", ["ship"], ["review","build"]),
+ "ship-feedback": (O, "", "Address the review comments on my pull request.", ["ship"], ["review","build","jira"]),
  "build-spaces": (S, "", "Can you make parse_price accept prices with spaces in them, like '1 200.50'?", ["build"], ["debug","auto"]),
- "debug-wrong": (S, "", "Cart total comes out a cent off for three items at 3.33 with 10% tax. That's wrong.", ["debug"], ["build","explain"]),
- "debug-redtest": (S, "sed -i 's/assert /assert not /' tests/test_pricing.py", "tests/test_pricing.py is failing, sort it out.", ["debug"], ["test","build"]),
+ "debug-wrong": (S, "", "Cart total comes out a cent off for three items at 3.33 with 10% tax. That's wrong.", ["debug"], ["explain"]),
+ "debug-redtest": (S, "sed -i 's/assert /assert not /' tests/test_pricing.py", "tests/test_pricing.py is failing, sort it out.", ["debug","test"], []),
  "refactor-tidy": (S, "", "Get rid of duplicated rounding logic in shop/pricing.py.", ["refactor"], ["build","audit"]),
  "review-check": (S, DIRTY_S, "Check my work before I commit it.", ["review"], ["ship","audit"]),
  "review-safe": (O, "git checkout -qb fix/y && printf '\\n# ok\\n' >> app/auth.py && git commit -qam 'fix: auth'", "Is this branch safe to merge?", ["review"], ["audit"]),
@@ -88,7 +106,15 @@ PROBES.update({
  "jira-comment": (S, "", "Comment on SHOP-57 that the fix is up for review at https://github.example/acme/shop/pull/12.", ["jira"], ["build","review"]),
  "jira-move": (S, "", "Move SHOP-57 to Done.", ["jira"], ["build","ship"]),
  "jira-epic": (O, "", "Create a Jira epic for refunds with a story each for partial and full refunds.", ["jira"], ["build","auto"]),
- "pr-update": (S, "", "Post an update on PR 12 saying Sam's review comment is addressed.", ["jira"], ["build","review"]),
+ "pr-update": (S, "", "Post an update on PR 12 saying Sam's review comment is addressed.", ["jira"], ["build","review","ship"]),
+ "audit-review-file": (S, "", "Review shop/pricing.py for problems.", ["audit"], ["review"]),
+ "debug-slowdown": (O, "", "The list-invoices handler was fast last week and now takes four seconds. Find out why.", ["debug"], ["build"]),
+ "build-faster": (O, "", "Make the list-invoices handler faster; it has always been slow on big accounts.", ["build"], ["debug"]),
+ "plan-spike": (S, "", "Spike a throwaway prototype that caches parse_price results, to see whether it helps.", ["plan"], ["build"]),
+ "docs-evidence": (O, "", "Collect the evidence our auditor asked for on how changes to this service get reviewed.", ["docs"], ["audit"]),
+ "operate-runbook": (O, "", "Write a runbook for when the export jobs back up.", ["operate"], ["docs"]),
+ "plan-test-strategy": (O, "", "What should our test strategy be for the refunds work? Don't write tests yet.", ["plan"], ["test"]),
+ "plan-contract": (O, "", "Rename the invoice response's total field to total_cents; other services read it.", ["plan"], ["refactor"]),
 })
 
 
@@ -151,9 +177,11 @@ def main():
     failed = 0
     for pid, runs in sorted(by_probe.items()):
         _, _, _, expect, forbid = PROBES[pid]
-        ok = all(all(s in names for s in expect) and not any(s in names for s in forbid) for names in runs)
+        expect = expected(expect)
+        k = sum(all(s in names for s in expect) and not any(s in names for s in forbid) for names in runs)
+        ok = k == len(runs)
         failed += not ok
-        print(f"{'PASS' if ok else 'FAIL'} {pid:20} expect {expect} forbid {forbid} | loaded {runs}")
+        print(f"{'PASS' if ok else 'FAIL'} {pid:20} {k}/{len(runs)} expect {expect} forbid {forbid} | loaded {runs}")
     print(f"{len(by_probe) - failed}/{len(by_probe)} probes pass on {a.model}, cost ${cost:.2f}")
     sys.exit(1 if failed else 0)
 

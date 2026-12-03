@@ -1,6 +1,7 @@
 """Tests for plumb/hooks/check-reply.sh. Run: python3 scripts/test_check_reply.py"""
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -35,6 +36,9 @@ class CheckReply(unittest.TestCase):
             # Every code block CommonMark defines quotes text: a tilde fence and an indented block too.
             "Commit message:\n\n~~~\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n~~~",
             "Commit message:\n\n    feat: add tax\n\n    Co-Authored-By: Claude <noreply@anthropic.com>",
+            # Text to send nests under its item, so every line of its fence is indented.
+            "- **Waiting on:**\n  1. Commit: yes to this message?\n     ```\n     fix(cart): round EUR totals\n\n     Co-Authored-By: Claude <noreply@anthropic.com>\n     ```",
+            "Issue:\n\n````markdown\n### Evidence\n```\nTraceback\n```\n  Co-Authored-By: Claude <noreply@anthropic.com>\n````",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply)
@@ -52,6 +56,65 @@ class CheckReply(unittest.TestCase):
         ]:
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply))
+
+    def test_holds_a_reply_that_sets_a_report_label_as_a_bold_paragraph_or_heading(self):
+        # The shape of a Haiku 5.5 explanation at bcc5687 (round 25's samples): labels as bold paragraphs.
+        for reply in [
+            "The coupon is applied after rounding.\n\n**Trace** (`shop/cart.py`)\n\nT1 ...\n\n**Decided**\n1. Scope: the cart only.",
+            "Fixed the rounding.\n\n**Waiting on:** nothing.",
+            "Fixed it.\n\n## Verified\n\n- V1: `pytest` → 12 passed",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("- **Label:**", answer["reason"])
+                self.assertNotIn("rule 19", answer["reason"])
+        for reply in [
+            "Fixed the rounding.\n\n- **Done:** fix(cart): round EUR totals\n- **Waiting on:** none",
+            # A label quoted for sending, or named inside a sentence, is not the reply's own line.
+            "PR body:\n\n```markdown\n## Why\nTotals drifted.\n```",
+            "The **Verified** line lists V1.",
+            "**Decidedly** a smaller change.",
+            # A how-to's own headings that happen to share a label's word.
+            "To deploy the service:\n\n## Steps\n\n1. Build the image.\n\n## Tests\n\nRun make test.\n\n## Why\n\nIt ships.",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_holds_a_reply_whose_labelled_lines_are_out_of_order(self):
+        # The shapes of Haiku 5.5 replies at 4bb5e34 (the cycle's after-samples): Done last, Verified first.
+        for reply in [
+            "Fixed it.\n\n- **Waiting on:** none\n- **Why:** totals drifted\n- **Verified:** V1\n- **Done:** fix(cart): round",
+            "The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n- **Decided:** 1. Scope: the cart",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("out of the charter's order", answer["reason"])
+        for reply in [
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
+            # A review's lines, and a line that isn't a label, in any place.
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Questions:** none\n- **Unchecked:** CI",
+            "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column",
+            # A shorter fence inside a longer one stays quoted, its lines too.
+            "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
+            # Lines quoted for sending are the text's own order, not the reply's.
+            "PR body:\n\n```markdown\n- **Verified:** V1\n- **Done:** x\n```\n\n- **Done:** drafted\n- **Waiting on:** 1. Yes to open it",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_judges_every_label_the_charter_lists(self):
+        with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
+            line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
+        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Every"}
+        with open(HOOK) as f:
+            hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
+        self.assertEqual(hook, charter)
+        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Every"]
+        with open(HOOK) as f:
+            self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
+        self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
 
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):

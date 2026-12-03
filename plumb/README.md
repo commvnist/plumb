@@ -14,7 +14,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 |---|---|---|
 | `plumb` | all | The charter: the rules every other skill inherits |
 | `plumb-plan` | design | Decides what to build and how (requirements, design, choices made in the open, threats) and breaks it into small, independently mergeable diffs |
-| `plumb-build` | implement | Smallest complete change, proof, self-review, suggestions |
+| `plumb-build` | implement | Smallest complete change, proof, independent review, suggestions |
 | `plumb-test` | test | When a test should exist and what a good one is |
 | `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
@@ -32,7 +32,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | Agent | Used by | Why a separate agent |
 |---|---|---|
 | `plumb-scout` | build, auto | Maps what a change touches without flooding the main context |
-| `plumb-reviewer` | auto, or on request | Fresh eyes: never sees the author's reasoning |
+| `plumb-reviewer` | every diff and plan, whatever skill writes it; review on request | Fresh eyes: never sees the author's reasoning |
 | `plumb-auditor` | audit | One per area, run in parallel |
 
 All three are told to change nothing, and Claude Code gives them no edit tools, but each can run shell commands (to run checks and read history), so "read-only" is an instruction for the shell.
@@ -44,20 +44,22 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result as it stands, then labelled lines, always in this order, each left out when it has nothing to say (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
+Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say, unless its template gives it a none (Waiting on says none; Reviewed says why no review ran) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
 
-- the format's head lines: Done (what now exists, what's left, where to start reading); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
-- **Waiting on:** what the work needs from you, each yes and question numbered, with any text to be posted shown in full under it
+Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory (`.git/plumb/<branch>`, outside your working tree and never committed); the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
+
+- the format's head lines: Done (what now exists and where to start reading; anything left is in the opening sentence); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
+- **Waiting on:** what the work needs from you, the next step and its skill first, each yes and question numbered, with any text to be posted shown in full under it
 - **Why:** what is wrong or missing without the change
-- **Decided:** each choice, the strongest alternative and what decided it
+- **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
-- **Risk and way back:** what could break once shipped, and how it's undone
+- **Risk and way back:** what could break once shipped, how it's undone at each stage, and where that stops
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
-- **Reviewed:** who reviewed the work independently, or that no one did
+- **Reviewed:** who reviewed the work independently, or why no one did (agents off, or none could start)
 - **Unchecked:** what nothing that ran exercised
 - **Suggestions:** ranked, yours to take or leave
 
-An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings. Numbers mark what you can answer, one sequence through the reply, each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
+An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings, Reviewed aside. Numbers mark what you can answer, from 1 under each line, so you answer by line and number (Decided 2), each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 
@@ -66,40 +68,40 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:10 first
 - **Waiting on:** 1. Commit: a yes to commit the change as shown
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
-- **Decided:** 2. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
-- **Assumed:** 3. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
+- **Decided:** 1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
+- **Assumed:** 1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
 - **Risk and way back:** a price without a comma takes the old path, and the four existing tests pass unchanged (V1); reverting the commit undoes it
 - **Verified:**
-  - V1. `python3 -m unittest` → `Ran 6 tests`, `OK`
-  - V2. `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
-  - V3. `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
+  - V1: `python3 -m unittest` → `Ran 6 tests`, `OK`
+  - V2: `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
+  - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** none ran; a review in a fresh session, given only the request and the diff, is offered
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on review commit 4e1c0d2 (uncommitted work, written through a temporary index); nothing to fix
 - **Unchecked:**
   - the checkout form that calls `parse_price`, which no test drives
   - typed inputs beyond the four tested
-- **Suggestions:** 4. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Suggestions:** 1. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by number.
+Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by line and number.
 
-Every change's report has a `Decided` line for the choices a reviewer could have made differently, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for each choice the request, the project's rules and plumb left open, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 
 Each of these is on purpose:
 
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
-- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb-auto/<branch>`; a later session resumes it only when you ask.
+- **It stops after each diff.** A multi-step plan waits for you after each step: commit it yourself or tell it to, then say to go on, so you review one purpose at a time. Ask for `plumb-auto` and it runs to the end instead, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb/`; each later session names it to you, and resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
-- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under your own git identity.
+- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under the identity of the person answerable for the work: where the configured git identity names a tool or a model, plumb asks you which identity to use before its first commit.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
 - **It asks before starting `docs/adr/`** in a project that keeps no decision records.
 - **It doesn't fold when you push back.** Question a choice and it checks again: if you're right it says what was wrong and where else the same mistake appears. If what you ask rests on a fact about the code that isn't true, it shows you the line and waits. Ask for something it can see failing and it follows you, naming the risk once.
 
 ## Tuning it
 
-The project's written rules (CLAUDE.md, contributing guides, tool configuration) outrank the charter, and an explicit request outranks both. To change a default for a project, say so in its CLAUDE.md, for example:
+The project's written rules (CLAUDE.md, contributing guides, tool configuration) outrank the charter, and an explicit request outranks both. To change a default for a project, say so in the instruction file every tool your team uses reads (AGENTS.md, with CLAUDE.md holding `@AGENTS.md` for Claude Code), for example:
 
 ```
 - plumb: decision records live in design/decisions/, in MADR format.
@@ -116,13 +118,13 @@ Plumb names no model for its agents. Unless you choose, each one runs on your to
 What each role needs, to help you spend where it counts:
 
 - **Scout and auditor** read, search and map. A small, fast model usually does this well, and an audit starts one auditor per area, so their cost multiplies.
-- **Reviewer** is the last independent check before you merge, and runs only when you ask for it (asking for `plumb-auto` counts, unless agents are off). This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
+- **Reviewer** is the last independent check before you merge, and runs on every change plumb-build, plumb-debug or plumb-refactor makes, and on each plan and branch under plumb-auto, unless agents are off, each Blocking round a further pass. This is where a stronger model pays off, if your budget has one, and a model other than your session's judges its work with less bias toward it.
 
 Every reply that started an agent says which model each ran on, or that it ran on your tool's default when the tool doesn't report which, so you can see what a run cost and spot a setting that didn't take.
 
-A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: in Claude Code, `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md`. Plumb reads the line wherever your tool loads it.
+A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), `~/.copilot/copilot-instructions.md` (Copilot CLI). Plumb reads the line wherever your tool loads it.
 
-To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one and says that it did despite the setting. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it.
+To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it.
 
 ## Status
 

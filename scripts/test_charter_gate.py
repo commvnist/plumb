@@ -12,7 +12,13 @@ HELD = "plumb held this call"
 
 
 def charter_mark():
-    # The charter's first rule: session-start.sh also gives the opening, so the opening alone isn't the charter.
+    # The charter's last line: session-start.sh also gives the opening, and a read that stops part way
+    # holds its first rules, so neither is the charter loaded.
+    with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
+        return [line for line in f.read().splitlines() if line.strip()][-1]
+
+
+def charter_first_rule():
     with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
         lines = f.read().split("## Rules\n", 1)[1].splitlines()
     return next(line for line in lines if line.strip())
@@ -55,11 +61,13 @@ class CharterGate(unittest.TestCase):
     def test_holds_the_first_edit_or_commit_until_the_charter_is_loaded(self):
         loaded = [LOADED]
         opening_only = ["The charter opens:\n" + charter_opening()]
+        cut_short = ["# Plumb\n\n" + charter_opening() + "\n\n## Rules\n\n" + charter_first_rule()]
         cases = [
             # (tool, input, transcript, held)
             ("Edit", {"file_path": "a.py"}, ["fix the bug"], True),
             ("Write", {"file_path": "a.py"}, loaded, False),
             ("Write", {"file_path": "a.py"}, opening_only, True),
+            ("Write", {"file_path": "a.py"}, cut_short, True),
             ("Bash", {"command": "git commit -m 'fix: x'"}, ["commit it"], True),
             ("Bash", {"command": "git -C repo push -u origin main"}, ["push it"], True),
             ("Bash", {"command": "cd repo\ngit commit -m 'fix: x'"}, ["commit it"], True),
@@ -92,6 +100,14 @@ class CharterGate(unittest.TestCase):
         with open(os.path.join(ROOT, "hooks", "session-start.sh")) as f:
             source = f.read()
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, source]))
+        # Running the hook, or any tool call or result that quotes the line, is no compaction either.
+        quoted = {"type": "user", "message": {"content": [{"type": "tool_result", "content": plumb_line}]}}
+        command = {"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": "grep '" + plumb_line + "' x"}}]}}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, quoted, "go on"]))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [loaded, command, "go on"]))
+        hold = run("Edit", {"file_path": "a.py"}, ["fix it"])
+        refused = {"type": "tool_result", "is_error": True, "content": hold["permissionDecisionReason"]}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, ["fix it", refused, quoted]))
 
     def test_reads_a_subagents_own_transcript(self):
         # A subagent's call carries the session's transcript path and the agent's id.

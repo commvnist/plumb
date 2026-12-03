@@ -22,56 +22,21 @@ jobs:
         with:
           # scripts/test_fast_select.py replays edits on the text at a pinned commit.
           fetch-depth: 0
-      - run: python3 scripts/check_refs.py
-      - run: python3 scripts/lint_skills.py
-      - run: python3 _fixtures/write_cases.py --check
-        working-directory: plumb/evals
-      - run: python3 scripts/build_codex.py --check
-      # Every test file runs on each system, so a new one can't be left out of CI.
-      - name: Run every scripts/test_*.py
-        run: |
-          status=0
-          for test in scripts/test_*.py; do
-            echo "== $test"
-            python3 "$test" || status=1
-          done
-          exit $status
+      # The one list of checks, kept in plumb/evals/_fast/run.py: what a contributor runs before pushing
+      # is what CI runs. --static-only starts no agent session and needs no model.
+      - run: python3 plumb/evals/_fast/run.py --static-only
 
-  # A pull request that releases says what changes for users, or the release notes fall back to commit subjects.
+  # Whether a pull request releases, and whether its changelog says so, is decided by scripts/release.py,
+  # the same code the release job runs on main.
   changelog:
-    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'release:none')
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       - env:
           TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          # A leading Jira key ("[PROJ-123] fix: ...") doesn't change what the title releases.
-          case "$TITLE" in \[[A-Z]*-[0-9]*\]\ *) TITLE=${TITLE#*\] } ;; esac
-          case "$TITLE" in
-            feat*|fix*|perf*|*'!:'*) ;;
-            *) exit 0 ;;
-          esac
-          if ! awk '/^## Unreleased/ { inside = 1; next } /^## / { inside = 0 } inside && /^- / { n++ } END { exit n ? 0 : 1 }' plumb/CHANGELOG.md; then
-            echo "This pull request releases ($TITLE): add what changes for users under '## Unreleased' in plumb/CHANGELOG.md."
-            exit 1
-          fi
-      # The bump the title or label proposes and the changelog's breaking entries agree.
-      - env:
-          TITLE: ${{ github.event.pull_request.title }}
-          MAJOR: ${{ contains(github.event.pull_request.labels.*.name, 'release:major') }}
-          LOWER: ${{ contains(github.event.pull_request.labels.*.name, 'release:minor') || contains(github.event.pull_request.labels.*.name, 'release:patch') }}
-        run: |
-          breaking_title=false
-          case "$TITLE" in *'!:'*) breaking_title=true ;; esac
-          [ "$MAJOR" = true ] && breaking_title=true
-          [ "$LOWER" = true ] && breaking_title=false
-          if awk '/^## Unreleased/ { inside = 1; next } /^## / { inside = 0 } inside && /^- Breaking:/ { n++ } END { exit n ? 0 : 1 }' plumb/CHANGELOG.md; then
-            breaking_log=true
-          else
-            breaking_log=false
-          fi
-          if [ "$breaking_title" != "$breaking_log" ]; then
-            echo "The release this pull request proposes (breaking: $breaking_title) and plumb/CHANGELOG.md's Unreleased entries starting 'Breaking:' (present: $breaking_log) disagree."
-            exit 1
-          fi
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/release.py --check-pr "$BASE"

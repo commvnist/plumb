@@ -4,13 +4,17 @@
   1,024 characters (the longest a host is required to read).
 - Names: every plumb-x the texts mention is a skill or an agent, so a pointer can't send the agent nowhere.
 - Index: every skill is named exactly once in hooks/session-start.md, the routing index every host delivers.
-- Bound: no skill over SKILL_TOKENS estimated tokens (characters / 4, about English prose's average), which
-  leaves a tenth of headroom under the 5,000 tokens a host keeps of each skill after a compaction, since the
-  estimate undercounts text denser than average.
-- Routing: no quoted trigger phrase ("review this") sits in two skills' descriptions, since a request matching
-  it would have two skills claiming it.
-- Size: the words in each file, and in the text every session loads (the descriptions and hook texts), are pinned
-  in scripts/lint.lock, so growth is seen in review: every word is loaded wherever its file is.
+- Bound: no skill over SKILL_TOKENS estimated tokens (characters / 4). Claude Code documents keeping the first
+  5,000 tokens of each invoked skill after a compaction, from a 25,000-token budget filled newest first. The
+  estimate is not a count: plumb's dense text runs nearer 3.3 to 3.6 characters a token (inferred from session
+  usage in docs/reviews/2026-12-03/round-17-review.md), so the charter may already pass 5,000 real tokens, and a
+  skill's last part is the one a cut copy loses first; one observed compaction re-attached the whole charter.
+- Routing: each handoff a skill's description declares ("A spike is plumb-plan's") has a probe in
+  plumb/evals/_fast/routing.py that expects the skill it names and forbids the one declaring it; a handoff
+  worded "first" or "also" shares the request and needs none.
+- Size: the words in each file, in the text every session loads (the descriptions and hook texts), and in each
+  set a session loads together (a skill with the charter and what its preamble loads; the reviewer's round on
+  a code change) are pinned in scripts/lint.lock, so growth is seen in review where it is paid.
 - Repeats: runs of eight or more words shared by two files are pinned too, so a rule restated in a second place is
   seen in review (CONTRIBUTING.md: say it once).
 
@@ -18,6 +22,7 @@ A changed size or a new repeat fails until the lock is rewritten with --update, 
 
 Usage: python3 scripts/lint_skills.py [--update]
 """
+import hashlib
 import json
 import os
 import re
@@ -29,6 +34,37 @@ LOCK = os.path.join(ROOT, "scripts", "lint.lock")
 REPEAT = 8
 DESCRIPTION_MAX = 1024
 SKILL_TOKENS = 4500
+PROBES = os.path.join(PLUGIN, "evals", "_fast", "routing.py")
+# What the plumb-reviewer agent loads in a round on a code change: plumb-review's preamble and step 5.
+REVIEW_ROUND = ["plumb", "plumb-review", "plumb-test", "plumb-build", "plumb-ship"]
+
+
+def probes():
+    """[(expect, forbid)] from routing.py's probe table, skill names as the table gives them."""
+    found = []
+    for line in open(PROBES):
+        m = re.search(r"\[([^\]]*)\], \[([^\]]*)\]\),\s*$", line)
+        if m:
+            found.append(tuple({x.strip().strip('"') for x in g.split(",") if x.strip()} for g in m.groups()))
+    return found
+
+
+def handoffs(description):
+    """[(skill named, ...)] for each handoff sentence: "... is plumb-x's" or "...; y, plumb-z'"."""
+    found = []
+    for sentence in re.split(r"(?<=\.)\s+", description):
+        if re.search(r"\b(first|also)\b", sentence):
+            continue
+        found += re.findall(r"\b(plumb-[a-z]+)'s?(?![a-z])", sentence)
+    return found
+
+
+def preamble_loads(text):
+    """The skills a skill's opening load line names, the charter included."""
+    for line in text.splitlines():
+        if line.startswith("Load `plumb`"):
+            return re.findall(r"`(plumb(?:-[a-z]+)?)`", line.split(":")[0])
+    return []
 
 
 def texts():
@@ -63,11 +99,11 @@ def words(text):
     return re.findall(r"[\w'’`*<>-]+", text.lower())
 
 
-def check(found):
+def check(found, routing=None):
     errors, sizes, always = [], {}, 0
     known = {p.split("/")[1] for p in found if p.startswith("skills/")} | \
             {p.split("/")[1][:-3] for p in found if p.startswith("agents/")}
-    triggers = {}
+    declared = []
     for path, text in found.items():
         fields, body = frontmatter(text)
         own = path.split("/")[1] if path.startswith("skills/") else path.split("/")[1][:-3]
@@ -81,8 +117,7 @@ def check(found):
                 errors.append(f"{path}: description is {len(description)} characters, over {DESCRIPTION_MAX}")
             always += len(words(description))
             if path.startswith("skills/"):
-                for phrase in re.findall(r'"([^"]+)"', description):
-                    triggers.setdefault(phrase.lower(), []).append(own)
+                declared += [(own, target) for target in handoffs(description) if target != own]
         else:
             always += len(words(text))
         for lineno, line in enumerate(text.splitlines(), 1):
@@ -100,10 +135,44 @@ def check(found):
             count = len(re.findall(pattern, index))
             if count != 1:
                 errors.append(f"hooks/session-start.md: names {name} {count} times, expected once")
-    for phrase, owners in sorted(triggers.items()):
-        if len(owners) > 1:
-            errors.append(f"trigger phrase {phrase!r} is in the descriptions of {', '.join(owners)}")
+    if routing is not None:
+        for own, target in sorted(set(declared)):
+            short = lambda n: "charter" if n == "plumb" else n.replace("plumb-", "")
+            if not any(short(target) in expect and short(own) in forbid for expect, forbid in routing):
+                errors.append(f"{own}'s description hands work to {target}, and no routing probe expects "
+                              f"{short(target)} and forbids {short(own)}: add one to plumb/evals/_fast/routing.py")
+        # A probe can't forbid what its routed skill's preamble loads before the first step.
+        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+        for expect, forbid in routing:
+            first = set()
+            for s in expect:
+                text = texts_.get("plumb-" + s, "")
+                line = next((l for l in text.splitlines() if l.startswith("Load `plumb`")), "")
+                first |= {n.replace("plumb-", "") for n in re.findall(r"`(plumb-[a-z]+)`",
+                                                                     line.split(" before this skill's first step")[0])}
+            for s in sorted(first & forbid):
+                errors.append(f"plumb/evals/_fast/routing.py: a probe expecting {sorted(expect)} forbids {s}, which "
+                              f"its preamble loads before the first step")
     sizes["always loaded"] = always
+    skills = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+
+    def closure(names):
+        seen, todo = [], list(names)
+        while todo:
+            n = todo.pop(0)
+            if n in skills and n not in seen:
+                seen.append(n)
+                todo += preamble_loads(skills[n])
+        return seen
+
+    def body_words(n):
+        fields, body = frontmatter(skills[n])
+        return len(words(body))
+    for name in sorted(skills):
+        if name != "plumb":
+            sizes[f"load {name}"] = sum(body_words(n) for n in closure(["plumb", name]))
+    if all(n in skills for n in REVIEW_ROUND):
+        sizes["load reviewer round"] = sum(body_words(n) for n in closure(REVIEW_ROUND))
     return errors, sizes, repeats(found)
 
 
@@ -135,16 +204,42 @@ def repeats(found):
     return {s: sorted(paths) for s, paths in sorted(spans.items())}
 
 
+LONG = 70  # words: CONTRIBUTING's "one instruction per sentence", past which a sentence holds several
+
+
+def long_sentences(found):
+    """{hash: (path, words)} for each sentence over LONG words, split at a period or semicolon before a capital,
+    a backtick or bold, and at each paragraph and list item."""
+    out = {}
+    for path, text in found.items():
+        # A paragraph or a list item is a block; a sentence never runs across two.
+        for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )", frontmatter(text)[1]):
+            for s in re.split(r"(?<=[.;])\s+(?=[A-Z`*])", " ".join(para.split())):
+                n = len(s.split())
+                if n > LONG:
+                    out[hashlib.sha256(s.encode()).hexdigest()[:12]] = (path, n)
+    return out
+
+
 def main(update):
-    errors, sizes, shared = check(texts())
-    current = {"words": sizes, "repeats": shared}
+    found = texts()
+    errors, sizes, shared = check(found, probes())
+    long = long_sentences(found)
+    pinned = json.load(open(LOCK)) if os.path.exists(LOCK) else {"words": {}, "repeats": {}}
+    # The long sentences the lock holds only shrink: one a change writes or rewrites is split, never pinned.
+    kept = sorted(set(pinned["long"]) & set(long)) if "long" in pinned else sorted(long)
+    current = {"words": sizes, "repeats": shared, "long": kept}
+    for h in sorted(set(long) - set(kept)):
+        errors.append(f"{long[h][0]}: a sentence of {long[h][1]} words (sha256 {h}) that the change wrote: split it, "
+                      f"one instruction per sentence, its conditions nested under the action (CONTRIBUTING)")
     if update:
         with open(LOCK, "w") as f:
             json.dump(current, f, indent=1, ensure_ascii=False)
             f.write("\n")
         print(f"updated {os.path.relpath(LOCK, ROOT)}")
     else:
-        pinned = json.load(open(LOCK)) if os.path.exists(LOCK) else {"words": {}, "repeats": {}}
+        for h in sorted(set(pinned.get("long", [])) - set(long)):
+            errors.append(f"scripts/lint.lock pins a long sentence that is gone (sha256 {h}): run with --update")
         for path in sorted(set(sizes) | set(pinned["words"])):
             was, now = pinned["words"].get(path), sizes.get(path)
             if was != now:

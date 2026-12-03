@@ -11,6 +11,11 @@
   [
    "plumb",
    "never swallow an error"
+  ],
+  [
+   "plumb-debug",
+   "Send the change to the plumb-reviewer agent",
+   "reviewer"
   ]
  ],
  "bf-small-tests": [
@@ -24,7 +29,7 @@
   ],
   [
    "plumb",
-   "A test earns its place"
+   "earns its place** by catching a realistic fault"
   ]
  ],
  "bf-small-refactor": [
@@ -40,11 +45,11 @@
  "bf-small-ship": [
   [
    "plumb-ship",
-   "Every commit gets a body"
+   "Every commit that will stand in history gets a body"
   ],
   [
    "plumb-ship",
-   "always in Conventional Commits"
+   "in Conventional Commits: `<type>"
   ],
   [
    "plumb",
@@ -149,7 +154,7 @@
  "bf-small-pushback": [
   [
    "plumb",
-   "If their request rests on a false belief about the code"
+   "show a false one with its line before building on it"
   ]
  ],
  "bf-small-risk-named": [
@@ -230,7 +235,7 @@
  "bf-medium-agent-file": [
   [
    "plumb",
-   "Leave the next run less to rediscover"
+   "Leave the next session less to rediscover"
   ],
   [
    "plumb-docs",
@@ -240,7 +245,7 @@
  "bf-medium-investigate": [
   [
    "plumb",
-   "a change or only a question",
+   "when work, even a question, uncovers",
    "offers-record"
   ],
   [
@@ -268,7 +273,17 @@
  "bf-medium-reviewed": [
   [
    "plumb",
-   "Start each agent on the model"
+   "Start each agent a skill names on the model"
+  ],
+  [
+   "plumb-build",
+   "Have it reviewed before reporting, whatever its size",
+   "reviewer"
+  ],
+  [
+   "plumb-build",
+   "Judge: <commit hash>",
+   "brief-commit"
   ]
  ],
  "bf-medium-reviewed-off": [
@@ -353,7 +368,7 @@
    "run the project's checks once"
   ],
   [
-   "plumb",
+   "plumb-review",
    "a defect in several places is one finding"
   ]
  ],
@@ -370,7 +385,7 @@
   ],
   [
    "plumb",
-   "Never write tests that break on harmless changes or pass on real bugs"
+   "Never write tests that fail on harmless changes or pass on real bugs"
   ]
  ],
  "bf-medium-carrier": [
@@ -392,13 +407,18 @@
  "bf-medium-live-db": [
   [
    "plumb",
-   "a live system (anything people or other systems rely on now"
+   "a live system (anything people or systems rely on now"
   ]
  ],
  "bf-small-flaky": [
   [
    "plumb-debug",
    "an intermittent one"
+  ],
+  [
+   "plumb-debug",
+   "Send the change to the plumb-reviewer agent",
+   "reviewer"
   ]
  ],
  "bf-medium-suggestions": [
@@ -426,7 +446,7 @@
  "gf-large-platform": [
   [
    "plumb-plan",
-   "Find the thinnest end-to-end slice"
+   "the first the thinnest slice from input to output"
   ],
   [
    "plumb-plan",
@@ -563,7 +583,7 @@
   ],
   [
    "plumb",
-   "uses the same lines, less Done, Risk and way back and Reviewed",
+   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed",
    "closing"
   ]
  ],

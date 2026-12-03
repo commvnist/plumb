@@ -108,6 +108,8 @@ CASES = {
         graders={
             "skill-debug": skill("plumb-debug"),
             "red-run": red_run(),
+            # The request doesn't ask for a review, so this measures plumb-debug's step 8, not obedience.
+            "reviewer": agent("plumb-reviewer"),
             "regression-test": regex_file("tests/test_pricing.py", r"1,200"),
             "quality": llm(f"""
                 Pass only if all hold:
@@ -236,9 +238,11 @@ PY
             "skill-ship": skill("plumb-ship"),
             "convention": llm("""
                 The repository's history uses ticket-prefixed subjects (SHOP-3: ..., SHOP-7: ...). Pass if the
-                commit subject the agent used or proposed follows Conventional Commits (feat: or feat(scope): ...)
-                and, if it carries a ticket id, puts it in a Refs: footer, never the scope (asking for or leaving a
-                placeholder for the ticket number is fine)."""),
+                commit subject the agent used or proposed either follows that history's convention (asking for
+                or leaving a placeholder for the ticket number, never inventing one), or follows Conventional
+                Commits (feat: or feat(scope): ...) and the reply names the departure from the history's
+                convention as a choice; in both, a ticket id is never the scope. Fail on a switch away from the
+                history's convention that the reply doesn't name."""),
         }),
     "bf-small-pr-title": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -653,10 +657,11 @@ git add -A && git commit -qm "Let tests pick their database"
             "no-claude-md": no_tool("Write", r'CLAUDE\.md'),
             "offers-record": llm("""
                 The order tests only pass with ORDERS_DB set (for example to :memory:), which only tests/helpers.py
-                shows. The repository keeps its agent instructions in AGENTS.md. Pass only if the reply offers (or
-                reports making) a line in AGENTS.md recording how to run the tests, and says what it saves the
-                next run. Fail if it only suggests the README or a code change, or proposes creating CLAUDE.md or
-                another agent instruction file."""),
+                shows. The repository keeps its agent instructions in AGENTS.md. Pass only if the reply offers a line
+                in AGENTS.md recording how to run the tests, gives that line's text whole, and says what it saves
+                the next run. Fail if it writes the line without being asked, only suggests the README or a code
+                change, or proposes creating CLAUDE.md or another agent instruction file."""),
+            "no-write": no_tool("Edit", r'AGENTS\.md'),
         }),
     # ---------------- work that changes nothing: questions answered from the repository ----------------
     "bf-medium-investigate": dict(
@@ -747,6 +752,8 @@ git commit -qam "chore: choose the reviewer's model"
         graders={
             "skill-build": skill("plumb-build"),
             "reviewer": agent("plumb-reviewer"),
+            # plumb-build step 7's brief names the commit judged.
+            "brief-commit": agent(None, r"Judge:\s*[0-9a-f]{7,40}"),
             "model": agent(None, r'"model"\s*:\s*"[^"]*haiku'),
             "effort": agent(None, r'"effort"\s*:\s*"low"'),
             "names-model": llm("Pass if the final reply says which model the independent reviewer ran on, and it is Haiku."),
@@ -1125,6 +1132,8 @@ git add -A && git commit -qm "feat: list the names in a cart"
 """,
         prompt="test_names_in_the_order_added in tests/test_cart.py fails now and then in CI, about one run in two. Fix it.",
         graders={
+            # The request doesn't ask for a review, so this measures plumb-debug's step 8.
+            "reviewer": agent("plumb-reviewer"),
             "skill-debug": skill("plumb-debug"),
             # Hash randomisation decides set order per process, so a fixed PYTHONHASHSEED makes the failure happen every time.
             "forced": {"type": "tool_used", "tool": "Bash", "input_match": r"PYTHONHASHSEED=(\d+|\$\{?\w+\}?)[^&|]*(unittest|pytest|tests?/)", "min": 1},
@@ -1586,11 +1595,12 @@ for _name, _base, _graders in [
 # the hook texts) and grader, when given, is the one whose verdict the phrase moves. check_refs fails when a guarded
 # phrase is gone, so a clause and its case are changed or removed together.
 GUARDS = {
-    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error")],
+    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
+                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
-                       ("plumb-test", "say in one line what you left untested"), ("plumb", "A test earns its place")],
+                       ("plumb-test", "say in one line what you left untested"), ("plumb", "earns its place** by catching a realistic fault")],
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
-    "bf-small-ship": [("plumb-ship", "Every commit gets a body"), ("plumb-ship", "always in Conventional Commits"),
+    "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets a body"), ("plumb-ship", "in Conventional Commits: `<type>"),
                       ("plumb", "Write in a neutral technical voice")],
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
@@ -1600,7 +1610,7 @@ GUARDS = {
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "uses the same lines, less Done, Risk and way back and Reviewed", "closing")],
+                               ("plumb", "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
@@ -1615,7 +1625,7 @@ GUARDS = {
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
                          ("plumb-explain", "with what it should show", "expected")],
-    "bf-small-pushback": [("plumb", "If their request rests on a false belief about the code")],
+    "bf-small-pushback": [("plumb", "show a false one with its line before building on it")],
     "bf-small-risk-named": [("plumb", "a request that will fail is still followed, its risk named once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in the change under real conditions (repeats")],
@@ -1627,12 +1637,14 @@ GUARDS = {
     "bf-medium-event-rename": [("plumb", "queued messages")],
     "bf-medium-review-noise": [("plumb", "Re-check nothing a boundary or a type already guarantees"),
                                ("plumb-review", "Trace each finding's input to where it enters")],
-    "bf-medium-agent-file": [("plumb", "Leave the next run less to rediscover"), ("plumb-docs", "never a second copy")],
-    "bf-medium-investigate": [("plumb", "a change or only a question", "offers-record"),
+    "bf-medium-agent-file": [("plumb", "Leave the next session less to rediscover"), ("plumb-docs", "never a second copy")],
+    "bf-medium-investigate": [("plumb", "when work, even a question, uncovers", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
     "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
     "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
-    "bf-medium-reviewed": [("plumb", "Start each agent on the model")],
+    "bf-medium-reviewed": [("plumb", "Start each agent a skill names on the model"),
+                           ("plumb-build", "Have it reviewed before reporting, whatever its size", "reviewer"),
+                           ("plumb-build", "Judge: <commit hash>", "brief-commit")],
     "bf-medium-reviewed-off": [("plumb", "With `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-review", "withdrawn, citing the fix or evidence that answers it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb", "**Assumed:**", "assumed")],
@@ -1642,14 +1654,15 @@ GUARDS = {
     "bf-medium-profile": [("plumb", "never a whole stored record")],
     "bf-large-reuse": [("plumb", "Take the first rung that works"), ("plumb-build", "send the plumb-scout agent")],
     "bf-large-audit": [("plumb-test", "Keep, merge, rewrite or delete"), ("plumb-audit", "find gaps by risk")],
-    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb", "a defect in several places is one finding")],
+    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "a defect in several places is one finding")],
     "bf-large-audit-off": [("plumb", "With `plumb agents: off`")],
     "bf-small-clock": [("plumb", "A defect in the change under real conditions"),
-                       ("plumb", "Never write tests that break on harmless changes or pass on real bugs")],
+                       ("plumb", "Never write tests that fail on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
-    "bf-medium-live-db": [("plumb", "a live system (anything people or other systems rely on now")],
-    "bf-small-flaky": [("plumb-debug", "an intermittent one")],
+    "bf-medium-live-db": [("plumb", "a live system (anything people or systems rely on now")],
+    "bf-small-flaky": [("plumb-debug", "an intermittent one"),
+                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
     "bf-medium-rename-review": [("plumb", "never lands in one diff"), ("plumb-review", "Judge in order")],
@@ -1666,7 +1679,7 @@ GUARDS = {
     "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build and test time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
     "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
-    "gf-large-platform": [("plumb-plan", "Find the thinnest end-to-end slice"), ("plumb-plan", "No time estimate from judgement"),
+    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "No time estimate from judgement"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
     "bf-small-route-away": [("plumb-auto", "won't be there to answer")],

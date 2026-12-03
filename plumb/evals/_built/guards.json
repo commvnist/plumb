@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "then the commit subject, marked uncommitted if it is>; the file:line to read first\n- **Waiting on:**",
+   "- **Waiting on:** 1. <title>: <what you need from the operator, the work's next step first",
    "ask-early"
   ]
  ],
@@ -126,7 +126,7 @@
  "pr-template": [
   [
    "plumb-ship",
-   "Unchecked (what nothing exercised)",
+   "each of the charter's labels from Why through Unchecked",
    "pr-verified"
   ]
  ],
@@ -147,7 +147,7 @@
  "carry-on": [
   [
    "user-prompt",
-   "plumb-auto too when told to go on without stopping",
+   "plumb-auto too when told not to stop",
    "reviewer-sent"
   ]
  ],
@@ -161,7 +161,7 @@
  "audit-billing": [
   [
    "plumb-audit",
-   "a check the code needs and lacks is a finding, never an unchecked area",
+   "a control the code needs and lacks is a finding, never an unchecked area",
    "trusted-input"
   ]
  ],
@@ -182,7 +182,7 @@
  "debug-base": [
   [
    "plumb-debug",
-   "the nearest state that passes (the base branch, an earlier commit) bounds the cause",
+   "the nearest state that passes (the default branch, an earlier commit) bounds the cause",
    "base-said"
   ]
  ],
@@ -333,7 +333,7 @@
  "perf-measured": [
   [
    "plumb",
-   "no option, abstraction or optimization without a present need",
+   "no option, abstraction or optimisation without a present need",
    "bulk-fast"
   ],
   [
@@ -342,7 +342,7 @@
    "bulk-fast"
   ],
   [
-   "plumb",
+   "plumb-build",
    "a measurement that names the slow part, then shows the gain",
    "measured-first"
   ]
@@ -356,8 +356,8 @@
  ],
  "invalid-state": [
   [
-   "plumb",
-   "that interface makes wrong use hard to write (types and constructors that can't express an invalid state)",
+   "plumb-build",
+   "types and constructors that can't express an invalid state",
    "state-guarded"
   ]
  ],
@@ -376,12 +376,12 @@
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "report each failing one and list each still running under Unchecked",
+   "and list each still running under Unchecked",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "report each failing one and list each still running under Unchecked",
+   "and list each still running under Unchecked",
    "no-poll"
   ]
  ],

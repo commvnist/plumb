@@ -15,11 +15,11 @@
     "13": "Claims need evidence",
     "14": "Verify before relying",
     "15": "Use the project's own checks",
-    "16": "A test earns its place",
+    "16": "A test, or any other guard (an alert, a backup, a runbook), earns its place",
     "17": "The test floor",
-    "18": "Never write tests that break on harmless changes or pass on real bugs",
+    "18": "Never write tests that fail on harmless changes or pass on real bugs",
     "19": "Write in a neutral technical voice",
-    "20": "Leave the next run less to rediscover",
+    "20": "Leave the next session less to rediscover",
     "21": "Keep private things private"
   },
   "steps": {
@@ -33,13 +33,13 @@
       "7": "Record what was learned"
     },
     "plumb-build": {
-      "1": "Size it",
-      "2": "Define done",
-      "3": "Read before writing",
+      "1": "Read before writing",
+      "2": "Size it",
+      "3": "Define done",
       "4": "Climb the ladder",
       "5": "Prove it",
       "6": "Try to break it",
-      "7": "Review your own diff as its reviewer"
+      "7": "Have it reviewed before reporting, whatever its size"
     },
     "plumb-debug": {
       "1": "Reproduce",
@@ -49,7 +49,7 @@
       "5": "Lock it",
       "6": "Fix at the origin",
       "7": "Clean up",
-      "8": "Report"
+      "8": "Send the change to the plumb-reviewer agent"
     },
     "plumb-explain": {
       "1": "Take scope and depth from the question",
@@ -61,16 +61,16 @@
     },
     "plumb-plan": {
       "1": "State the goal as outcomes",
-      "2": "Find the thinnest end-to-end slice",
+      "2": "Decide only what is expensive to reverse, in the open",
       "3": "Ask what can go wrong",
-      "4": "Decide only what is expensive to reverse, in the open",
-      "5": "Sequence the diffs"
+      "4": "Sequence the diffs",
+      "5": "Have it reviewed"
     },
     "plumb-refactor": {
       "1": "Name the goal",
       "2": "Pin the behaviour",
       "3": "Move in small steps",
-      "4": "Report"
+      "4": "Send the change to the plumb-reviewer agent"
     },
     "plumb-review": {
       "1": "Learn the intent",

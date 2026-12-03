@@ -3,8 +3,8 @@
 # message, a pull request body) never passes the commit check, so a tool's default credit line (a co-author
 # trailer naming an AI) would reach the repository from the operator's own paste. Charter rule 19 holds for that
 # text too: when quoted text in the last reply credits an AI tool, the turn goes on once with a note to remove
-# it. Said once: a turn already continued by a stop hook ends as it is. Prose outside quoted text is the agent's
-# own reply to the operator, and isn't judged.
+# it. Prose outside quoted text is the agent's own reply to the operator: only its report labels' form is
+# judged there. Said once: a turn already continued by a stop hook ends as it is.
 input=$(cat)
 
 printf '%s' "$input" | grep -Eq '"stop_hook_active" *: *true' && exit 0
@@ -23,7 +23,7 @@ fi
 
 # The same credit check-commit.sh applies to a commit (scripts/test_check_reply.py holds the two equal), on text
 # whose newlines are JSON's two characters \n, so a match never runs past the end of a line.
-CREDIT='(^|\\n)(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
+CREDIT='(^|\\n)[[:space:]]*(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
 
 # Only quoted text is kept: every code block CommonMark defines (a fence of backticks or tildes, an indented
 # block), and an inline code span holding an address, which is how a reply hands over a single trailer.
@@ -41,7 +41,38 @@ fenced=$(printf '%s\n' "$reply" | sed 's/~~~~*/```/g' \
                if (s ~ /<[^>]*@[^>]*>/ || s ~ /^[^[:alnum:]]*([a-z]+-session:|(generated|written|created) (with|by) )/) print span[j]
              }
            } }')
-printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" || exit 0
+credit=""
+printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 
-reason="plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
+# The reply's own prose (outside fenced blocks) sets a report label as a bold paragraph or a heading, where the
+# charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
+# for the bullet misses the line.
+# The charter's Labels list; scripts/test_check_reply.py holds the two equal.
+LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Waiting on|Questions|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Suggestions'
+# A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
+HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
+label=""
+prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
+  | awk '# A fence closes only on its own character, at least as long, with nothing after it (CommonMark), so a
+         # shorter fence quoted inside a longer one stays quoted.
+         match($0, /^[[:space:]]*(```+|~~~+)/) {
+           run = substr($0, RSTART, RLENGTH); sub(/^[[:space:]]*/, "", run)
+           if (!open) { open = run; next }
+           rest = substr($0, RSTART + RLENGTH)
+           if (substr(run, 1, 1) == substr(open, 1, 1) && length(run) >= length(open) && rest ~ /^[[:space:]]*$/) { open = ""; next }
+         }
+         !open')
+printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
+# The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
+# stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
+order=""
+printf '%s\n' "$prose" | sed -n 's/^- \*\*\([A-Z][a-z ]*\):\*\*.*/\1/p' \
+  | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
+      ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
+[ -n "$credit$label$order" ] || exit 0
+
+reason=""
+[ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, in the template's order, and bold marks nothing else: send the whole reply again in that form."
+[ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order ($(printf '%s' "$LABELS" | sed 's/|/, /g')); a skimming operator finds each line by where it stands: send the whole reply again with them in that order."
+[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

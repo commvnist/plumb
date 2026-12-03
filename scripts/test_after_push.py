@@ -16,7 +16,10 @@ def run(command, transcript_lines=(), output=" * [new branch]      HEAD -> main"
             t.write(json.dumps(line, separators=(",", ":")) + "\n")
     try:
         payload = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": command}}
-        if output is not None or stderr is not None:
+        if copilot and output is not None:
+            # Copilot CLI's documented input for Claude-format hooks reports the output as tool_result's.
+            payload["tool_result"] = {"result_type": "success", "text_result_for_llm": output}
+        elif output is not None or stderr is not None:
             payload["tool_response"] = {"stdout": output or "", "stderr": stderr or ""}
         if transcript:
             payload["transcript_path"] = t.name
@@ -67,6 +70,8 @@ class AfterPush(unittest.TestCase):
         self.assertEqual(run("git push", before), "")
         boundary = {"type": "system", "subtype": "compact_boundary"}
         self.assertIn(REMINDER, said(run("git push", before + [boundary])))
+        quoted = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "The conversation was just " "compacted, so"}]}}
+        self.assertEqual(run("git push", before + [quoted]), "")
 
     def test_says_nothing_without_a_transcript(self):
         # Without one there is no way to say it only once, and a reminder on every push is noise.
@@ -82,6 +87,9 @@ class AfterPush(unittest.TestCase):
 
     def test_answers_in_the_shape_each_tool_reads(self):
         self.assertIn(REMINDER, json.loads(run("git push", copilot=True))["additionalContext"])
+
+    def test_a_rejected_push_on_copilot_is_not_reminded(self):
+        self.assertEqual(run("git push", output=" ! [rejected]        main -> main (fetch first)", copilot=True), "")
 
 
 if __name__ == "__main__":
