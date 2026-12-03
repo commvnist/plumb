@@ -24,6 +24,16 @@ def repo(files):
 
 
 class DeadLinks(unittest.TestCase):
+    def test_a_citation_names_a_part_by_its_heading_or_bold_lead(self):
+        found = check_refs.parts("## Output\n\n- **Evidence:** a run.\n\n**Calls out.** Every call.\n")
+        for phrase in ("Output", "Evidence form", "Calls out"):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(check_refs.names_a_part(phrase, found))
+        # The moved Findings bullet, and a part that only shares a word's start.
+        for phrase in ("Findings form", "Evidences"):
+            with self.subTest(phrase=phrase):
+                self.assertFalse(check_refs.names_a_part(phrase, found))
+
     def test_a_link_to_a_missing_folder_is_reported(self):
         root = repo({"docs/reviews/README.md": "Samples are in [samples/](samples/).\n"})
         self.assertEqual(check_refs.dead_links(root), ["docs/reviews/README.md: [samples/](samples/) names nothing"])

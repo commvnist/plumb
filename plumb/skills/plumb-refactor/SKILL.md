@@ -14,7 +14,7 @@ A refactor changes structure, never behaviour, and only what was pointed at. Beh
 1. **Name the goal,** and check the code's history and users.
 2. **Pin the behaviour:** for each kind of behaviour above that the code being moved has, see a check go red under a wrong version of that kind (plumb-test); where none does, first add one, to plumb-test, expecting what the code does now, bugs included and marked as plumb-test says (here today's behaviour is the spec); the work done is pinned by plumb-test's bound on work.
 3. **Move in small steps,** each kept only once the checks are green after it; a step that turns one red is undone and taken in smaller steps, never fixed forward.
-4. **Have it reviewed and report,** by plumb-build's step 7 and Output below.
+4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, by plumb-build's step 7; then **report** as Output below says.
 
 A test that reached into internals you moved is re-pointed at the same behaviour through the public surface, not deleted.
 

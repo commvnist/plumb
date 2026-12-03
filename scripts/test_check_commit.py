@@ -92,6 +92,15 @@ class CheckCommit(unittest.TestCase):
                 git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
                 self.assertEqual("first person" in hook_output(self.repo, "git commit -F msg"), flagged)
 
+    def test_flags_a_body_paragraph_that_opens_with_a_label(self):
+        # The shape of a Haiku 5.5 commit body at bcc5687 (round 26's samples).
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
+            "-m", "Decided: round each line before the coupon.", "-m", "Verified: pytest passes.")
+        self.assertIn("opens with a label", hook_output(self.repo, "git commit -m x"))
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
+            "-m", "Without this, totals drift by a cent. Decided: nothing else.")
+        self.assertNotIn("opens with a label", hook_output(self.repo, "git commit -m x"))
+
     def test_flags_a_commit_without_a_body(self):
         cases = [("feat: add tax", True), ("feat: add tax\n\nCarts need tax at checkout.", False)]
         for message, flagged in cases:

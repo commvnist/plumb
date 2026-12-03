@@ -56,6 +56,28 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply))
 
+    def test_holds_a_reply_that_sets_a_report_label_as_a_bold_paragraph_or_heading(self):
+        # The shape of a Haiku 5.5 explanation at bcc5687 (round 25's samples): labels as bold paragraphs.
+        for reply in [
+            "The coupon is applied after rounding.\n\n**Trace** (`shop/cart.py`)\n\nT1 ...\n\n**Decided**\n1. Scope: the cart only.",
+            "Fixed the rounding.\n\n**Waiting on:** nothing.",
+            "Fixed it.\n\n## Verified\n\n- V1: `pytest` → 12 passed",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("- **Label:**", answer["reason"])
+                self.assertNotIn("rule 19", answer["reason"])
+        for reply in [
+            "Fixed the rounding.\n\n- **Done:** fix(cart): round EUR totals\n- **Waiting on:** none",
+            # A label quoted for sending, or named inside a sentence, is not the reply's own line.
+            "PR body:\n\n```markdown\n## Why\nTotals drifted.\n```",
+            "The **Verified** line lists V1.",
+            "**Decidedly** a smaller change.",
+        ]:
+            with self.subTest(reply=reply[:40]):
+                self.assertIsNone(stop(reply, earlier=()))
+
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):
             line = next(l for l in open(os.path.join(os.path.dirname(HOOK), path)) if l.startswith("CREDIT="))

@@ -40,7 +40,7 @@
  "bf-small-ship": [
   [
    "plumb-ship",
-   "Every commit gets a body"
+   "Every commit that will stand in history gets a body"
   ],
   [
    "plumb-ship",
@@ -268,7 +268,7 @@
  "bf-medium-reviewed": [
   [
    "plumb",
-   "Start each agent on the model"
+   "Start each agent a skill names on the model"
   ]
  ],
  "bf-medium-reviewed-off": [
@@ -563,7 +563,7 @@
   ],
   [
    "plumb",
-   "uses the same lines, less Done, Risk and way back and Reviewed",
+   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed",
    "closing"
   ]
  ],

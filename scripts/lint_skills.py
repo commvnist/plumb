@@ -22,6 +22,7 @@ A changed size or a new repeat fails until the lock is rewritten with --update, 
 
 Usage: python3 scripts/lint_skills.py [--update]
 """
+import hashlib
 import json
 import os
 import re
@@ -191,16 +192,42 @@ def repeats(found):
     return {s: sorted(paths) for s, paths in sorted(spans.items())}
 
 
+LONG = 70  # words: CONTRIBUTING's "one instruction per sentence", past which a sentence holds several
+
+
+def long_sentences(found):
+    """{hash: (path, words)} for each sentence over LONG words, split at a period or semicolon before a capital,
+    a backtick or bold, and at each paragraph and list item."""
+    out = {}
+    for path, text in found.items():
+        # A paragraph or a list item is a block; a sentence never runs across two.
+        for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )", frontmatter(text)[1]):
+            for s in re.split(r"(?<=[.;])\s+(?=[A-Z`*])", " ".join(para.split())):
+                n = len(s.split())
+                if n > LONG:
+                    out[hashlib.sha256(s.encode()).hexdigest()[:12]] = (path, n)
+    return out
+
+
 def main(update):
-    errors, sizes, shared = check(texts(), probes())
-    current = {"words": sizes, "repeats": shared}
+    found = texts()
+    errors, sizes, shared = check(found, probes())
+    long = long_sentences(found)
+    pinned = json.load(open(LOCK)) if os.path.exists(LOCK) else {"words": {}, "repeats": {}}
+    # The long sentences the lock holds only shrink: one a change writes or rewrites is split, never pinned.
+    kept = sorted(set(pinned["long"]) & set(long)) if "long" in pinned else sorted(long)
+    current = {"words": sizes, "repeats": shared, "long": kept}
+    for h in sorted(set(long) - set(kept)):
+        errors.append(f"{long[h][0]}: a sentence of {long[h][1]} words (sha256 {h}) that the change wrote: split it, "
+                      f"one instruction per sentence, its conditions nested under the action (CONTRIBUTING)")
     if update:
         with open(LOCK, "w") as f:
             json.dump(current, f, indent=1, ensure_ascii=False)
             f.write("\n")
         print(f"updated {os.path.relpath(LOCK, ROOT)}")
     else:
-        pinned = json.load(open(LOCK)) if os.path.exists(LOCK) else {"words": {}, "repeats": {}}
+        for h in sorted(set(pinned.get("long", [])) - set(long)):
+            errors.append(f"scripts/lint.lock pins a long sentence that is gone (sha256 {h}): run with --update")
         for path in sorted(set(sizes) | set(pinned["words"])):
             was, now = pinned["words"].get(path), sizes.get(path)
             if was != now:

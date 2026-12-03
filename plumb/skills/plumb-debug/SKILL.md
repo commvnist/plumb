@@ -24,7 +24,7 @@ A slowdown, hang or leak is a failure like any other: its reproduction is a meas
 5. **Lock it** with a test, to plumb-test, that forces the cause and fails before the fix on every run.
 6. **Fix at the origin** with the smallest diff, never a suppression; a mitigation an incident shipped is removed in this diff, or kept only on a yes with its reason. Where the origin lies outside the project (a dependency, the platform, another team's service), the change here is a workaround where the project meets it, named as one under Decided, its comment citing the upstream issue (charter rule 10) and the version that lets it go; the upstream report is offered (plumb-jira, a yes), and a dependency moves to a fixed version by plumb-build's Dependencies, never edited where it is installed.
 7. **Clean up** the instrumentation and scratch files added only for this session, then rerun step 1's reproduction: while it fails, the bug isn't fixed. Where the cause can't be forced, the fix is shown by runs with none failing, claimed only to charter rule 13's bound for the old rate. A failure seen in a live system is fixed only once the fix runs there and the signal or log that showed it stays clear over that same exposure (plumb-operate's incident end), with the mitigation lifted; until then Done says so, and the mitigation stays under Risk and way back.
-8. **Have it reviewed** as plumb-build's step 7 says, then **report** as Output says.
+8. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, by plumb-build's step 7; then **report** as Output says.
 
 ## Output
 

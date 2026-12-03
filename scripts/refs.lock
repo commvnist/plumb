@@ -39,7 +39,7 @@
       "4": "Climb the ladder",
       "5": "Prove it",
       "6": "Try to break it",
-      "7": "Have it reviewed before reporting"
+      "7": "Have it reviewed before reporting, whatever its size"
     },
     "plumb-debug": {
       "1": "Reproduce",
@@ -49,7 +49,7 @@
       "5": "Lock it",
       "6": "Fix at the origin",
       "7": "Clean up",
-      "8": "Have it reviewed"
+      "8": "Send the change to the plumb-reviewer agent"
     },
     "plumb-explain": {
       "1": "Take scope and depth from the question",
@@ -69,7 +69,7 @@
       "1": "Name the goal",
       "2": "Pin the behaviour",
       "3": "Move in small steps",
-      "4": "Have it reviewed and report"
+      "4": "Send the change to the plumb-reviewer agent"
     },
     "plumb-review": {
       "1": "Learn the intent",

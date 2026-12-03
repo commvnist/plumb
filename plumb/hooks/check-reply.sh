@@ -3,8 +3,8 @@
 # message, a pull request body) never passes the commit check, so a tool's default credit line (a co-author
 # trailer naming an AI) would reach the repository from the operator's own paste. Charter rule 19 holds for that
 # text too: when quoted text in the last reply credits an AI tool, the turn goes on once with a note to remove
-# it. Said once: a turn already continued by a stop hook ends as it is. Prose outside quoted text is the agent's
-# own reply to the operator, and isn't judged.
+# it. Prose outside quoted text is the agent's own reply to the operator: only its report labels' form is
+# judged there. Said once: a turn already continued by a stop hook ends as it is.
 input=$(cat)
 
 printf '%s' "$input" | grep -Eq '"stop_hook_active" *: *true' && exit 0
@@ -41,7 +41,20 @@ fenced=$(printf '%s\n' "$reply" | sed 's/~~~~*/```/g' \
                if (s ~ /<[^>]*@[^>]*>/ || s ~ /^[^[:alnum:]]*([a-z]+-session:|(generated|written|created) (with|by) )/) print span[j]
              }
            } }')
-printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" || exit 0
+credit=""
+printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 
-reason="plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
+# The reply's own prose (outside fenced blocks) sets a report label as a bold paragraph or a heading, where the
+# charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
+# for the bullet misses the line.
+LABELS='Done|Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions|Verdict|Intent|Blocking|Questions'
+label=""
+printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
+  | awk '/^[[:space:]]*(```|~~~)/ { inside = !inside; next } !inside' \
+  | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($LABELS):?[[:space:]]*\$)" && label=1
+[ -n "$credit$label" ] || exit 0
+
+reason=""
+[ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, in the template's order, and bold marks nothing else: send the whole reply again in that form."
+[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

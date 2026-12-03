@@ -20,6 +20,15 @@ class Checks(unittest.TestCase):
     def errors(self, found):
         return lint.check(found)[0]
 
+    def test_a_sentence_over_the_limit_is_found_and_a_split_one_is_not(self):
+        long = "Word " + " ".join(["word"] * 70) + "."
+        found = lint.long_sentences({"skills/x/SKILL.md": "Intro. " + long + " Next short one."})
+        self.assertEqual([v for v in found.values()], [("skills/x/SKILL.md", 71)])
+        split = " ".join(["word"] * 40) + "; Then " + " ".join(["word"] * 40) + "."
+        self.assertEqual(lint.long_sentences({"skills/x/SKILL.md": split}), {})
+        items = "1. **Step** " + " ".join(["word"] * 40) + "\n   - " + " ".join(["word"] * 40) + "."
+        self.assertEqual(lint.long_sentences({"skills/x/SKILL.md": items}), {})
+
     def test_clean_texts_pass(self):
         self.assertEqual(self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", 'Use for "x". See plumb-b.'),
                                       "skills/plumb-b/SKILL.md": skill("plumb-b", 'Use for "y".')}), [])

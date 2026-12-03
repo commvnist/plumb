@@ -92,6 +92,17 @@ def headings(text):
     return {line.lstrip("#").strip() for line in text.splitlines() if line.startswith("#")}
 
 
+def parts(text):
+    """What a citation can name in a text: its headings and its bold leads (`**Record:**`, `**Qualities.**`)."""
+    leads = set(re.findall(r"^(?:- )?\*\*([^*]+?)[:.]?\*\*", text, re.M))
+    return headings(text) | {lead.rstrip(":.") for lead in leads}
+
+
+def names_a_part(phrase, found):
+    """Whether a cited phrase ("Evidence form", "Calls out") opens with one of the text's parts, whole words."""
+    return any(phrase == p or phrase.startswith(p + " ") for p in found)
+
+
 def numbers(first, last):
     return range(int(first), int(last or first) + 1)
 
@@ -138,6 +149,12 @@ def main(update):
                 for n in numbers(m.group(1), m.group(2)):
                     if n not in steps.get(name, {}):
                         errors.append(f"{where}: step {n} does not exist in {name}")
+            # "the charter's Record", "plumb-build's Qualities": a capitalised name after a possessive is a part
+            # of that text, so a part moved or renamed leaves no citation pointing at nothing.
+            for m in re.finditer(r"(the charter|plumb(?:-[a-z]+)?)'s ([A-Z][a-z]+(?: [a-z]+)*)", line):
+                target = "plumb" if m.group(1) == "the charter" else m.group(1)
+                if target in texts and not names_a_part(m.group(2), parts(texts[target])):
+                    errors.append(f"{where}: {m.group(1)} has no part named by \"{m.group(2)}\"")
             for m in re.finditer(r"(plumb(?:-[a-z]+)?)'s \"([^\"]+)\"", line):
                 if m.group(2) not in headings(texts.get(m.group(1), "")):
                     errors.append(f"{where}: {m.group(1)} has no section \"{m.group(2)}\"")
