@@ -17,7 +17,7 @@ An environment the project defines in code changes only through that code, with 
 
 A data fix is code in the repository. It selects what it changes by the condition it repairs, so a rerun after a stop changes nothing already fixed. It first shows, read-only and where that read doesn't load what users meet (a replica, a bounded query), how many records it will touch, and keeps what it overwrites; it runs in bounded batches inside transactions and is done only when the same read shows none left. A migration on shared data is first rehearsed on a copy of its size.
 
-Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work (charter rule 2).
+Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's instruction, and the change record carries plumb-jira's change parts filled from the work (charter rule 2); a change that restores service in an incident goes by the process's emergency path, under the authority it names and with its record written then, or afterwards where the process allows, never waiting on the normal path and never without a record.
 
 A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
 

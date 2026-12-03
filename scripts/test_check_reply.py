@@ -35,6 +35,9 @@ class CheckReply(unittest.TestCase):
             # Every code block CommonMark defines quotes text: a tilde fence and an indented block too.
             "Commit message:\n\n~~~\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n~~~",
             "Commit message:\n\n    feat: add tax\n\n    Co-Authored-By: Claude <noreply@anthropic.com>",
+            # Text to send nests under its item, so every line of its fence is indented.
+            "- **Waiting on:**\n  1. Commit: yes to this message?\n     ```\n     fix(cart): round EUR totals\n\n     Co-Authored-By: Claude <noreply@anthropic.com>\n     ```",
+            "Issue:\n\n````markdown\n### Evidence\n```\nTraceback\n```\n  Co-Authored-By: Claude <noreply@anthropic.com>\n````",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply)

@@ -44,10 +44,10 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result as it stands, then labelled lines, always in this order, each left out when it has nothing to say (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
+Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say (except a change's Done, Waiting on and Reviewed, which say none) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
 
-- the format's head lines: Done (what now exists, what's left, where to start reading); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
-- **Waiting on:** what the work needs from you, each yes and question numbered, with any text to be posted shown in full under it
+- the format's head lines: Done (what now exists and where to start reading; anything left is in the opening sentence); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
+- **Waiting on:** what the work needs from you, the next step and its skill first, each yes and question numbered, with any text to be posted shown in full under it
 - **Why:** what is wrong or missing without the change
 - **Decided:** each choice, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
@@ -57,7 +57,7 @@ Every reply has one layout: a plain sentence with the result as it stands, then 
 - **Unchecked:** what nothing that ran exercised
 - **Suggestions:** ranked, yours to take or leave
 
-An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings. Numbers mark what you can answer, one sequence through the reply, each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
+An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings, Reviewed aside. Numbers mark what you can answer, from 1 under each line, so you answer by line and number (Decided 2), each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 
@@ -66,22 +66,22 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:10 first
 - **Waiting on:** 1. Commit: a yes to commit the change as shown
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
-- **Decided:** 2. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
-- **Assumed:** 3. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
+- **Decided:** 1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
+- **Assumed:** 1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
 - **Risk and way back:** a price without a comma takes the old path, and the four existing tests pass unchanged (V1); reverting the commit undoes it
 - **Verified:**
-  - V1. `python3 -m unittest` → `Ran 6 tests`, `OK`
-  - V2. `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
-  - V3. `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
+  - V1: `python3 -m unittest` → `Ran 6 tests`, `OK`
+  - V2: `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
+  - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** none ran; a review in a fresh session, given only the request and the diff, is offered
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on the uncommitted diff as shown; nothing to fix
 - **Unchecked:**
   - the checkout form that calls `parse_price`, which no test drives
   - typed inputs beyond the four tested
-- **Suggestions:** 4. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
+- **Suggestions:** 1. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by number.
+Read Waiting on first: nothing moves until you answer it. Then Decided, Assumed and Suggestions, where you agree, overrule or pick what comes next, by line and number.
 
 Every change's report has a `Decided` line for the choices a reviewer could have made differently, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by number and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 

@@ -1,18 +1,18 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3176,
-  "skills/plumb-audit/SKILL.md": 556,
+  "skills/plumb/SKILL.md": 3174,
+  "skills/plumb-audit/SKILL.md": 610,
   "skills/plumb-auto/SKILL.md": 1553,
-  "skills/plumb-build/SKILL.md": 1486,
+  "skills/plumb-build/SKILL.md": 1502,
   "skills/plumb-debug/SKILL.md": 991,
-  "skills/plumb-docs/SKILL.md": 1139,
+  "skills/plumb-docs/SKILL.md": 1147,
   "skills/plumb-explain/SKILL.md": 337,
-  "skills/plumb-jira/SKILL.md": 1909,
-  "skills/plumb-operate/SKILL.md": 2367,
-  "skills/plumb-plan/SKILL.md": 1784,
+  "skills/plumb-jira/SKILL.md": 1928,
+  "skills/plumb-operate/SKILL.md": 2409,
+  "skills/plumb-plan/SKILL.md": 1812,
   "skills/plumb-refactor/SKILL.md": 321,
-  "skills/plumb-review/SKILL.md": 1087,
-  "skills/plumb-ship/SKILL.md": 2210,
+  "skills/plumb-review/SKILL.md": 1094,
+  "skills/plumb-ship/SKILL.md": 2550,
   "skills/plumb-test/SKILL.md": 961,
   "agents/plumb-auditor.md": 183,
   "agents/plumb-reviewer.md": 166,
@@ -118,6 +118,10 @@
   "the operator's words as written and where the change is": [
    "agents/plumb-scout.md",
    "skills/plumb-review/SKILL.md"
+  ],
+  "the project's rules or the law they name": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-ship/SKILL.md"
   ]
  }
 }
