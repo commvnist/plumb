@@ -4,7 +4,8 @@ name: clean release zip
 # the author; the repo itself keeps the handle. A redaction removes who wrote the files, never where code
 # is fetched or verified from: scripts/clean_release.py turns each install, clone or verify location into
 # "<owner>", which no account can hold, so a command copied from the zip fails rather than reaching another
-# account's repository, and it fails the job if the handle is left or a location names a stand-in account.
+# account's repository, and it fails the job if the handle is left or the redaction made a location name a
+# stand-in account.
 # The zip carries a signed build-provenance attestation, so anyone can check it was built here, from
 # the tagged commit, by this workflow: gh attestation verify plumb-<tag>-clean.zip --repo commvnist/plumb
 on:
