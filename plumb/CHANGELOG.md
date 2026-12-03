@@ -2,6 +2,18 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Independent review: plumb-build, plumb-debug and plumb-refactor send every change to the plumb-reviewer agent before reporting, as plumb-auto did, and a pull request this session wrote is marked ready only once that review stands with no Blocking finding (or you say to go on without one).
+- Precedence: your project's own formats, scales and targets (its rules, templates, or the convention its history follows) win over plumb's defaults, Conventional Commits included; no request waives a rule that protects someone other than you. A project's own rules can ask for an AI-assistance note; a tool's default or a host instruction still can't.
+- Reports: a rule or skill step not followed as written, on request or given way to another, is named under Decided; a claim on any line without a run or read behind it is marked (inferred) where it stands; Waiting on opens with the work's next step and the skill that takes it; Done no longer repeats what the opening sentence says.
+- A yes can cover a set listed in full or a series of one named kind; a write past the working tree that failed or timed out is repeated only once a read shows it didn't land; text awaiting a yes names who can read it once posted.
+- Guards: an alert, backup, runbook or check counts, like a test, only once seen acting on the harm it guards; a failure seen at a rate is called gone only after exposure enough to show it (about three over that rate), canary watches included.
+- Order of work: plumb-build reads the code before sizing the change and naming its check; plumb-plan chooses the design before modelling its threats and cuts the thin slice when sequencing; plumb-auto plans a fix only once plumb-debug has confirmed its cause, and a refactor only once its behaviour is pinned.
+- Hand-offs: a plan of more than one diff is kept in the tracker or the first pull request once accepted; an issue's close is drafted at merge, not at commit; a live change runs from a reviewed commit on the shared branch; a plan's last step names when its Goal signal is read again.
+- Skill templates add to the charter's labels instead of redefining them, so plans number their choices like every other report.
+
 ## 1.0.0 - 2026-12-02
 
 ### Changed

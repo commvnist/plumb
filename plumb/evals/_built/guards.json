@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "then the commit subject, marked uncommitted if it is>; the file:line to read first\n- **Waiting on:**",
+   "the commit subject, marked uncommitted if it is>; the file:line to read first\n- **Waiting on:**",
    "ask-early"
   ]
  ],
@@ -126,7 +126,7 @@
  "pr-template": [
   [
    "plumb-ship",
-   "Unchecked (what nothing exercised)",
+   "each of the charter's labels from Why through Unchecked",
    "pr-verified"
   ]
  ],

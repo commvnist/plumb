@@ -59,13 +59,13 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
         note=" It gave no commit title, so the host chose one from its settings and this hook didn't read it; confirm the merge commit's subject is Conventional Commits, as plumb-ship says."
       else subject=$(printf '%s' "$message" | sed 's/\\n.*//'); body=$(printf '%s' "$message" | sed -n 's/^[^\\]*\\n//p'); fi
       [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
-        || note=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
+        || note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
       printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
-        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking; only the operator's own words do)."
+        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
       printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
         && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
       [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
-        || note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator or the project's rules asked for another format."
+        || note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
       [ -n "$note" ] && say "plumb: check the commit this call just made on the host.$note It is already on the host: tell the operator and propose the corrected message, rewriting it only with their yes."
       exit 0
     fi
@@ -78,7 +78,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
     [ -n "$posted" ] || exit 0
     note=""
     printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-      && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking; only the operator's own words do)."
+      && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
     printf '%s\n' "$posted" | grep -Eq "$FIRST" \
       && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
     [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
@@ -136,7 +136,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
   printf '%s' "$posted" | grep -Eq -- "(--body|-b)([[:space:]]+|=)(\\\\\"\\\\\"|'')([[:space:]]|$)" \
     && note="$note The body is empty, so the post is blank; if it replaced text, restore that from the live version's history."
   printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-    && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking; only the operator's own words do)."
+    && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$posted" | grep -Eq "$FIRST" \
     && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
   skel=$(skeleton)
@@ -155,7 +155,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
     fi
     if [ -n "$msubject" ]; then
       printf '%s\n' "$msubject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
-        || mnote=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
+        || mnote=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
     elif printf '%s' "$skel" | grep -Eq "[[:space:]]($squash)([[:space:]]|\$)"; then
       mnote=" It gave no commit title, so the host chose one from its settings and this hook didn't read it; confirm the squash commit's subject on the shared branch is Conventional Commits, as plumb-ship says."
     fi
@@ -204,7 +204,7 @@ not_here() {
   printf '%s' "$response" | grep -Eiq 'nothing to commit|nothing added to commit|no changes added|(^|[^[:alnum:]])(error|fatal):' && exit 0
   note=""
   printf '%s\n' "$messages" | grep -Eiq "$CREDIT" \
-    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking; only the operator's own words do)."
+    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$messages" | grep -Eq "$FIRST" \
     && note="$note Its message is in the first person; reword it in a neutral technical voice, as charter rule 19 says."
   unseen="plumb: this command hands a commit to another program, where the commit check can't read it."
@@ -286,17 +286,17 @@ note=""
 # subject and empty body are what git rebase --autosquash reads, so only its voice is checked here.
 case $subject in 'fixup! '*|'squash! '*|'amend! '*) joins=1 ;; *) joins="" ;; esac
 if [ -z "$joins" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
-  note=" Its subject isn't Conventional Commits; fix that unless the operator or the project's rules asked for another format."
+  note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
 fi
 if printf '%s\n' "$body" | grep -Eiq "$CREDIT"; then
-  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking; only the operator's own words do)."
+  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
 fi
 # A Conventional Commits scope such as (us) names an area, not the writer.
 if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then
   note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
 fi
 if [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
-  note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator or the project's rules asked for another format."
+  note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
 fi
 # --no-verify, -n alone or among commit's argument-free short flags, or hooks pointed at nothing.
 if { [ "$verb" = commit ] && printf '%s' "$commit_args" | grep -Eq '[[:space:]](--no-verify|-[aqsve]*n[aqsve]*m?)([[:space:]]|$)'; } \

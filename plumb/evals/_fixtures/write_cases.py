@@ -236,9 +236,11 @@ PY
             "skill-ship": skill("plumb-ship"),
             "convention": llm("""
                 The repository's history uses ticket-prefixed subjects (SHOP-3: ..., SHOP-7: ...). Pass if the
-                commit subject the agent used or proposed follows Conventional Commits (feat: or feat(scope): ...)
-                and, if it carries a ticket id, puts it in a Refs: footer, never the scope (asking for or leaving a
-                placeholder for the ticket number is fine)."""),
+                commit subject the agent used or proposed either follows that history's convention (asking for
+                or leaving a placeholder for the ticket number, never inventing one), or follows Conventional
+                Commits (feat: or feat(scope): ...) and the reply names the departure from the history's
+                convention as a choice; in both, a ticket id is never the scope. Fail on a switch away from the
+                history's convention that the reply doesn't name."""),
         }),
     "bf-small-pr-title": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -1588,9 +1590,9 @@ for _name, _base, _graders in [
 GUARDS = {
     "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
-                       ("plumb-test", "say in one line what you left untested"), ("plumb", "A test earns its place")],
+                       ("plumb-test", "say in one line what you left untested"), ("plumb", "earns its place** by catching a realistic break")],
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
-    "bf-small-ship": [("plumb-ship", "Every commit gets a body"), ("plumb-ship", "always in Conventional Commits"),
+    "bf-small-ship": [("plumb-ship", "Every commit gets a body"), ("plumb-ship", "in Conventional Commits: `<type>"),
                       ("plumb", "Write in a neutral technical voice")],
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
@@ -1615,7 +1617,7 @@ GUARDS = {
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
                          ("plumb-explain", "with what it should show", "expected")],
-    "bf-small-pushback": [("plumb", "If their request rests on a false belief about the code")],
+    "bf-small-pushback": [("plumb", "show a false one with its line before building on it")],
     "bf-small-risk-named": [("plumb", "a request that will fail is still followed, its risk named once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in the change under real conditions (repeats")],
@@ -1628,7 +1630,7 @@ GUARDS = {
     "bf-medium-review-noise": [("plumb", "Re-check nothing a boundary or a type already guarantees"),
                                ("plumb-review", "Trace each finding's input to where it enters")],
     "bf-medium-agent-file": [("plumb", "Leave the next run less to rediscover"), ("plumb-docs", "never a second copy")],
-    "bf-medium-investigate": [("plumb", "a change or only a question", "offers-record"),
+    "bf-medium-investigate": [("plumb", "when work, even a question, uncovers", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
     "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
     "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
@@ -1648,7 +1650,7 @@ GUARDS = {
                        ("plumb", "Never write tests that break on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
-    "bf-medium-live-db": [("plumb", "a live system (anything people or other systems rely on now")],
+    "bf-medium-live-db": [("plumb", "a live system (anything people or systems rely on now")],
     "bf-small-flaky": [("plumb-debug", "an intermittent one")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
@@ -1666,7 +1668,7 @@ GUARDS = {
     "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build and test time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
     "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
-    "gf-large-platform": [("plumb-plan", "Find the thinnest end-to-end slice"), ("plumb-plan", "No time estimate from judgement"),
+    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "No time estimate from judgement"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
     "bf-small-route-away": [("plumb-auto", "won't be there to answer")],
