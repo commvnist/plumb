@@ -2,7 +2,7 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 2.0.1 - 2026-12-03
 
 ### Fixed
 - The release's cleaned zip is attached again. 2.0.0's zip job stopped on the release tooling's own text, which names the stand-in account it guards against, so 2.0.0 has no cleaned zip; use this release's.
