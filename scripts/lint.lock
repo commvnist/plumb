@@ -20,10 +20,10 @@
   "skills/plumb-operate/backups.md": 260,
   "skills/plumb-operate/retiring.md": 230,
   "skills/plumb-operate/runbooks.md": 421,
-  "skills/plumb-plan/SKILL.md": 2622,
+  "skills/plumb-plan/SKILL.md": 2647,
   "skills/plumb-refactor/SKILL.md": 645,
   "skills/plumb-review/SKILL.md": 2588,
-  "skills/plumb-ship/SKILL.md": 2635,
+  "skills/plumb-ship/SKILL.md": 2671,
   "skills/plumb-ship/history.md": 727,
   "skills/plumb-ship/releases.md": 702,
   "skills/plumb-test/SKILL.md": 2381,
@@ -41,12 +41,12 @@
   "load plumb-explain": 3642,
   "load plumb-jira": 4933,
   "load plumb-operate": 5124,
-  "load plumb-plan": 5326,
+  "load plumb-plan": 5351,
   "load plumb-refactor": 5733,
   "load plumb-review": 7657,
-  "load plumb-ship": 5360,
+  "load plumb-ship": 5396,
   "load plumb-test": 5121,
-  "load reviewer round": 13040
+  "load reviewer round": 13076
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
