@@ -2,7 +2,7 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 2.1.0 - 2026-12-04
 
 ### Added
 - A one-screen index of the charter, `skills/plumb/index.md`: each rule's number and title and the report's lines, generated from the charter and checked in CI. The session-start note names it, to find a rule's text; it never replaces loading the charter whole. This release changes the hook script `hooks/session-start.sh` and its text `hooks/session-start.md`, so Codex asks to trust the hook again.
