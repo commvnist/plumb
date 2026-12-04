@@ -28,8 +28,7 @@ Non-empty body lines of the commit each session made, per run (main / branch):
   reviewer in 3 of 3 runs, against 0 of 3 on main (5 to 9 lines), and the reply names the choice under Decided
   (for example `squash/bf-small-ship-squash/sonnet-5-5-branch-r2.md`). Haiku's ranges overlap (8 to 10 on main,
   7 to 8 on branch): no measured change.
-- Where the squash takes the branch's messages, no branch run shortens its body below main's range on either model:
-  the record stays in the commits there, as the new clause says.
+- Where the squash takes the branch's messages, every branch commit keeps a full body (why, the choice, its way back and what was or wasn't run): Haiku 10 to 15 lines against 9 to 11 on main; Sonnet 7 to 12 against 9 to 12, two Sonnet runs a line or two under main's range with every part still present. None drops to the 2 or 3 lines Sonnet writes where the description becomes the body.
 - Three runs per arm show that the outputs occur, not a rate.
 
 `python3 plumb/evals/_samples/measure.py docs/reviews/2026-12-04/samples/*/*/*.md` counts the report's form on
