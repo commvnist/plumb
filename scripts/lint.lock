@@ -12,14 +12,14 @@
   "skills/plumb-plan/SKILL.md": 1977,
   "skills/plumb-refactor/SKILL.md": 363,
   "skills/plumb-review/SKILL.md": 1356,
-  "skills/plumb-ship/SKILL.md": 2958,
+  "skills/plumb-ship/SKILL.md": 2987,
   "skills/plumb-test/SKILL.md": 1293,
   "agents/plumb-auditor.md": 230,
   "agents/plumb-reviewer.md": 249,
   "agents/plumb-scout.md": 171,
-  "hooks/session-start.md": 226,
+  "hooks/session-start.md": 222,
   "hooks/user-prompt.md": 38,
-  "always loaded": 1323,
+  "always loaded": 1319,
   "load plumb-audit": 3841,
   "load plumb-auto": 5991,
   "load plumb-build": 7065,
@@ -31,9 +31,9 @@
   "load plumb-plan": 5053,
   "load plumb-refactor": 4733,
   "load plumb-review": 5707,
-  "load plumb-ship": 6057,
+  "load plumb-ship": 6086,
   "load plumb-test": 4403,
-  "load reviewer round": 11265
+  "load reviewer round": 11294
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [

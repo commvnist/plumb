@@ -1,8 +1,8 @@
-# Plumb: checklist
+# Plumb: index
 
-Generated from the charter, `SKILL.md` beside this file; edit the charter, never this file. Each line indexes a rule
-or a part of the report: walk them before each report, and read the charter's text for each one the work touches.
-This index carries none of the rules' content, so it never replaces loading the charter whole.
+Generated from the charter, `SKILL.md` beside this file; edit the charter, never this file. Each line names a rule
+or a part of the report by its title, to find its text in the charter. It carries none of that text, so it never
+replaces loading the charter whole.
 
 ## Rules
 

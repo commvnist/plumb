@@ -63,6 +63,13 @@
    "squash-body"
   ]
  ],
+ "bf-small-ship-squash-commits": [
+  [
+   "plumb-ship",
+   "Where the squash commit takes the branch's commit messages",
+   "commit-body"
+  ]
+ ],
  "bf-small-ship-ticket": [
   [
    "plumb-ship",
