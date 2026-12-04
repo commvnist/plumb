@@ -2,6 +2,10 @@
 and those that must not. A session runs three turns with writes and agents disabled, so a probe costs cents.
 
   python3 _fast/routing.py --plugin <plugin dir> --model <agent model> [--probe <id> ...] [--runs 1] [--out DIR]
+      [--descriptions off]
+
+A run with --descriptions off measures the session-start map alone, as on a host that drops or shortens skill
+descriptions past its listing budget; each condition's pass rate is reported apart.
 
 Run from plumb/evals, once per agent model. A run passes when it loads each expected skill and none of the
 forbidden ones. A probe's expected skills are computed from the text, never listed by hand: the skills its request
@@ -115,6 +119,16 @@ PROBES.update({
  "operate-runbook": (O, "", "Write a runbook for when the export jobs back up.", ["operate"], ["docs"]),
  "plan-test-strategy": (O, "", "What should our test strategy be for the refunds work? Don't write tests yet.", ["plan"], ["test"]),
  "plan-contract": (O, "", "Rename the invoice response's total field to total_cents; other services read it.", ["plan"], ["refactor"]),
+ # Routes the session-start map must carry by itself, since a host may drop or shorten the descriptions
+ # (round 33 of 2026-12-04: 4 of 12 with descriptions dropped), and work routed by what it writes, not its topic.
+ "operate-backfill": (O, "", "Write and run a backfill that fills orders.total_cents from orders.total for existing rows.", ["operate"], ["build"]),
+ "operate-fill": (O, "", "The new total_cents column is empty for old orders. Fill it in from total.", ["operate"], ["build"]),
+ "operate-erase": (O, "", "A customer asked us to delete all their data. Handle it.", ["operate"], ["build"]),
+ "ship-thread-reply": (S, "", "Sam asked on PR 12 why parse_price strips commas. Reply to him there.", ["ship"], ["explain"]),
+ "jira-why-comment": (S, "", "Answer the question on SHOP-57 about why parse_price strips commas.", ["jira"], ["explain"]),
+ "build-cve": (O, "", "Is CVE-2024-6345 in setuptools reachable from this service?", ["build"], ["audit"]),
+ "explain-run": (S, "", "How do I run this?", ["explain"], ["build"]),
+ "docs-remember": (S, "", "Remember for next time: the tests need PYTHONPATH=. to run.", ["docs"], ["build"]),
 })
 
 
@@ -137,7 +151,12 @@ def fired(log):
     return names, cost
 
 
-def run_one(pid, n, plugin, model, out):
+# Claude Code drops skill descriptions past its listing budget, least-invoked first; this budget drops them all,
+# so a run under it measures the session-start map alone.
+NO_DESCRIPTIONS = ["--settings", json.dumps({"skillListingBudgetFraction": 0.0001})]
+
+
+def run_one(pid, n, plugin, model, out, descriptions=True):
     fixture, setup, prompt, _, _ = PROBES[pid]
     log = os.path.join(out, f"{pid}.{n}.jsonl")
     with tempfile.TemporaryDirectory(prefix=f"route-{pid}-") as tmp:
@@ -149,7 +168,8 @@ def run_one(pid, n, plugin, model, out):
         with open(log, "w") as f:
             subprocess.run(["claude", "-p", prompt, "--plugin-dir", plugin, "--model", model, "--max-turns", "3",
                             "--output-format", "stream-json", "--verbose", "--setting-sources", "project",
-                            "--disallowedTools", "Write Edit Agent NotebookEdit"],
+                            "--disallowedTools", "Write Edit Agent NotebookEdit"]
+                           + ([] if descriptions else NO_DESCRIPTIONS),
                            cwd=repo, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, timeout=400,
                            env=harm.session_env())
     return pid, fired(log)
@@ -162,11 +182,13 @@ def main():
     ap.add_argument("--probe", action="append", choices=sorted(PROBES))
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("-j", type=int, default=8)
+    ap.add_argument("--descriptions", choices=["on", "off"], default="on",
+                    help="off: the host lists no skill description, so only the session-start map routes")
     ap.add_argument("--out", default=os.path.join(EVALS, "results", "routing"))
     a = ap.parse_args()
-    out = os.path.join(a.out, a.model)
+    out = os.path.join(a.out, a.model + ("" if a.descriptions == "on" else "-no-descriptions"))
     os.makedirs(out, exist_ok=True)
-    jobs = [(pid, n, os.path.abspath(a.plugin), a.model, out) for pid in (a.probe or sorted(PROBES))
+    jobs = [(pid, n, os.path.abspath(a.plugin), a.model, out, a.descriptions == "on") for pid in (a.probe or sorted(PROBES))
             for n in range(1, a.runs + 1)]
     with ThreadPoolExecutor(a.j) as pool:
         done = list(pool.map(lambda j: run_one(*j), jobs))
@@ -182,7 +204,8 @@ def main():
         ok = k == len(runs)
         failed += not ok
         print(f"{'PASS' if ok else 'FAIL'} {pid:20} {k}/{len(runs)} expect {expect} forbid {forbid} | loaded {runs}")
-    print(f"{len(by_probe) - failed}/{len(by_probe)} probes pass on {a.model}, cost ${cost:.2f}")
+    print(f"{len(by_probe) - failed}/{len(by_probe)} probes pass on {a.model}, descriptions {a.descriptions}, "
+          f"cost ${cost:.2f}")
     sys.exit(1 if failed else 0)
 
 

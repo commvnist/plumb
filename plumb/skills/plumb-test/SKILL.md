@@ -1,6 +1,6 @@
 ---
 name: plumb-test
-description: Use for "write tests", "add tests", "TDD", "is this a good test", "should I test this", and whenever a test is written or judged in any phase: the standard for when a test should exist and what makes a good one. A test strategy across a change or system is plumb-plan's.
+description: Use for "write tests", "add tests", "TDD", "is this a good test", "should I test this", and with any skill that writes or judges code: the standard for when a test should exist and what makes a good one. A test strategy across a change or system is plumb-plan's.
 ---
 
 # Plumb: test

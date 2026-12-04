@@ -1,0 +1,110 @@
+{
+ "model": "claude-haiku-5-5",
+ "date": "2026-12-04",
+ "files": {
+  "plumb/skills/plumb/SKILL.md": {
+   "chars": 15641,
+   "tokens": 4911
+  },
+  "plumb/skills/plumb/record.md": {
+   "chars": 964,
+   "tokens": 283
+  },
+  "plumb/skills/plumb-audit/SKILL.md": {
+   "chars": 4097,
+   "tokens": 1310
+  },
+  "plumb/skills/plumb-auto/SKILL.md": {
+   "chars": 9125,
+   "tokens": 2790
+  },
+  "plumb/skills/plumb-build/SKILL.md": {
+   "chars": 15772,
+   "tokens": 4851
+  },
+  "plumb/skills/plumb-build/access.md": {
+   "chars": 880,
+   "tokens": 267
+  },
+  "plumb/skills/plumb-build/delivery.md": {
+   "chars": 1144,
+   "tokens": 355
+  },
+  "plumb/skills/plumb-build/dependencies.md": {
+   "chars": 3933,
+   "tokens": 1168
+  },
+  "plumb/skills/plumb-build/interfaces.md": {
+   "chars": 511,
+   "tokens": 161
+  },
+  "plumb/skills/plumb-build/migrations.md": {
+   "chars": 1071,
+   "tokens": 322
+  },
+  "plumb/skills/plumb-debug/SKILL.md": {
+   "chars": 10021,
+   "tokens": 3064
+  },
+  "plumb/skills/plumb-docs/SKILL.md": {
+   "chars": 7892,
+   "tokens": 2254
+  },
+  "plumb/skills/plumb-explain/SKILL.md": {
+   "chars": 3647,
+   "tokens": 1131
+  },
+  "plumb/skills/plumb-jira/SKILL.md": {
+   "chars": 12498,
+   "tokens": 3852
+  },
+  "plumb/skills/plumb-operate/SKILL.md": {
+   "chars": 13144,
+   "tokens": 3883
+  },
+  "plumb/skills/plumb-operate/alerts.md": {
+   "chars": 2539,
+   "tokens": 763
+  },
+  "plumb/skills/plumb-operate/backups.md": {
+   "chars": 1469,
+   "tokens": 419
+  },
+  "plumb/skills/plumb-operate/retiring.md": {
+   "chars": 1381,
+   "tokens": 432
+  },
+  "plumb/skills/plumb-operate/runbooks.md": {
+   "chars": 2520,
+   "tokens": 765
+  },
+  "plumb/skills/plumb-plan/SKILL.md": {
+   "chars": 14448,
+   "tokens": 4378
+  },
+  "plumb/skills/plumb-refactor/SKILL.md": {
+   "chars": 3488,
+   "tokens": 1087
+  },
+  "plumb/skills/plumb-review/SKILL.md": {
+   "chars": 11949,
+   "tokens": 3677
+  },
+  "plumb/skills/plumb-ship/SKILL.md": {
+   "chars": 14208,
+   "tokens": 4375
+  },
+  "plumb/skills/plumb-ship/history.md": {
+   "chars": 3812,
+   "tokens": 1178
+  },
+  "plumb/skills/plumb-ship/releases.md": {
+   "chars": 4108,
+   "tokens": 1186
+  },
+  "plumb/skills/plumb-test/SKILL.md": {
+   "chars": 11754,
+   "tokens": 3513
+  }
+ }
+}

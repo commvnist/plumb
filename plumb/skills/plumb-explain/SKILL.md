@@ -1,6 +1,6 @@
 ---
 name: plumb-explain
-description: Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing.
+description: Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
 ---
 
 # Plumb: explain
@@ -16,8 +16,15 @@ An explanation changes nothing, the working tree included: `git status --porcela
 3. **Trace one real case** by file:line, running it where its effects stay in a scratch copy, then where the path differs; quoting each run whole as run, a script longer than one line saved in the scratch copy and given whole under its V line; a run given by description is no evidence. For a diff, first account for every changed file in one line each (what it changes in behaviour, at file:line, or that it changes none), then trace the case through the changed path before and after the diff; a file not covered goes under Unchecked.
 4. **Give the reasons:** choice, alternative, cost.
 5. **Say where the code could misbehave,** each place an item under Suggestions.
-6. **Hand them one check they can run:** one command, pasteable from the repository root, that runs the traced case and prints what the explanation says it should, any edit it needs (a mode swapped, a line removed) made by the command itself in a scratch copy: under Verified with its output where you ran it, else under Unchecked with what it should print.
+6. **Hand them one check they can run:** one command, pasteable from the repository root, that runs the traced case and prints what the explanation says it should, any edit it needs (a mode swapped, a line removed) made by the command itself in a scratch copy; with its output where you ran it, else what it should print.
 
 ## Output
 
-The reply has the charter's opening sentence, a body and the labelled lines, and no other parts (for a question about the whole project, the map and the checks' results come before the trace). Each part of the body opens with a plain sentence, never a heading or a bold line: first the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values; then the reasons behind the explained code, each with its alternative and what decided it, cited to its record, commit or review thread, else the constraint the code shows, cited. The labelled lines then end the reply: Waiting on, Decided, Assumed, Verified, Unchecked and Suggestions, those it has (the body is the explanation's why, so it has no Why line), each a `- **Label:**` bullet, bold on nothing else, and each step's other results live only there: Decided holds only choices this explanation made (its scope, its case); Assumed holds only readings the explanation rests on that the code doesn't show (what a value means, which caller is real), never a reason; step 6's check under Verified or Unchecked; where the code could misbehave, under Suggestions, numbered, each one line: `<title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>`.
+The reply has the charter's opening sentence, a body and the labelled lines, and no other parts (for a question about the whole project, the map and the checks' results come before the trace). Each part of the body opens with a plain sentence, never a heading or a bold line: first the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values; then the reasons behind the explained code, each with its alternative and what decided it, cited to its record, commit or review thread, else the constraint the code shows, cited. The labelled lines then end the reply, those it has, in this order, bold on nothing else, and each step's other results live only there (the body is the explanation's why, so it has no Why line):
+
+- **Waiting on:** 1. <title>: <as the charter's>
+- **Decided:** 1. <title>: <only a choice this explanation made: its scope, its case>
+- **Assumed:** 1. <title>: <only a reading it rests on that the code doesn't show (what a value means, which caller is real), never a reason>
+- **Verified:** <each run, step 6's check with its output where it ran>
+- **Unchecked:** <step 6's check where it didn't run, with what it should print; what else no run reached>
+- **Suggestions:** 1. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>

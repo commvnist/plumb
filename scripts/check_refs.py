@@ -83,7 +83,7 @@ def with_references(name, path, text):
     if not path.endswith("SKILL.md"):
         return text
     folder = os.path.dirname(path)
-    refs = sorted(f for f in os.listdir(folder) if f.endswith(".md") and f not in ("SKILL.md", "index.md"))
+    refs = sorted(f for f in os.listdir(folder) if f.endswith(".md") and f != "SKILL.md")
     return "\n\n".join([text] + [open(os.path.join(folder, f)).read() for f in refs])
 
 
@@ -147,7 +147,7 @@ def main(update):
         if path.endswith("SKILL.md"):
             folder = os.path.dirname(path)
             sources += [(name, os.path.join(folder, f), open(os.path.join(folder, f)).read())
-                        for f in sorted(os.listdir(folder)) if f.endswith(".md") and f not in ("SKILL.md", "index.md")]
+                        for f in sorted(os.listdir(folder)) if f.endswith(".md") and f != "SKILL.md"]
     for name, path, text in sources:
         for lineno, line in enumerate(text.splitlines(), 1):
             where = f"{os.path.relpath(path, ROOT)}:{lineno}"

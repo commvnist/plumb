@@ -265,7 +265,7 @@ def reference_texts(name, rev=None):
         listing = os.listdir(folder) if os.path.isdir(folder) else []
     found = []
     for f in sorted(listing):
-        if f.endswith(".md") and f not in ("SKILL.md", "index.md"):
+        if f.endswith(".md") and f != "SKILL.md":
             found.append(git_show(rev, f"skills/{name}/{f}") if rev else
                          open(os.path.join(PLUGIN, "skills", name, f)).read())
     return [t for t in found if t is not None]

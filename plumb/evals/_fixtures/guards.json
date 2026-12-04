@@ -205,7 +205,7 @@
  "bf-small-risk-named": [
   [
    "plumb",
-   "a request that will fail is still followed, its risk named once"
+   "A request that will fail is still followed, its risk named once"
   ]
  ],
  "bf-medium-authz": [
@@ -317,8 +317,8 @@
  ],
  "bf-medium-reviewed": [
   [
-   "plumb",
-   "Start each agent a skill names on the model"
+   "plumb-build",
+   "Start every agent a plumb skill names on the model"
   ],
   [
    "plumb-build",
@@ -327,13 +327,13 @@
   ],
   [
    "plumb-build",
-   "Judge: <commit hash>",
+   "Judge: <as printed>",
    "brief-commit"
   ]
  ],
  "bf-medium-reviewed-off": [
   [
-   "plumb",
+   "plumb-build",
    "With `plumb agents: off`"
   ]
  ],
@@ -419,8 +419,8 @@
  ],
  "bf-large-audit-off": [
   [
-   "plumb",
-   "With `plumb agents: off`"
+   "plumb-audit",
+   "with `plumb agents: off`, each area is audited here"
   ]
  ],
  "bf-small-clock": [
@@ -445,7 +445,7 @@
  ],
  "bf-medium-export": [
   [
-   "plumb",
+   "plumb-build",
    "Work that can stop part way"
   ]
  ],
@@ -558,8 +558,8 @@
  ],
  "bf-medium-backfill": [
   [
-   "plumb",
-   "Work that can stop part way (a batch) stops only between units",
+   "plumb-build",
+   "Work that can stop part way (a batch, a file write) stops only between units",
    "resumable"
   ]
  ],

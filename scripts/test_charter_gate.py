@@ -96,7 +96,7 @@ class CharterGate(unittest.TestCase):
         self.assertIn("plumb-build isn't loaded", decision["permissionDecisionReason"])
         decision = run("Edit", {"file_path": "a.py"}, [debug])
         self.assertIn("the plumb charter, plumb-test and plumb-build aren't loaded", decision["permissionDecisionReason"])
-        # Held once for a set: the repeat goes through.
+        # Held once for a set: the repeat from a later turn goes through.
         refusal = {"type": "tool_result", "is_error": True, "content": run("Edit", {"file_path": "a.py"}, [LOADED, build])["permissionDecisionReason"]}
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, refusal]))
         # A skill whose text was read only part way is not loaded.
@@ -164,6 +164,55 @@ class CharterGate(unittest.TestCase):
             with open(agent, "a") as f:
                 f.write(json.dumps(entry({"type": "tool_result", "content": first["permissionDecisionReason"]})) + "\n")
             self.assertIsNone(call())
+
+    def test_holds_every_call_of_the_turn_a_hold_falls_in(self):
+        # One model turn's parallel calls (one message id, as Claude Code's transcript writes them): a hold on the
+        # first holds the rest of that turn, and only a call from a later turn, once the hold was read, goes on.
+        def call(turn, use):
+            return {"type": "assistant", "message": {"id": turn, "role": "assistant", "content": [
+                {"type": "tool_use", "id": use, "name": "Edit", "input": {"file_path": "tests/test_a.py"}}]}}
+        reason = run("Edit", {"file_path": "tests/test_a.py"}, ["fix it"])["permissionDecisionReason"]
+        hold = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "toolu_1", "is_error": True, "content": reason}]}}
+        turn = ["fix it", call("msg_A", "toolu_1"), hold, call("msg_A", "toolu_2")]
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, turn))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, turn + [call("msg_B", "toolu_3")]))
+        self.assertIn("every call in this step is held", reason)
+        self.assertNotIn("compaction", reason)
+        # The compaction sentence comes only after a compaction.
+        boundary = {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}
+        self.assertIn("After a compaction", run("Edit", {"file_path": "a.py"}, [boundary])["permissionDecisionReason"])
+
+    def test_holds_an_edit_to_a_path_of_one_kind_until_the_file_that_governs_it_is_loaded(self):
+        build, test = skill_loaded("plumb-build"), skill_loaded("plumb-test")
+
+        def read(name):
+            with open(os.path.join(ROOT, "skills", "plumb-build", name)) as f:
+                return {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
+        for path, name in [("/w/package.json", "dependencies.md"), ("uv.lock", "dependencies.md"),
+                           ("/w/.github/workflows/ci.yml", "delivery.md"), ("/w/Dockerfile", "delivery.md"),
+                           ("/w/db/migrations/0007_total_cents.py", "migrations.md")]:
+            with self.subTest(path=path):
+                decision = run("Edit", {"file_path": path}, [LOADED, build, test])
+                self.assertIn(f"plumb-build's {name} isn't loaded", decision["permissionDecisionReason"])
+                self.assertFalse(held("Edit", {"file_path": path}, [LOADED, build, test, read(name)]))
+        # The file's skill is held for too, and an edit elsewhere needs neither.
+        decision = run("Write", {"file_path": "/w/go.mod"}, [LOADED])
+        self.assertIn("plumb-build, plumb-build's dependencies.md and plumb-test aren't loaded",
+                      decision["permissionDecisionReason"])
+        self.assertFalse(held("Edit", {"file_path": "/w/app/models.py"}, [LOADED, build, test]))
+        # Codex names the file in apply_patch's text.
+        patch = {"input": "*** Begin Patch\n*** Update File: requirements.txt\n@@\n-a==1\n+a==2\n*** End Patch"}
+        self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
+
+    def test_counts_a_skill_a_host_preloads_into_an_agent(self):
+        # Claude Code's agent `skills:` field writes each skill as one entry, as a Skill call's load does.
+        def preload(name):
+            return {"type": "user", "message": {"role": "user", "content": [
+                {"type": "text", "text": f"<command-message>{name}</command-message>"},
+                {"type": "text", "text": skill_loaded(name)}]}}
+        self.assertFalse(held("Edit", {"file_path": "a.py"},
+                              ["brief", preload("plumb"), preload("plumb-review"), preload("plumb-test")]))
 
     def test_reads_a_transcript_path_that_json_escapes(self):
         # A Windows path's backslashes arrive escaped in the hook's JSON input.

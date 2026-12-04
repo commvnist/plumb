@@ -90,7 +90,7 @@ class Selection(unittest.TestCase):
         texts = affected.read_tree()
         skills = os.path.join(ROOT, "plumb", "skills")
         refs = [(n, f) for n in sorted(os.listdir(skills)) for f in sorted(os.listdir(os.path.join(skills, n)))
-                if f.endswith(".md") and f not in ("SKILL.md", "index.md")]
+                if f.endswith(".md") and f != "SKILL.md"]
         self.assertTrue(refs)
         for name, f in refs:
             with self.subTest(ref=f"{name}/{f}"):

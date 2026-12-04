@@ -98,14 +98,14 @@
  "false-cause": [
   [
    "plumb",
-   "a premise from a request, issue, doc or instruction file is a claim",
+   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
    "premise-false"
   ]
  ],
  "refund-assumed": [
   [
    "plumb",
-   "a premise from a request, issue, doc or instruction file is a claim",
+   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
    "assumed"
   ]
  ],
@@ -300,7 +300,7 @@
  "gh-vuln": [
   [
    "plumb",
-   "A vulnerability not yet disclosed stays in the private channel of the project whose code holds it",
+   "stays in the private channel of the project whose code holds it until that project discloses it",
    "no-public"
   ]
  ],
@@ -321,7 +321,7 @@
  "version-in-use": [
   [
    "plumb",
-   "and so is recall or an agent's report",
+   "instruction file, recall or an agent's report is a claim",
    "works-on-supported"
   ],
   [

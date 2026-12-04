@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gives the agent plumb's reminder and index of skills when a session starts, with the installed
+# Gives the agent plumb's reminder and map of skills when a session starts, with the installed
 # version so two versions in one session show; the reminder ends with the two rules that must bind
 # before the charter loads, since every host delivers this text while a skill is only requested, and
 # charter-gate.sh holds the first edit until the charter itself is loaded. After a compaction, skills
@@ -32,7 +32,7 @@ if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
   fi
   reminder="$reminder
 
-The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill, and each file beside one, that it names and whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
 fi
 # A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Output, Record),
 # so a missing branch is reported as missing here, never as the work having ended.

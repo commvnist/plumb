@@ -1,6 +1,8 @@
 # Plumb: operate, runbooks and postmortems
 
-Part of plumb-operate, read where its Runbooks and postmortems section says; the reply ends in its Output.
+Part of plumb-operate, read whole where its opening names it; the reply ends in its Output.
+
+## Runbooks and postmortems
 
 A runbook is a how-to for one situation, its parts **When** (the situation, the signal that shows it, and what users feel while it lasts); **Needs** (the access and tools its steps use, held by whoever is on call); **Steps** (numbered, each one command or action with the output that shows it worked, what to do when it doesn't, and its way back where it has one); **Escalate** (to whom, and the condition that calls for it: a step's output that doesn't match, or the time past which service isn't restored); **Last verified** (when its steps last ran, in a rehearsal or a drill). It counts as verified only by that run, made with the on-call role's access (charter rule 16). A runbook followed again for the same cause, or an alert whose response is always the same steps, is toil: the reply offers under Suggestions the fix that removes the cause, else the automation that runs the steps, with what the runs cost now, counted from the runbook's or the incident log's past runs.
 

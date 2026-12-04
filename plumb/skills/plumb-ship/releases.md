@@ -1,6 +1,6 @@
 # Plumb: ship, releases
 
-Part of plumb-ship, read where its Changelogs and releases section says; the reply ends in its Output.
+Part of plumb-ship, read whole where its opening names it; the reply ends in its Output.
 
 From when a vulnerability in what the project ships is confirmed, any report the project's rules or the law they name require (to a regulator or CSIRT) is put to the operator with its recipient and deadline, as plumb-debug's step 4 does for exposed data; that report is not the public disclosure charter rule 21 holds back. An operator who asks to publish a vulnerability not yet disclosed is first told that publishing discloses the hole. A security fix and its release for every line the project supports are built and checked in the private channel (the host's private fork for an advisory where it has one) before the disclosure date agreed with the reporter. They are then published together with the advisory in the form the host or ecosystem reads (affected and fixed version ranges, identifiers, severity, credit as the reporter wants it) and a changelog Security entry naming the identifiers and what users must do. Each message to whoever reported it is text to send on a yes, by the channel the report came through, stating what the project now knows (received, reproduced or not with the run, severity, the fix's state, the date proposed) and asking only what the advisory needs from them (the date, credit as they want it).
 

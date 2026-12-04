@@ -7,11 +7,24 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "check-reply.sh")
+CHARTER = os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")
 
 
-def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",)):
-    """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts."""
+def charter_load():
+    """The transcript entry a Skill load of the charter writes: its whole text in one entry."""
+    with open(CHARTER) as f:
+        body = f.read().split("\n---\n", 1)[1]
+    return json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": body}]}},
+                      separators=(",", ":"), ensure_ascii=False) + "\n"
+
+
+def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
+         charter=True):
+    """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
+    in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+        if charter:
+            t.write(charter_load())
         for text in list(earlier) + [last_reply]:
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
@@ -95,7 +108,6 @@ class CheckReply(unittest.TestCase):
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
             "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Waiting on:** none\n- **Unchecked:** CI",
-            "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
             # Lines quoted for sending are the text's own order, not the reply's.
@@ -103,6 +115,40 @@ class CheckReply(unittest.TestCase):
         ]:
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))
+
+    def test_names_the_order_of_only_the_lines_the_reply_used(self):
+        reason = stop("The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n"
+                      "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]
+        self.assertIn("in this order: Decided, Verified, Unchecked.", reason)
+
+    def test_names_each_bold_lead_outside_the_list(self):
+        # The shapes of Sonnet 5.5 replies at 1d16e98: a made-up label bold-led like a report line.
+        answer = stop("Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column\n"
+                      "- **Half-up, not Python's default:** rounds 8.585 up", earlier=())
+        self.assertEqual(answer["decision"], "block")
+        self.assertIn("(Irreversible migration, Half-up, not Python's default)", answer["reason"])
+        self.assertNotIn("out of the charter's order", answer["reason"])
+
+    def test_asks_for_only_the_named_defects_to_change(self):
+        for reply in ["Fixed it.\n\n- **Verified:** V1\n- **Done:** fix(cart): round",
+                      "Commit message:\n\n```\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"]:
+            with self.subTest(reply=reply[:30]):
+                reason = stop(reply, earlier=())["reason"]
+                self.assertIn("with only the defects named here changed", reason)
+                self.assertNotIn("the operator reads only the last reply", reason)
+
+    def test_judges_form_only_in_a_reply_the_charter_governs(self):
+        # A recipe, or a project's own headings, in a session that never loaded the charter is no plumb report.
+        for reply in ["Here is how to make the bread.\n\n**Steps:**\n1. Mix flour and water.\n2. Bake.\n\n"
+                      "**Why:** a hot oven sets the crust.",
+                      "Sure.\n\n## Unknowns\n\nNone so far.",
+                      "Your checklist:\n\n- **Tests:** run them\n- **Done:** ship it"]:
+            with self.subTest(reply=reply[:30]):
+                self.assertIsNone(stop(reply, earlier=(), charter=False))
+                self.assertEqual(stop(reply, earlier=())["decision"], "block")
+        # Credit in quoted text is held whatever the session loaded.
+        self.assertEqual(stop("```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```", earlier=(),
+                              charter=False)["decision"], "block")
 
     def test_a_form_note_leaves_the_projects_own_form_standing(self):
         # The project's rules and the operator outrank plumb's formats (charter, first paragraph): a project that
@@ -117,11 +163,11 @@ class CheckReply(unittest.TestCase):
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
             line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
-        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Every"}
+        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Replies"}
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
         self.assertEqual(hook, charter)
-        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Every"]
+        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Replies"]
         with open(HOOK) as f:
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
         self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")

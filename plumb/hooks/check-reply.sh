@@ -4,8 +4,10 @@
 # trailer naming an AI) would reach the repository from the operator's own paste. Charter rule 19 holds for that
 # text too: when quoted text in the last reply credits an AI tool, the turn goes on once with a note to remove
 # it. Prose outside quoted text is the agent's own reply to the operator: only its report labels' form is
-# judged there, and since the project's rules and the operator outrank plumb's formats, that note names the
-# exception; only the credit check holds whatever the project sets. Said once: a turn already continued by a stop hook ends as it is.
+# judged there, and only in a reply the charter governs; since the project's rules and the operator outrank
+# plumb's formats, that note names the exception; only the credit check holds whatever the project sets. Every
+# defect found is named in one note, and the reply is sent again with only those changed. Said once: a turn
+# already continued by a stop hook ends as it is.
 input=$(cat)
 
 printf '%s' "$input" | grep -Eq '"stop_hook_active" *: *true' && exit 0
@@ -13,9 +15,9 @@ printf '%s' "$input" | grep -Eq '"stop_hook_active" *: *true' && exit 0
 # read only where the input has no such field (Copilot CLI), since Claude Code writes it asynchronously and
 # its last line may still be the previous reply.
 reply=$(printf '%s' "$input" | grep -Eo '"last_assistant_message" *: *"([^"\\]|\\.)*"' | head -n 1)
+transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
+  | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
 if [ -z "$reply" ]; then
-  transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
-    | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
   [ -r "$transcript" ] || exit 0
   # The text of the last assistant entry that has any.
   reply=$(grep '"type":"assistant"' "$transcript" | grep '"type":"text"' | tail -n 1 \
@@ -52,7 +54,6 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Suggestions'
 # A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
-label=""
 prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
   | awk '# A fence closes only on its own character, at least as long, with nothing after it (CommonMark), so a
          # shorter fence quoted inside a longer one stays quoted.
@@ -63,17 +64,34 @@ prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
            if (substr(run, 1, 1) == substr(open, 1, 1) && length(run) >= length(open) && rest ~ /^[[:space:]]*$/) { open = ""; next }
          }
          !open')
-printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
-# The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
-# stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
-order=""
-printf '%s\n' "$prose" | sed -n 's/^- \*\*\([A-Z][a-z ]*\):\*\*.*/\1/p' \
-  | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
+# A reply the charter governs: one made with the charter in the agent's context since the last compaction,
+# else, where the transcript can't be read, one that already sets a listed label as a `- **Label:**` line. A
+# recipe, a reply in another project's form or a quoted list in any other reply is no report.
+used=$(printf '%s\n' "$prose" | sed -n 's/^- \*\*\([^*]*\):\*\*.*/\1/p')
+if [ -r "$transcript" ]; then
+  sh "$(dirname "$0")/loaded.sh" "$transcript" | grep -qx plumb && governed=1
+else
+  printf '%s\n' "$used" | grep -Eqx "$LABELS" && governed=1
+fi
+label="" order="" invented=""
+if [ -n "${governed:-}" ]; then
+  printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
+  # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
+  # stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
+  printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
-[ -n "$credit$label$order" ] || exit 0
+  # A bullet bold-led by a word no list holds reads as a report line that isn't one (3 of 16 Sonnet 5.5 replies
+  # at 1d16e98), where Form makes bold mark nothing else.
+  invented=$(printf '%s\n' "$used" | grep -Evx "$LABELS" | awk 'NF && !seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
+fi
+[ -n "$credit$label$order$invented" ] || exit 0
 
+again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference"
+except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
 reason=""
-[ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, in the template's order, and bold marks nothing else: send the whole reply again in that form, unless the project's rules or the operator's words set the form it used, which the charter ranks above its own: then say so in one line and send nothing else."
-[ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order ($(printf '%s' "$LABELS" | sed 's/|/, /g')); a skimming operator finds each line by where it stands: send the whole reply again with them in that order, unless the project's rules or the operator's words set the order it used: then say so in one line and send nothing else."
-[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): send the whole reply again, report included, with that line gone from the quoted text, since the operator reads only the last reply."
+[ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, and bold marks nothing else."
+[ -n "$invented" ] && reason="${reason:+$reason }plumb: this reply bold-leads a bullet with a label outside the charter's list ($invented): make each a plain sentence, or move its text under the listed line it belongs to."
+[ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order; a skimming operator finds each line by where it stands, so they go in this order: $(printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i } ($0 in at) && !seen[$0]++ { u[at[$0]] = $0 } END { for (i = 1; i <= n; i++) if (i in u) printf "%s%s", (k++ ? ", " : ""), u[i] }')."
+[ -n "$label$invented$order" ] && reason="$reason Then $again, $except."
+[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"
