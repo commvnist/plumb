@@ -28,6 +28,8 @@ if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
 
 The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
 fi
+# A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Output, Record),
+# so a missing branch is reported as missing here, never as the work having ended.
 # Records (charter Output, Record) are named only at a start that carries no earlier conversation (startup,
 # clear, Copilot's new): a resumed, forked or compacted session carries its own. Their opening lines are
 # quoted as data, so no session writes to or reports from another's.
@@ -36,7 +38,7 @@ if [ -n "$gitdir" ] && [ -d "$gitdir/plumb" ] && ! printf '%s' "$input" | grep -
   if [ -n "$records" ]; then
     list=$(printf '%s\n' "$records" | while IFS= read -r f; do
       b=${f#"$gitdir/plumb/"}; b=${b%/*}
-      git show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (branch gone)"
+      git show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"
       printf -- '- %s, branch %s%s:\n' "$f" "$b" "$state"
       head -n 2 "$f" | cut -c1-300 | sed 's/^/  > /'
     done)

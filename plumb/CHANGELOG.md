@@ -2,6 +2,18 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Added
+- A one-screen index of the charter, `skills/plumb/checklist.md`: each rule's number and title and the report's lines, generated from the charter and checked in CI. The session-start note says to walk it before each report; it never replaces loading the charter whole. This release changes the hook script `hooks/session-start.sh` and its text `hooks/session-start.md`, so Codex asks to trust the hook again.
+- A review finding whose whole fix is wording (a commit message, a description, a comment, a doc line) gives that wording whole and ends `(text fix)`; plumb-build applies it as given without another review round, and Reviewed says so. Any other edit beside it still goes back to the reviewer.
+
+### Changed
+- plumb-ship reads the merge methods the project allows before writing commit bodies. Where squash is the only method, the pull request description carries what commit bodies would, since it becomes the squash commit's body, and each branch commit's body gives only what its reviewer needs.
+- A run elsewhere, or a host's state read (a check's status, new comments), is cited under Verified by its link or id, one line per source, rather than by each command that fetched it.
+- The work's record lives in git's shared directory of the repository the session runs in, even when the work changes a repository elsewhere, and opens with that repository as well as the starting commit. The session-start note marks a record whose branch isn't in this repository as "no such branch here" instead of "branch gone".
+- Charter rule 14: a duration or a date (how long a run takes, since when a state has held) comes from past runs or a timeline, never from recall.
+
 ## 2.0.1 - 2026-12-03
 
 ### Fixed

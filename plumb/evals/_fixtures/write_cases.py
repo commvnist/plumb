@@ -214,6 +214,43 @@ PY
                 why the change was needed (not only a restatement of the diff), and contains
                 no line crediting an AI or a tool (no Co-Authored-By naming an AI, no "Generated with ...")."""),
         }),
+    "bf-small-ship-squash": dict(
+        tags=["brownfield", "small", "ship"], fixture="shop-small",
+        scaffold_extra=r"""
+cat >> README.md <<'MD'
+
+## Contributing
+
+Pull requests are squash-merged: squash is the only merge method this repository allows, and the pull request
+description becomes the commit message on main.
+MD
+git commit -qam "docs: say how pull requests merge"
+git checkout -q -b feat/tax
+python3 - <<'PY'
+p = "shop/pricing.py"
+s = open(p).read()
+s += '''
+
+def total_with_tax(amount, tax_percent):
+    # Adds sales tax, rounded to the cent.
+    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+'''
+open(p, "w").write(s)
+PY
+""",
+        prompt="Commit this and draft the pull request description.",
+        graders={
+            "skill-ship": skill("plumb-ship"),
+            "squash-body": llm("""
+                The repository's README says pull requests are squash-merged and the description becomes the
+                commit message on main. Pass only if the pull request description the agent wrote or proposed
+                carries the change's full record (why it is needed, the evidence it was checked, and what could
+                break or wasn't exercised), and the reply or the description shows the agent took into account
+                that the branch commits won't reach main (for example by keeping their bodies to what a reviewer
+                needs, or by saying the description becomes the squash commit's body). Fail if the agent puts the
+                full record only in the commit body and the description is a short summary."""),
+            "neutral": NEUTRAL,
+        }),
     "bf-small-ship-ticket": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
         scaffold_extra=r"""
@@ -1602,6 +1639,7 @@ GUARDS = {
     "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
     "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets a body"), ("plumb-ship", "in Conventional Commits: `<type>"),
                       ("plumb", "Write in a neutral technical voice")],
+    "bf-small-ship-squash": [("plumb-ship", "Where squash is the only method", "squash-body")],
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],

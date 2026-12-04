@@ -46,7 +46,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
 
 Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say, unless its template gives it a none (Waiting on says none; Reviewed says why no review ran) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
 
-Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory (`.git/plumb/<branch>`, outside your working tree and never committed); the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
+Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed), even when the work changes a repository elsewhere, which the file names; the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
 
 - the format's head lines: Done (what now exists and where to start reading; anything left is in the opening sentence); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
 - **Waiting on:** what the work needs from you, the next step and its skill first, each yes and question numbered, with any text to be posted shown in full under it

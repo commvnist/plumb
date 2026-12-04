@@ -75,7 +75,7 @@ class SessionStart(unittest.TestCase):
                 f.write("claims\n")
             out = run(False, cwd=d)
             self.assertIn("A plumb record from earlier work is not this session's", out)
-            self.assertIn("2026-12-03T05-24Z, branch fix/x (branch gone):", out)
+            self.assertIn("2026-12-03T05-24Z, branch fix/x (no such branch here):", out)
             self.assertIn("  > Fix the parse_price crash.", out)
             self.assertNotIn("V1", out)
             self.assertNotIn(".claims", out)

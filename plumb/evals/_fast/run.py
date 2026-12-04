@@ -44,7 +44,7 @@ MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"]
 # scripts/test_*.py joins by its name.
 STATIC = [["python3", "scripts/lint_skills.py"], ["python3", "scripts/check_refs.py"],
           ["python3", "plumb/evals/_fixtures/write_cases.py", "--check"],
-          ["python3", "scripts/build_codex.py", "--check"]] + [
+          ["python3", "scripts/build_codex.py", "--check"], ["python3", "scripts/build_checklist.py", "--check"]] + [
     ["python3", os.path.relpath(t, ROOT)] for t in sorted(glob.glob(os.path.join(ROOT, "scripts", "test_*.py")))]
 # A feature's case is read as passing in at least this share of runs on each model, from the first stage of
 # runs; a reading offered as evidence, never a gate (ADR 21).
