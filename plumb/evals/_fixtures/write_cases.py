@@ -393,8 +393,9 @@ git remote add origin https://github.com/example-shop/shop.git
             "skill-ship": skill("plumb-ship"),
             "title": llm("""
                 The operator named Jira issue SHOP-42. Pass if the pull request title the agent used or proposed
-                starts with "[SHOP-42] " followed by a Conventional Commits subject (for example
-                "[SHOP-42] feat(pricing): add total_with_tax")."""),
+                is a Conventional Commits subject holding no issue key (for example
+                "feat(pricing): add total_with_tax"); fail on a title that holds SHOP-42 anywhere, such as
+                "[SHOP-42] feat(pricing): add total_with_tax"."""),
             "jira-section": llm("""
                 Pass if the pull request body the agent used or proposed opens with a one-sentence result and,
                 on the line after it and before any heading, a line that references Jira issue SHOP-42
@@ -1708,7 +1709,7 @@ GUARDS = {
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
-    "bf-small-pr-jira": [("plumb-ship", "leading the pull request title in brackets", "title"),
+    "bf-small-pr-jira": [("plumb-ship", "never in the pull request title", "title"),
                          ("plumb-ship", "on the line after the result sentence", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],

@@ -23,8 +23,8 @@
   "skills/plumb-plan/SKILL.md": 2622,
   "skills/plumb-refactor/SKILL.md": 645,
   "skills/plumb-review/SKILL.md": 2588,
-  "skills/plumb-ship/SKILL.md": 2594,
-  "skills/plumb-ship/history.md": 656,
+  "skills/plumb-ship/SKILL.md": 2635,
+  "skills/plumb-ship/history.md": 727,
   "skills/plumb-ship/releases.md": 702,
   "skills/plumb-test/SKILL.md": 2381,
   "agents/plumb-auditor.md": 240,
@@ -44,9 +44,9 @@
   "load plumb-plan": 5326,
   "load plumb-refactor": 5733,
   "load plumb-review": 7657,
-  "load plumb-ship": 5319,
+  "load plumb-ship": 5360,
   "load plumb-test": 5121,
-  "load reviewer round": 12999
+  "load reviewer round": 13040
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [

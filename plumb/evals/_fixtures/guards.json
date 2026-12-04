@@ -108,7 +108,7 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "leading the pull request title in brackets",
+   "never in the pull request title",
    "title"
   ],
   [

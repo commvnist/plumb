@@ -32,7 +32,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MANIFEST = os.path.join(ROOT, "plumb", ".claude-plugin", "plugin.json")
 CHANGELOG = os.path.join(ROOT, "plumb", "CHANGELOG.md")
-# A pull request title, and so its squash commit, may lead with a Jira key: "[PROJ-123] fix: ...".
+# plumb-ship keeps issue keys out of the title, but a squash subject may still lead with one left in by hand: "[PROJ-123] fix: ...".
 SUBJECT = re.compile(r"^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w+)(\([^)]*\))?(!)?: ")
 BREAKING = re.compile(r"^BREAKING[ -]CHANGE: ", re.M)
 TYPE_BUMPS = {"feat": "minor", "fix": "patch", "perf": "patch"}

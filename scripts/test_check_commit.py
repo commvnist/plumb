@@ -138,7 +138,7 @@ class CheckCommit(unittest.TestCase):
                        check=True, env=old)
         self.assertFalse(run_hook(self.repo, "git commit -m 'nothing to commit'"))
 
-    def test_asks_a_merge_commit_for_its_reason_not_a_conventional_subject(self):
+    def test_asks_a_kept_merge_commit_for_its_reason_not_a_conventional_subject(self):
         # git's default merge message ("Merge branch 'side'") gives no reason the branch took the other; a merge
         # has no subject convention of its own here, so only the reason is asked for.
         def merge_side(how):
@@ -160,6 +160,10 @@ class CheckCommit(unittest.TestCase):
                 self.tearDown(); self.setUp()
                 out = merge_side(how)
                 self.assertEqual("merge commit with no body" in out, asked)
+                # The reason is read only where the merge keeps commits; under squash or rebase the merge never
+                # reaches the shared branch, and the host's own update button makes the same commit.
+                self.assertEqual("where it squashes or rebases, this merge never reaches the shared branch" in out, asked)
+                self.assertNotIn("undo it", out)
                 self.assertNotIn("isn't Conventional Commits", out)
                 self.assertNotIn("It has no body", out)
         # git pull that merges writes the same commit.

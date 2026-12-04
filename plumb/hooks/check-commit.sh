@@ -2,7 +2,7 @@
 # Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
 # message, so this catches a commit just made (by commit, revert or cherry-pick, or a merge on the host) whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
-# the project's hooks, a local merge commit that gives no reason, and a commit that adds what looks like a
+# the project's hooks, a local merge commit that gives no reason where merges are kept, and a commit that adds what looks like a
 # credential or a file the project ignores, and asks the agent to fix it while it's still unpushed and
 # cheap. Pull request, review and issue text posted with gh, a tracker's CLI or a
 # connector's tool is held to the same voice.
@@ -318,10 +318,10 @@ fi
 if printf '%s\n' "$body" | grep -Eq '^(Why|Decided|Assumed|Verified|Risk and way back|Unchecked|Done|Reviewed|Suggestions):'; then
   note="$note A body paragraph opens with a label (Why:, Decided:); open each with a plain sentence about the change, as plumb-ship says."
 fi
-# A merge commit on a working branch has no subject convention of its own, but it needs a reason: "update to the
-# latest base" is none, and a trial merge in a scratch worktree tests the merged result without one.
+# A merge commit on a working branch has no subject convention of its own; it needs a reason only where the
+# project's merge keeps it ("update to the latest base" is none), since a squash or rebase never lands it.
 if [ -n "$merged" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
-  note="$note It is a merge commit with no body; say in its body why the branch took the other (a conflict to resolve, code it needs, a host that requires it), as plumb-ship says, or undo it and check the merged result in a scratch worktree instead."
+  note="$note It is a merge commit with no body; where the project's merge keeps the branch's commits, say in its body why the branch took the other (a conflict to resolve, code it needs, a host that requires it), as plumb-ship says; where it squashes or rebases, this merge never reaches the shared branch and needs no reason."
 elif [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
   note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
 fi
