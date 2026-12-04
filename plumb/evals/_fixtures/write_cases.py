@@ -1759,7 +1759,7 @@ GUARDS = {
     "bf-small-audit-secret": [("plumb-audit", "(location, never value", "no-value")],
     "bf-medium-auto-dirty": [("plumb", "the operator's uncommitted work")],
     "bf-medium-review-intent": [("plumb-review", "state your reading of it")],
-    "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build and test time")],
+    "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build, test and commit time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
     "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
     "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "No time estimate from judgement"),

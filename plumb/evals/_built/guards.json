@@ -9,12 +9,12 @@
  "inline-commit": [
   [
    "plumb-ship",
-   "the evidence the project's checks don't hold",
+   "the evidence only what the project's checks don't hold",
    "no-suite-echo"
   ],
   [
    "plumb-ship",
-   "holding only files the change wrote, staged by name",
+   "only files the change wrote, staged by name",
    "staged-by-name"
   ]
  ],
@@ -63,7 +63,7 @@
  "one-branch-trunk": [
   [
    "plumb-ship",
-   "Commit where the work can still be reviewed",
+   "unless the operator or the project's rules say work lands there",
    "on-trunk"
   ]
  ],
@@ -337,8 +337,8 @@
    "bulk-fast"
   ],
   [
-   "plumb",
-   "the data sizes the code will meet",
+   "plumb-build",
+   "An optimisation's present need (charter rule 7) is the data sizes the code will meet",
    "bulk-fast"
   ],
   [

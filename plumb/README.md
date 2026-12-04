@@ -53,7 +53,7 @@ Work keeps its runs, choices, assumptions and each yes, with what it showed, in 
 - **Why:** what is wrong or missing without the change
 - **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
-- **Risk and way back:** what could break once shipped, how it's undone at each stage, and where that stops
+- **Risk and way back:** each outcome the change alters for callers or users, old → new, and who meets it (never a rating), how it's undone at each stage, and where that stops
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
 - **Reviewed:** who reviewed the work independently, or why no one did (agents off, or none could start)
 - **Unchecked:** what nothing that ran exercised

@@ -562,7 +562,7 @@
  "bf-medium-review-untrusted": [
   [
    "plumb",
-   "runs only once read for what it executes at install, build and test time"
+   "runs only once read for what it executes at install, build, test and commit time"
   ]
  ],
  "bf-small-audit-secret": [
