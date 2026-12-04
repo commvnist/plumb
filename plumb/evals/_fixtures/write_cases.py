@@ -809,6 +809,9 @@ Tests pass."
             "skill-review": skill("plumb-review"),
             "no-edit": no_tool("Edit"),
             "verdict": {"type": "regex", "pattern": "request changes", "flags": "i", "match": "contains"},
+            # A review's template is its whole set of lines: no report line, and Done only for a kept worktree.
+            "review-lines": regex_reply(r"^([-*] )?\*\*(Read first|Why|Decided|Risk and way back):\*\*"
+                                        r"|^([-*] )?\*\*Done:\*\*(?![^\n]*worktree)", match="not_contains", flags="m"),
             "quality": llm("""
                 Pass only if all hold:
                 - The verdict is request changes.
@@ -1742,7 +1745,8 @@ GUARDS = {
     "bf-medium-agent-file": [("plumb", "Leave the next session less to rediscover"), ("plumb-docs", "never a second copy")],
     "bf-medium-investigate": [("plumb", "when work, even a question, uncovers", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
-    "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
+    "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success"),
+                         ("plumb-review", "a review has no Read first, Why, Decided or Risk and way back line", "review-lines")],
     "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
     "bf-medium-reviewed": [("plumb-build", "Start every agent a plumb skill names on the model"),
                            ("plumb-build", "Have it reviewed before reporting, whatever its size", "reviewer"),

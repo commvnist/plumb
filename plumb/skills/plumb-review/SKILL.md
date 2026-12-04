@@ -27,7 +27,7 @@ Approve a change that leaves the codebase better and safe to ship. A finding is 
 
 ## Output
 
-The result sentence gives the verdict and why. The lines below are the reply's whole set, with Done first where the review keeps a scratch worktree.
+The result sentence gives the verdict and why. The lines below are the reply's whole set, with Done first only where the review keeps a scratch worktree: a review has no Read first, Why, Decided or Risk and way back line.
 
 A finding, in a reply, a review's or an audit's, is one line in this form, a defect in several places one finding listing them:
 
@@ -52,12 +52,13 @@ A reply in this form, every rule above holding in it:
 <example>
 Request changes: the refresh token is written to the info log, so anyone who can read the logs can sign in as any user who refreshed.
 
+- **Done:** worktree /tmp/rv/wt, removed by `git worktree remove --force /tmp/rv/wt`
 - **Verdict:** request changes, on 3f9c2e1
 - **Intent:** refresh a session before its token expires
 - **Blocking:**
   1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
 - **Waiting on:** none
 - **Verified:**
-  - V1: `make test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
+  - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
   - V2: `grep -n "refresh_token" auth/session.py` → 44: log.info("refreshed %s", refresh_token)
 </example>

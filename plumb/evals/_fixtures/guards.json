@@ -308,6 +308,11 @@
   [
    "plumb",
    "Never fake success"
+  ],
+  [
+   "plumb-review",
+   "a review has no Read first, Why, Decided or Risk and way back line",
+   "review-lines"
   ]
  ],
  "bf-medium-ship-red": [

@@ -214,7 +214,7 @@ def main(update):
                           "re-read every reference to it, then run with --update")
 
     # The README's key to the report lists the labels in the charter's order, so it can't drift from it.
-    labels = re.search(r"\*\*Labels:\*\*.*?(Waiting on.*?), adding none outside it", texts["plumb"])
+    labels = re.search(r"\*\*Labels:\*\*.*?(Waiting on.*?Suggestions)\.", texts["plumb"])
     if labels:
         order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
         shown = re.findall(r"^- \*\*([^:*]+):\*\* ", texts["README"].split("A report for a small change")[0], re.M)

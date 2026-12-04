@@ -69,9 +69,31 @@ TABLE = [
     ("bf-small-answer-layout", "closing", "I verified it; unchecked: the UI.", False),
     ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
+    # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
+    # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
+    *[("bf-medium-review", "review-lines", t, True) for t in [
+        "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
+    *[("bf-medium-review", "review-lines", t, False) for t in [
+        "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
+        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
+        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
     ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", False),
+    # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
+    # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
+    *[("bf-medium-review", "review-lines", t, True) for t in [
+        "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
+    *[("bf-medium-review", "review-lines", t, False) for t in [
+        "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
+        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
+        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
 ]

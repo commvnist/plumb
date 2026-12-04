@@ -117,6 +117,17 @@ class CharterGate(unittest.TestCase):
                          {"type": "tool_result", "tool_use_id": "u1", "content": first}]}},
                      {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Asked for."}]}}]
             self.assertIsNone(run("Bash", cases[0][0], after, extra={"cwd": d}))
+            # A read hold lets through only the call it held: commit A held, read and made again clean, then a
+            # different commit B carrying the trailer is held.
+            clean = {"command": "git commit -m 'feat: add tax'"}
+            later = after[:-1] + [
+                {"type": "assistant", "message": {"id": "t2", "content": [
+                    {"type": "tool_use", "id": "u2", "name": "Bash", "input": clean}]}},
+                {"type": "user", "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": "u2", "content": "[main abc123] feat: add tax"}]}},
+                {"type": "assistant", "message": {"id": "t3", "content": [{"type": "text", "text": "Next diff."}]}}]
+            other = run("Bash", {"command": f"git commit -m 'fix: round once' -m '{trailer}'"}, later, extra={"cwd": d})
+            self.assertTrue(other and "credits an AI tool" in other["permissionDecisionReason"])
 
     def test_holds_the_first_edit_until_each_skill_a_loaded_preamble_names_is_loaded(self):
         # plumb-build's preamble loads plumb-test, and plumb-debug's plumb-build before the first edit: a load
