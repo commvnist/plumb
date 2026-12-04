@@ -30,6 +30,11 @@ def charter_opening():
     return next(line for line in lines if line.strip())
 
 
+def skill_loaded(name):
+    with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
+        return "Base directory for this skill: /p/skills/" + name + "\n\n" + f.read()
+
+
 LOADED = "Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening() + "\n\n## Rules\n\n" + charter_mark()
 
 
@@ -78,6 +83,77 @@ class CharterGate(unittest.TestCase):
         for tool, tool_input, transcript, expected in cases:
             with self.subTest(tool=tool, tool_input=tool_input):
                 self.assertEqual(held(tool, tool_input, transcript), expected)
+
+    def test_holds_a_commit_whose_message_credits_an_ai_before_it_is_made(self):
+        # 7 of 8 commit replies at fadb8a1 wrote the host's trailer, amended it out after the commit and narrated
+        # both; held before the commit, there is no amend, no changed hash and nothing to narrate.
+        trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "msg.txt"), "w") as f:
+                f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n\n" + trailer + "\n")
+            with open(os.path.join(d, "clean.txt"), "w") as f:
+                f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n")
+            cases = [
+                ({"command": "git commit -q -F - <<'EOF'\nfeat: add tax\n\nWhy.\n\n" + trailer + "\nEOF"}, True),
+                ({"command": f"git commit -m 'feat: add tax' -m '{trailer}'"}, True),
+                ({"command": "git add x && git commit -q -F " + os.path.join(d, "msg.txt")}, True),
+                ({"command": "git commit -q -F msg.txt"}, True),
+                ({"command": "git commit -q -F clean.txt"}, False),
+                ({"command": "git commit -m 'feat: add tax' -m 'Why it is needed.'"}, False),
+                ({"command": "git commit-tree abc -p HEAD -m review"}, False),
+            ]
+            for tool_input, expected in cases:
+                with self.subTest(command=tool_input["command"][:40]):
+                    decision = run("Bash", tool_input, [LOADED], extra={"cwd": d})
+                    self.assertEqual(bool(decision) and "credits an AI tool" in decision["permissionDecisionReason"],
+                                     expected)
+            # Once the hold is read in an earlier turn, the same call goes through: the operator or the project
+            # may ask for the line, and the hold names that.
+            first = run("Bash", cases[0][0], [LOADED], extra={"cwd": d})["permissionDecisionReason"]
+            after = [LOADED,
+                     {"type": "assistant", "message": {"id": "t1", "content": [
+                         {"type": "tool_use", "id": "u1", "name": "Bash", "input": cases[0][0]}]}},
+                     {"type": "user", "message": {"content": [
+                         {"type": "tool_result", "tool_use_id": "u1", "content": first}]}},
+                     {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Asked for."}]}}]
+            self.assertIsNone(run("Bash", cases[0][0], after, extra={"cwd": d}))
+            # A read hold lets through only the call it held: commit A held, read and made again clean, then a
+            # different commit B carrying the trailer is held.
+            clean = {"command": "git commit -m 'feat: add tax'"}
+            later = after[:-1] + [
+                {"type": "assistant", "message": {"id": "t2", "content": [
+                    {"type": "tool_use", "id": "u2", "name": "Bash", "input": clean}]}},
+                {"type": "user", "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": "u2", "content": "[main abc123] feat: add tax"}]}},
+                {"type": "assistant", "message": {"id": "t3", "content": [{"type": "text", "text": "Next diff."}]}}]
+            other = run("Bash", {"command": f"git commit -m 'fix: round once' -m '{trailer}'"}, later, extra={"cwd": d})
+            self.assertTrue(other and "credits an AI tool" in other["permissionDecisionReason"])
+
+    def test_holds_the_first_edit_until_each_skill_a_loaded_preamble_names_is_loaded(self):
+        # plumb-build's preamble loads plumb-test, and plumb-debug's plumb-build before the first edit: a load
+        # asked only in prose is often skipped, and the proof plumb-test carries goes with it.
+        build, test, debug = (skill_loaded(n) for n in ("plumb-build", "plumb-test", "plumb-debug"))
+        decision = run("Edit", {"file_path": "a.py"}, [LOADED, build])
+        self.assertTrue(decision and HELD in decision["permissionDecisionReason"])
+        self.assertIn("plumb-test isn't loaded", decision["permissionDecisionReason"])
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, test]))
+        decision = run("Edit", {"file_path": "a.py"}, [LOADED, debug, test])
+        self.assertIn("plumb-build isn't loaded", decision["permissionDecisionReason"])
+        decision = run("Edit", {"file_path": "a.py"}, [debug])
+        self.assertIn("the plumb charter, plumb-test and plumb-build aren't loaded", decision["permissionDecisionReason"])
+        # Held once for a set: the repeat from a later turn goes through.
+        refusal = {"type": "tool_result", "is_error": True, "content": run("Edit", {"file_path": "a.py"}, [LOADED, build])["permissionDecisionReason"]}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, refusal]))
+        # A skill whose text was read only part way is not loaded.
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, test.rstrip("\n").rsplit("\n", 1)[0]]))
+        # A search, diff or listing that prints a skill's last line has not loaded it; a read of the whole file has.
+        last = test.rstrip("\n").rsplit("\n", 1)[1]
+        grep = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "skills/plumb-test/SKILL.md:42:" + last}]}}
+        diff = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "@@ -40,3 +40,3 @@\n " + last}]}}
+        whole = {"type": "user", "message": {"content": [{"type": "tool_result", "content": test}]}}
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, grep]))
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, diff]))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, whole]))
 
     def test_holds_once_so_work_that_isnt_code_can_go_on(self):
         first = run("Write", {"file_path": "notes.md"}, ["write notes"])
@@ -133,6 +209,65 @@ class CharterGate(unittest.TestCase):
             with open(agent, "a") as f:
                 f.write(json.dumps(entry({"type": "tool_result", "content": first["permissionDecisionReason"]})) + "\n")
             self.assertIsNone(call())
+
+    def test_holds_every_call_of_the_turn_a_hold_falls_in(self):
+        # One model turn's parallel calls (one message id, as Claude Code's transcript writes them): a hold on the
+        # first holds the rest of that turn, and only a call from a later turn, once the hold was read, goes on.
+        def call(turn, use):
+            return {"type": "assistant", "message": {"id": turn, "role": "assistant", "content": [
+                {"type": "tool_use", "id": use, "name": "Edit", "input": {"file_path": "tests/test_a.py"}}]}}
+        reason = run("Edit", {"file_path": "tests/test_a.py"}, ["fix it"])["permissionDecisionReason"]
+        hold = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "toolu_1", "is_error": True, "content": reason}]}}
+        turn = ["fix it", call("msg_A", "toolu_1"), hold, call("msg_A", "toolu_2")]
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, turn))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, turn + [call("msg_B", "toolu_3")]))
+        self.assertIn("every call in this step is held", reason)
+        self.assertNotIn("compaction", reason)
+        # The compaction sentence comes only after a compaction.
+        boundary = {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}
+        self.assertIn("After a compaction", run("Edit", {"file_path": "a.py"}, [boundary])["permissionDecisionReason"])
+
+    def test_holds_an_edit_to_a_path_of_one_kind_until_the_file_that_governs_it_is_loaded(self):
+        build, test = skill_loaded("plumb-build"), skill_loaded("plumb-test")
+
+        def read(name):
+            with open(os.path.join(ROOT, "skills", "plumb-build", name)) as f:
+                return {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
+        for path, name in [("/w/package.json", "dependencies.md"), ("uv.lock", "dependencies.md"),
+                           ("/w/.github/workflows/ci.yml", "delivery.md"), ("/w/Dockerfile", "delivery.md"),
+                           ("/w/db/migrations/0007_total_cents.py", "migrations.md")]:
+            with self.subTest(path=path):
+                decision = run("Edit", {"file_path": path}, [LOADED, build, test])
+                self.assertIn(f"plumb-build's {name} isn't loaded", decision["permissionDecisionReason"])
+                self.assertFalse(held("Edit", {"file_path": path}, [LOADED, build, test, read(name)]))
+        # The file's skill is held for too, and an edit elsewhere needs neither.
+        decision = run("Write", {"file_path": "/w/go.mod"}, [LOADED])
+        self.assertIn("plumb-build, plumb-build's dependencies.md and plumb-test aren't loaded",
+                      decision["permissionDecisionReason"])
+        self.assertFalse(held("Edit", {"file_path": "/w/app/models.py"}, [LOADED, build, test]))
+        # Codex names the file in apply_patch's text.
+        patch = {"input": "*** Begin Patch\n*** Update File: requirements.txt\n@@\n-a==1\n+a==2\n*** End Patch"}
+        self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
+
+    def test_holds_a_write_to_the_record_in_either_place_until_record_md_is_loaded(self):
+        # The record's second place, under the temporary directory where a host refuses git's (record.md).
+        with open(os.path.join(ROOT, "skills", "plumb", "record.md")) as f:
+            record = {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
+        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/tmp/plumb_records/shop/main/2026-12-04T06-00Z"]:
+            with self.subTest(path=path):
+                decision = run("Write", {"file_path": path}, [LOADED])
+                self.assertIn("record.md isn't loaded", decision["permissionDecisionReason"])
+                self.assertFalse(held("Write", {"file_path": path}, [LOADED, record]))
+
+    def test_counts_a_skill_a_host_preloads_into_an_agent(self):
+        # Claude Code's agent `skills:` field writes each skill as one entry, as a Skill call's load does.
+        def preload(name):
+            return {"type": "user", "message": {"role": "user", "content": [
+                {"type": "text", "text": f"<command-message>{name}</command-message>"},
+                {"type": "text", "text": skill_loaded(name)}]}}
+        self.assertFalse(held("Edit", {"file_path": "a.py"},
+                              ["brief", preload("plumb"), preload("plumb-review"), preload("plumb-test")]))
 
     def test_reads_a_transcript_path_that_json_escapes(self):
         # A Windows path's backslashes arrive escaped in the hook's JSON input.

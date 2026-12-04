@@ -9,7 +9,10 @@ only a change that installs nothing. The largest bump across the commits wins. W
 files has no tag yet (it was bumped by hand), that version is released as it is.
 
 Whether a change releases, and at what bump, is decided here alone: CI asks the same functions about a
-pull request (--check-pr) as the release job asks about the commits on main.
+pull request (--check-pr), reading its title, labels, changed files and every commit body on the branch, as
+the release job asks about the commits on main; a branch footer that makes the change major must show in the
+title or a label, which the squash commit the release job reads keeps. The release job applies the changelog
+checks the pull request passed to the section it is about to publish, and publishes nothing when one fails.
 
 Writes the version into the plugin manifest and Codex files, turns the changelog's "## Unreleased"
 section into the version's section, writes that section to NOTES_PATH as the release notes, and prints
@@ -29,7 +32,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MANIFEST = os.path.join(ROOT, "plumb", ".claude-plugin", "plugin.json")
 CHANGELOG = os.path.join(ROOT, "plumb", "CHANGELOG.md")
-# A pull request title, and so its squash commit, may lead with a Jira key: "[PROJ-123] fix: ...".
+# plumb-ship keeps issue keys out of the title, but a squash subject may still lead with one left in by hand: "[PROJ-123] fix: ...".
 SUBJECT = re.compile(r"^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w+)(\([^)]*\))?(!)?: ")
 BREAKING = re.compile(r"^BREAKING[ -]CHANGE: ", re.M)
 TYPE_BUMPS = {"feat": "minor", "fix": "patch", "perf": "patch"}
@@ -65,22 +68,41 @@ def entries(text, heading="Unreleased"):
     return [] if not found else re.findall(r"^- .*", text[found[1]:found[2]], re.M)
 
 
-def pr_problems(title, labels, files, changelog):
-    """What stops a pull request from merging as it stands, by the rules the release job applies."""
+def changelog_problems(bump, changelog):
+    """What the Unreleased section lacks for a release of this bump: the checks the pull request and the release
+    job both apply."""
     problems = []
-    if "release:none" in labels and any(installed(f) for f in files):
-        problems.append("release:none holds back a change users would install from main: "
-                        + ", ".join(f for f in files if installed(f)))
-        return problems
-    bump = bump_for(title, "", labels, files)
     listed = entries(changelog)
     if bump and not listed:
         problems.append(f"this pull request releases a {bump} version: add what changes for users under "
                         "'## Unreleased' in plumb/CHANGELOG.md")
-    breaking_log = any(e.startswith("- Breaking:") for e in listed)
-    if listed and (bump == "major") != breaking_log:
-        problems.append(f"the bump ({bump}) and the changelog's breaking entries (present: {breaking_log}) disagree")
+    breaking = [e.startswith("- Breaking:") for e in listed]
+    if listed and (bump == "major") != any(breaking):
+        problems.append(f"the bump ({bump}) and the changelog's breaking entries (present: {any(breaking)}) disagree")
+    if bump == "major" and any(breaking):
+        if breaking != sorted(breaking, reverse=True):
+            problems.append("a major version's section opens with its Breaking entries: move each '- Breaking:' "
+                            "entry above every other entry under '## Unreleased'")
+        found = section(changelog, "Unreleased")
+        if not re.search(r"^### Upgrade steps$", changelog[found[1]:found[2]], re.M):
+            problems.append("a major version's section holds '### Upgrade steps', the edits users make, in the "
+                            "order they run")
     return problems
+
+
+def pr_problems(title, labels, files, changelog, body=""):
+    """What stops a pull request from merging as it stands, by the rules the release job applies. body holds
+    every commit message on the branch, whose footers the merge may carry."""
+    if "release:none" in labels and any(installed(f) for f in files):
+        return ["release:none holds back a change users would install from main: "
+                + ", ".join(f for f in files if installed(f))]
+    bump = bump_for(title, "", labels, files)
+    problems = []
+    if bump != "major" and bump_for(title, body, labels, files) == "major":
+        problems.append("a commit on the branch carries a BREAKING CHANGE footer, but the title doesn't make the "
+                        "change major: put `!` after the title's type, or add a release:major label, so the commit "
+                        "the release job reads says so")
+    return problems + changelog_problems(bump, changelog)
 
 
 def next_version(version, bump):
@@ -101,10 +123,10 @@ def section(text, heading):
     return match.start(), match.end(), len(text) if end == -1 else end + 1
 
 
-def changelog_for(text, version, day=None):
+def changelog_for(text, version, day=None, compare=None):
     """The changelog with the Unreleased section turned into version's, headed with its release date
-    (Keep a Changelog), and that section's body as release notes. Raises ValueError where Unreleased
-    holds no entry."""
+    (Keep a Changelog) and, given (last tag, URL of the diff from it), a link to that diff, and that section's
+    body as release notes. Raises ValueError where Unreleased holds no entry."""
     day = day or datetime.date.today().isoformat()
     found = section(text, version)
     if found:
@@ -113,8 +135,9 @@ def changelog_for(text, version, day=None):
     if not found or not entries(text):
         raise ValueError(f"nothing under '## Unreleased' in plumb/CHANGELOG.md to release as {version}")
     start, body, end = found
-    notes = text[body:end].strip() + "\n"
-    return text[:start] + f"## {version} - {day}\n" + text[body:], notes
+    link = f"[Changes since {compare[0]}]({compare[1]})\n\n" if compare else ""
+    notes = link + text[body:end].strip() + "\n"
+    return text[:start] + f"## {version} - {day}\n\n" + link + text[body:].lstrip("\n"), notes
 
 
 def git(*args):
@@ -138,10 +161,15 @@ def main(notes_path):
     bumps = [(subject, bump_for(subject, body, pr_labels(sha), git("show", "--name-only", "--format=", sha).split()))
              for sha, subject, body in commits]
 
+    with open(CHANGELOG) as f:
+        log_text = f.read()
     if git("tag", "--list", f"v{current}").strip():
         bump = max((b for _, b in bumps), key=ORDER.index, default=None)
         if not bump:
             return
+        problems = changelog_problems(bump, log_text)
+        if problems:
+            sys.exit("\n".join(problems))
         version = next_version(current, bump)
     else:
         version = current
@@ -151,11 +179,11 @@ def main(notes_path):
         f.write(json.dumps(manifest, indent=2) + "\n")
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "build_codex.py")], check=True,
                    stdout=subprocess.DEVNULL)
-    with open(CHANGELOG) as f:
-        try:
-            text, notes = changelog_for(f.read(), version)
-        except ValueError as e:
-            sys.exit(str(e))
+    compare = (last_tag, f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/compare/{last_tag}...v{version}")
+    try:
+        text, notes = changelog_for(log_text, version, compare=compare)
+    except ValueError as e:
+        sys.exit(str(e))
     with open(CHANGELOG, "w") as f:
         f.write(text)
     with open(notes_path, "w") as f:
@@ -165,8 +193,9 @@ def main(notes_path):
 
 def check_pr(base):
     files = git("diff", "--name-only", f"{base}...HEAD").split()
+    body = git("log", "--format=%B", f"{base}..HEAD")
     with open(CHANGELOG) as f:
-        problems = pr_problems(os.environ["TITLE"], os.environ.get("LABELS", "").split(), files, f.read())
+        problems = pr_problems(os.environ["TITLE"], os.environ.get("LABELS", "").split(), files, f.read(), body)
     for p in problems:
         print(p)
     return 1 if problems else 0

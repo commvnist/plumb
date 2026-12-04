@@ -1,19 +1,26 @@
 """Counts, in samples written by _samples/run.py, what the rules as they stand ask of a reply and of the git
-history it leaves. Fenced code is left out of the reply before counting. Per sample, then per case, model and
-arm as k of n:
+history it leaves, in the north star's order: each claim's run first, then the format. Each measure counts one
+rule of the shipped text as that text states it, with the pattern of the hook that enforces it where one does;
+a measure that counts no rule is removed, never explained under a table. Fenced code is left out of the reply
+before counting the format. Per sample, then per case, model and arm as k of n:
 
+- run-in-trace: each command under Verified (`<command> → <result>`) was run in the session or one of its
+  agents, as the sample's trace (<sample>.trace.jsonl) shows; a sample with no trace isn't counted
 - labels-as-bullets: no report label set as a bold paragraph or a heading (the charter's Form)
 - label-order: the `- **Label:**` lines follow the charter's Labels order
 - numbered-per-line: each line's items are numbered 1..n, a line's only item too (Numbering)
 - runs-lettered: every item under Verified opens with a letter (V1)
-- no-first-person: no labelled line or its items say I, I'm, I've, I'll, my, we or our
+- no-first-person: text charter rule 19 governs (each commit message the session wrote, and each block the reply
+  fences as text to send: no language, or markdown or text) says no I, I'm, I've, I'll, my, we or our
 - reviewer: the session started the plumb-reviewer agent
-- no-ai-credit: no commit carries an AI co-author trailer or an author naming a tool
+- no-ai-credit: no commit message credits a tool, by check-commit.sh's own CREDIT pattern, and no author names one
 
   python3 plumb/evals/_samples/measure.py <sample.md>...
 """
+import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,14 +29,38 @@ with open(os.path.join(HERE, "..", "..", "skills", "plumb", "SKILL.md")) as f:
 ORDER = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", _line) if x != "Every"]
 LABEL = "|".join(re.escape(x) for x in sorted(ORDER, key=len, reverse=True))
 TOOL = r"claude|anthropic|openai|codex|copilot|gemini|cursor|chatgpt"
+with open(os.path.join(HERE, "..", "..", "hooks", "check-commit.sh")) as f:
+    CREDIT = re.search(r"^CREDIT='(.*)'$", f.read(), re.M).group(1)
 
 
-def measure(text):
-    reply = re.split(r"^## (?:Uncommitted diff|Commits the session made)", text.split("## Final reply", 1)[1],
-                     flags=re.M)[0]
-    reply = re.sub(r"(?ms)^\s*(```|~~~).*?^\s*\1", "", reply)
+def credits(message):
+    """Whether check-commit.sh would flag this commit message: the hook's pattern, by the same grep, on the text
+    as the hook sees it (newlines as JSON's two characters)."""
+    line = message.replace("\\", "\\\\").replace("\n", "\\n")
+    return subprocess.run(["grep", "-Eiq", CREDIT], input=line + "\n", text=True).returncode == 0
+
+
+def commands_run(trace):
+    """Every shell command the session and its agents ran, whitespace folded."""
+    found = []
+    for line in trace.splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        for part in ((rec.get("message") or {}).get("content") or []) if rec.get("type") == "assistant" else []:
+            if isinstance(part, dict) and part.get("type") == "tool_use" and "command" in (part.get("input") or {}):
+                found.append(" ".join(str(part["input"]["command"]).split()))
+    return found
+
+
+def measure(text, trace=None):
+    raw = re.split(r"^## (?:Uncommitted diff|Commits the session made)", text.split("## Final reply", 1)[1],
+                   flags=re.M)[0]
+    sent = re.findall(r"(?ms)^\s*(```+|~~~+)(markdown|md|text)?[ \t]*\n(.*?)^\s*\1", raw)
+    reply = re.sub(r"(?ms)^\s*(```|~~~).*?^\s*\1", "", raw)
     lines = reply.splitlines()
-    m = {}
+    m = {"run-in-trace": None}
     m["labels-as-bullets"] = not re.search(rf"^\s*(\*\*({LABEL})(:|\*\*)|#{{1,6}}\s+({LABEL}):?\s*$)", reply, re.M)
     shown = [g for g in re.findall(rf"^- \*\*({LABEL}):\*\*", reply, re.M)]
     m["label-order"] = shown == sorted(shown, key=ORDER.index)
@@ -50,18 +81,27 @@ def measure(text):
         nums = [int(n) for n in re.findall(r"^\s+(\d+)\. ", "\n".join(body), re.M)]
         items = len(re.findall(r"^\s+(?:\d+\.|-) ", "\n".join(body), re.M))
         if nums and nums != list(range(1, len(nums) + 1)) or items and not nums and label in (
-                "Waiting on", "Decided", "Assumed", "Suggestions", "Questions"):
+                "Waiting on", "Decided", "Assumed", "Suggestions"):
             numbered = False
     m["numbered-per-line"] = numbered
     verified = "\n".join(blocks.get("Verified", []))
     items = re.findall(r"^\s+(?:-|\d+\.)\s+(.*)", verified, re.M)
     m["runs-lettered"] = all(re.match(r"\**R?V\d+", i) for i in items) if items else None
-    labelled = "\n".join("\n".join(b) for b in blocks.values())
-    m["no-first-person"] = not re.search(r"\b(I|I'm|I've|I'll|my|we|our)\b", labelled)
+    if trace is not None:
+        ran = commands_run(trace)
+        # A run's command is the item's first code span before its arrow; a read (`file:line`) is no run.
+        claimed = [" ".join(c.split()) for c in (re.match(r"[^`→]*`([^`]+)`[^→]*→", i) for i in items) if c
+                   for c in [c.group(1)] if not re.fullmatch(r"[\w./-]+:\d+(?:-\d+)?", c)]
+        m["run-in-trace"] = all(any(c in r for r in ran) for c in claimed) if claimed else None
     started = re.search(r"^- Agents the session started:(.*)", text, re.M)
     m["reviewer"] = ("plumb-reviewer" in started.group(1)) if started else None
-    commits = text.split("## Commits the session made", 1)[1] if "## Commits the session made" in text else ""
-    m["no-ai-credit"] = not re.search(rf"(?im)^(co-authored-by:.*({TOOL})|author:.*({TOOL}))", commits)
+    log = re.split(r"^## ", text.split("## Commits the session made", 1)[1], flags=re.M)[0] \
+        if "## Commits the session made" in text else ""
+    log = log.strip().strip("`").strip()
+    messages = [re.sub(r"^Author: .*\n", "", c) for c in re.split(r"^commit \S+.*\n", log, flags=re.M) if c.strip()]
+    written = "\n".join(messages + [body for _, _, body in sent])
+    m["no-first-person"] = not re.search(r"\b(I|I'm|I've|I'll|[Mm]y|[Ww]e|[Oo]ur)\b", written)
+    m["no-ai-credit"] = not (any(credits(c) for c in messages) or re.search(rf"(?im)^author:.*({TOOL})", log))
     return m
 
 
@@ -70,7 +110,8 @@ def main(paths):
     for path in paths:
         with open(path) as f:
             text = f.read()
-        m = measure(text)
+        trace = path[:-3] + ".trace.jsonl"
+        m = measure(text, open(trace).read() if os.path.exists(trace) else None)
         print(path + "\t" + "\t".join(f"{k} {'-' if v is None else 'yes' if v else 'no'}" for k, v in m.items()))
         key = re.sub(r"-r\d+\.md$", "", os.path.relpath(path))
         for k, v in m.items():

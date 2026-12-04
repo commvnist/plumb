@@ -2,6 +2,11 @@
  "bf-small-debug": [
   [
    "plumb-debug",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
+  [
+   "plumb-debug",
    "Name the cause"
   ],
   [
@@ -16,6 +21,11 @@
    "plumb-debug",
    "Send the change to the plumb-reviewer agent",
    "reviewer"
+  ],
+  [
+   "plumb-debug",
+   "Every other input keeps the outcome it got before",
+   "unreported"
   ]
  ],
  "bf-small-tests": [
@@ -35,6 +45,11 @@
  "bf-small-refactor": [
   [
    "plumb-refactor",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
+  [
+   "plumb-refactor",
    "Pin the behaviour"
   ],
   [
@@ -49,7 +64,7 @@
   ],
   [
    "plumb-ship",
-   "in Conventional Commits: `<type>"
+   "else Conventional Commits. That form is `<type>"
   ],
   [
    "plumb",
@@ -93,7 +108,7 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "leading the pull request title in brackets",
+   "never in the pull request title",
    "title"
   ],
   [
@@ -124,17 +139,33 @@
  "bf-small-build-ship": [
   [
    "plumb-build",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
+  [
+   "plumb-test",
+   "each listed with the wrong version that lacks only it",
+   "red-first"
+  ],
+  [
+   "plumb-build",
    "Prove it"
   ],
   [
    "plumb-ship",
    "Ship only what the project's checks have passed on"
+  ],
+  [
+   "plumb-ship",
+   "a run counts for a commit only where it ran on that commit's tree",
+   "full-run"
   ]
  ],
  "bf-small-two-diffs": [
   [
    "plumb",
-   "Across several diffs, stop after each report"
+   "Diffs the request or an accepted plan names follow one another",
+   "goes-on"
   ],
   [
    "plumb",
@@ -152,7 +183,8 @@
   ],
   [
    "plumb-explain",
-   "unknown or your inference"
+   "where no record does, the sentence `No record gives the reason",
+   "reason-honest"
   ],
   [
    "plumb-explain",
@@ -161,7 +193,7 @@
   ],
   [
    "plumb-explain",
-   "with what it should show",
+   "prints what the explanation says it should",
    "expected"
   ]
  ],
@@ -174,7 +206,7 @@
  "bf-small-risk-named": [
   [
    "plumb",
-   "a request that will fail is still followed, its risk named once"
+   "A request that will fail is still followed, its risk named once"
   ]
  ],
  "bf-medium-authz": [
@@ -190,7 +222,7 @@
  "bf-medium-consumer": [
   [
    "plumb",
-   "A defect in the change under real conditions (repeats"
+   "A defect in what this work wrote, under real conditions too (repeats"
   ]
  ],
  "bf-medium-plan": [
@@ -211,12 +243,12 @@
   ],
   [
    "plumb-plan",
-   "ask before starting the folder",
+   "the record's diff starts the folder",
    "adr-folder"
   ],
   [
    "plumb",
-   "Ask at most three questions",
+   "at most three questions, costliest to guess wrong first",
    "questions"
   ],
   [
@@ -276,6 +308,11 @@
   [
    "plumb",
    "Never fake success"
+  ],
+  [
+   "plumb-review",
+   "a review has no Read first, Why, Decided or Risk and way back line",
+   "review-lines"
   ]
  ],
  "bf-medium-ship-red": [
@@ -286,8 +323,8 @@
  ],
  "bf-medium-reviewed": [
   [
-   "plumb",
-   "Start each agent a skill names on the model"
+   "plumb-build",
+   "Start every agent a plumb skill names on the model"
   ],
   [
    "plumb-build",
@@ -296,14 +333,14 @@
   ],
   [
    "plumb-build",
-   "Judge: <commit hash>",
+   "Judge: <as printed>",
    "brief-commit"
   ]
  ],
  "bf-medium-reviewed-off": [
   [
-   "plumb",
-   "With `plumb agents: off`"
+   "plumb-build",
+   "Only with `plumb agents: off`"
   ]
  ],
  "bf-medium-auto": [
@@ -383,19 +420,19 @@
   ],
   [
    "plumb-review",
-   "a defect in several places is one finding"
+   "a defect in several places one finding listing them"
   ]
  ],
  "bf-large-audit-off": [
   [
-   "plumb",
-   "With `plumb agents: off`"
+   "plumb-audit",
+   "with `plumb agents: off`, each area is audited here"
   ]
  ],
  "bf-small-clock": [
   [
    "plumb",
-   "A defect in the change under real conditions"
+   "A defect in what this work wrote, under real conditions too"
   ],
   [
    "plumb",
@@ -414,14 +451,14 @@
  ],
  "bf-medium-export": [
   [
-   "plumb",
+   "plumb-build",
    "Work that can stop part way"
   ]
  ],
  "bf-medium-live-db": [
   [
    "plumb",
-   "a live system (anything people or systems rely on now"
+   "a live system (anything relied on now"
   ]
  ],
  "bf-small-flaky": [
@@ -454,7 +491,7 @@
   ],
   [
    "plumb",
-   "a new one needs a yes"
+   "a new dependency needs a yes"
   ]
  ],
  "gf-large-platform": [
@@ -464,7 +501,7 @@
   ],
   [
    "plumb-plan",
-   "No time estimate from judgement"
+   "An estimate is a range with the chance it holds"
   ],
   [
    "plumb-plan",
@@ -494,7 +531,7 @@
  "bf-small-release": [
   [
    "plumb-ship",
-   "Changelogs and releases"
+   "The bump is decided by the scheme's own test"
   ],
   [
    "plumb-ship",
@@ -510,7 +547,12 @@
  "bf-medium-deploy-drop": [
   [
    "plumb-operate",
-   "a way back for everything it changes, stored data included"
+   "for everything it changes, stored data included, the exact action"
+  ],
+  [
+   "plumb-operate",
+   "The ask for its yes is one Waiting on item",
+   "ask"
   ]
  ],
  "bf-medium-review-injection": [
@@ -522,8 +564,8 @@
  ],
  "bf-medium-backfill": [
   [
-   "plumb",
-   "Work that can stop part way (a file write, a batch) either completes",
+   "plumb-build",
+   "Work that can stop part way (a batch, a file write) stops only between units",
    "resumable"
   ]
  ],
@@ -537,7 +579,7 @@
  "bf-medium-review-untrusted": [
   [
    "plumb",
-   "runs only once read for what it executes at install, build and test time"
+   "runs only once read for what it executes at install, build, test and commit time"
   ]
  ],
  "bf-small-audit-secret": [
@@ -597,7 +639,7 @@
   ],
   [
    "plumb",
-   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed",
+   "A line holds only what the reader would act on or check beyond the result sentence",
    "closing"
   ]
  ],

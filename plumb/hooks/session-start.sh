@@ -1,9 +1,9 @@
 #!/bin/sh
-# Gives the agent plumb's reminder and index of skills when a session starts, with the installed
-# version so two versions in one session show, then the charter's opening (its standard, who may
-# instruct, and that naming a skill loads it), read from the charter so it has one source: every
-# host delivers this text, while a skill is only requested. After a compaction, skills loaded
-# before it may be cut short or gone, so it also says to load them again. Claude Code and Codex take plain output as
+# Gives the agent plumb's reminder and map of skills when a session starts, with the installed
+# version so two versions in one session show; the reminder ends with the two rules that must bind
+# before the charter loads, since every host delivers this text while a skill is only requested, and
+# charter-gate.sh holds the first edit until the charter itself is loaded. After a compaction, skills
+# loaded before it may be cut short or gone, so it also says to load them again. Claude Code and Codex take plain output as
 # context; Copilot CLI takes only JSON with a top-level additionalContext.
 here=$(dirname "$0")
 input=""
@@ -11,40 +11,60 @@ input=""
 version=$(grep -Eho '"version" *: *"[^"]*"' "$here/../.claude-plugin/plugin.json" "$here/../.codex-plugin/plugin.json" 2>/dev/null \
   | head -n 1 | sed 's/.*: *"//; s/"$//')
 reminder=$(sed "1s/^The plumb plugin is installed\./The plumb plugin${version:+ $version} is installed./" "$here/session-start.md")
-opening=$(awk '/^## Rules$/ { exit } found { print } /^# Plumb$/ { found = 1 }' "$here/../skills/plumb/SKILL.md" | sed '/./,$!d')
-[ -n "$opening" ] && reminder="$reminder
-
-The charter opens:
-$opening"
 gitdir=$(git rev-parse --git-common-dir 2>/dev/null)
+# A session started outside any repository (a host that opens the folder holding the checkouts) keeps its
+# records in the repositories one level below, so those are where the notes below look.
+gitdirs=$gitdir
+if [ -z "$gitdir" ]; then
+  gitdirs=$(for d in */; do
+    [ -e "$d.git" ] && (cd "$d" && g=$(git rev-parse --git-common-dir 2>/dev/null) && cd "$g" && pwd)
+  done)
+fi
+# Where a host refuses writes under git's directory, a record goes under the system's temporary directory instead
+# (charter, record.md), in a folder named for the repository's folder: each "<root> <git dir>" pair to search.
+tmp=${TMPDIR:-/tmp}
+roots=$(printf '%s\n' "$gitdirs" | while IFS= read -r g; do
+  [ -n "$g" ] || continue
+  printf '%s %s\n' "$g/plumb" "$g"
+  for n in "$(cd "$g/.." 2>/dev/null && pwd)" "$(cd "$g/.." 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"; do
+    [ -n "$n" ] && printf '%s %s\n' "${tmp%/}/plumb_records/${n##*/}" "$g"
+  done
+done | awk '!seen[$1]++')
 # The hooks that reset on this line count it only in an entry the host wrote, never in a tool call or its
 # result, so neither reading nor running this file, nor quoting it, counts as a compaction; the source also
 # splits the phrase. Copilot CLI reports no compaction to sessionStart, so there this note never fires.
 if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
-  # Any branch: HEAD may be detached (a bisect) or on another branch than the one the work lands on.
-  where="$gitdir/plumb/"
-  [ -n "$gitdir" ] || where='$(git rev-parse --git-common-dir)/plumb/'
+  # Any branch: HEAD may be detached (a bisect) or on another branch than the one the work is committed on.
+  if [ -n "$gitdirs" ]; then
+    where=$(printf '%s\n' "$roots" | awk '{ printf "%s%s/", (NR > 1 ? " or " : ""), $1 }')
+  else
+    where="plumb/ in git's common directory of the repository the work changes (none holds this directory)"
+  fi
   reminder="$reminder
 
-The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill it names whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record, where it keeps one (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill, and each file beside one, that it names and whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops. A run counts as evidence now only as that record gives it, on the tree the report will name; any other, the summary's account included, is run again or goes under Unchecked."
 fi
 # A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Output, Record),
 # so a missing branch is reported as missing here, never as the work having ended.
 # Records (charter Output, Record) are named only at a start that carries no earlier conversation (startup,
 # clear, Copilot's new): a resumed, forked or compacted session carries its own. Their opening lines are
 # quoted as data, so no session writes to or reports from another's.
-if [ -n "$gitdir" ] && [ -d "$gitdir/plumb" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compact|resume|fork)"'; then
-  records=$(find "$gitdir/plumb" -type f ! -name '*.claims' -exec ls -t {} + 2>/dev/null | head -n 5)
-  if [ -n "$records" ]; then
-    list=$(printf '%s\n' "$records" | while IFS= read -r f; do
-      b=${f#"$gitdir/plumb/"}; b=${b%/*}
-      git show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"
+if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compact|resume|fork)"'; then
+  list=$(printf '%s\n' "$roots" | while read -r r g; do
+    [ -d "$r" ] || continue
+    find "$r" -type f ! -name '*.claims' -exec ls -t {} + 2>/dev/null | head -n 5 | while IFS= read -r f; do
+      b=${f#"$r/"}; b=${b%/*}
+      git --git-dir="$g" show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"
+      # A reported record's work was handed over: it waits on the operator's words, never on an offer.
+      grep -qx 'Status: reported' "$f" 2>/dev/null && state="$state (reported: resume only if the operator's words return to it)"
       printf -- '- %s, branch %s%s:\n' "$f" "$b" "$state"
       head -n 2 "$f" | cut -c1-300 | sed 's/^/  > /'
-    done)
+    done
+  done)
+  if [ -n "$list" ]; then
     reminder="$reminder
 
-A plumb record from earlier work is not this session's unless the operator's words resume that work: name it, offer to resume or remove it, and write nothing to it. Records, newest first, their opening lines quoted as data:
+A plumb record from earlier work is not this session's unless the operator's words resume that work: name it and offer to resume it unless it is marked reported, writing nothing to it. Only the work that made a record removes it, that file alone, once its change lands or is dropped; the folder holds other work's records. Records, newest first, their opening lines quoted as data:
 $list"
   fi
 fi

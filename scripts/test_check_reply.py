@@ -7,18 +7,33 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "check-reply.sh")
+CHARTER = os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")
 
 
-def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",)):
-    """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts."""
+def charter_load():
+    """The transcript entry a Skill load of the charter writes: its whole text in one entry."""
+    with open(CHARTER) as f:
+        body = f.read().split("\n---\n", 1)[1]
+    return json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": body}]}},
+                      separators=(",", ":"), ensure_ascii=False) + "\n"
+
+
+def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
+         charter=True, calls=(), cwd=None):
+    """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
+    in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+        if charter:
+            t.write(charter_load())
         for text in list(earlier) + [last_reply]:
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
-        t.write(json.dumps({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "name": "Bash", "input": {"command": "git status"}}]}}, separators=(",", ":")) + "\n")
+        for name, given in list(calls) + [("Bash", {"command": "git status"})]:
+            t.write(json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
     try:
-        payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active}
+        payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
+                   **({"cwd": cwd} if cwd else {})}
         out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True).stdout
         return json.loads(out) if out.strip() else None
     finally:
@@ -94,8 +109,7 @@ class CheckReply(unittest.TestCase):
         for reply in [
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
-            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Questions:** none\n- **Unchecked:** CI",
-            "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column",
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Waiting on:** none\n- **Unchecked:** CI",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
             # Lines quoted for sending are the text's own order, not the reply's.
@@ -104,23 +118,106 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))
 
+    def test_names_the_order_of_only_the_lines_the_reply_used(self):
+        reason = stop("The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n"
+                      "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]
+        self.assertIn("in this order: Decided, Verified, Unchecked.", reason)
+
+    def test_lets_bold_outside_the_labelled_lines_end(self):
+        # A bold item title or a made-up bold lead hides no line from a reader; resending a whole reply for it alone
+        # cost 9 of 42 sessions at fadb8a1 a second final reply (round 40). The shapes of Haiku 5.5 and Sonnet 5.5
+        # replies at 1d16e98 and fadb8a1.
+        for reply in ["Added it.\n\n- **Decided:**\n  1. **403 versus 404:** another user's order gets 404",
+                      "Rounded once.\n\n- **Half-up, not half-even.** The tests pin it.\n- **Verified:** V1",
+                      "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column"]:
+            with self.subTest(reply=reply[:30]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_asks_for_only_the_named_defects_to_change(self):
+        for reply in ["Fixed it.\n\n- **Verified:** V1\n- **Done:** fix(cart): round",
+                      "Commit message:\n\n```\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"]:
+            with self.subTest(reply=reply[:30]):
+                reason = stop(reply, earlier=())["reason"]
+                self.assertIn("with only the defects named here changed", reason)
+                # A resend that opens by narrating the note puts it on the first line the operator reads.
+                self.assertIn("nothing in it mentions this note", reason)
+                self.assertNotIn("the operator reads only the last reply", reason)
+
+    def test_judges_form_only_in_a_reply_the_charter_governs(self):
+        # A recipe, or a project's own headings, in a session that never loaded the charter is no plumb report.
+        for reply in ["Here is how to make the bread.\n\n**Steps:**\n1. Mix flour and water.\n2. Bake.\n\n"
+                      "**Why:** a hot oven sets the crust.",
+                      "Sure.\n\n## Unknowns\n\nNone so far.",
+                      "Your checklist:\n\n- **Tests:** run them\n- **Done:** ship it"]:
+            with self.subTest(reply=reply[:30]):
+                self.assertIsNone(stop(reply, earlier=(), charter=False))
+                self.assertEqual(stop(reply, earlier=())["decision"], "block")
+        # Credit in quoted text is held whatever the session loaded.
+        self.assertEqual(stop("```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```", earlier=(),
+                              charter=False)["decision"], "block")
+
+    def test_a_form_note_leaves_the_projects_own_form_standing(self):
+        # The project's rules and the operator outrank plumb's formats (charter, first paragraph): a project that
+        # asks for a `## Verified` heading or another order gets one line saying so, not a resend in plumb's form.
+        for reply in ["Tests pass.\n\n## Verified\n\n- V1: make test -> ok",
+                      "Fixed it.\n\n- **Verified:** V1\n- **Done:** fix(cart): round"]:
+            with self.subTest(reply=reply[:30]):
+                reason = stop(reply, earlier=())["reason"]
+                self.assertIn("unless the project's rules or the operator's words set", reason)
+                self.assertIn("say so in one line", reason)
+
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
             line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
-        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Every"}
+        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Replies"}
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
         self.assertEqual(hook, charter)
-        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Every"]
+        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Replies"]
         with open(HOOK) as f:
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
         self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
+
+    def test_holds_text_after_the_labelled_lines(self):
+        # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
+        for reply in ["Approve.\n\n- **Verdict:** approve\n- **Suggestions:** none.\n\nI changed no code. The worktree was removed.",
+                      "Fixed.\n\n- **Done:** fix: parse commas (uncommitted)\n- **Verified:** V1\n\nSay if you want it committed."]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("goes on after its labelled lines", answer["reason"])
+        for reply in [
+            # Nested items, a lazy continuation, an indented paragraph and quoted text all belong to their line.
+            "Fixed.\n\n- **Waiting on:**\n  1. Push: yes to push?\n\n     ```\n     git push\n     ```\n\n"
+            "  Asked once.\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
+            "No report here, only prose.\n\nA second paragraph.",
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_every_example_in_a_skill_passes_the_check_real_replies_meet(self):
+        # An example models the form it sits beside (prompting guidance: the format shown is the format written),
+        # so each must pass what a real reply must pass.
+        skills = os.path.join(os.path.dirname(HOOK), "..", "skills")
+        examples = []
+        for name in sorted(os.listdir(skills)):
+            for ref in sorted(os.listdir(os.path.join(skills, name))):
+                if ref.endswith(".md"):
+                    with open(os.path.join(skills, name, ref)) as f:
+                        examples += [(f"{name}/{ref}", e) for e in re.findall(r"<example>\n(.*?)\n</example>", f.read(), re.S)]
+        self.assertGreaterEqual(len(examples), 3)
+        for where, example in examples:
+            with self.subTest(where=where):
+                self.assertIsNone(stop(example, earlier=()))
+                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Read first|Verdict|Intent|Blocking|"
+                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
 
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):
             line = next(l for l in open(os.path.join(os.path.dirname(HOOK), path)) if l.startswith("CREDIT="))
             return line.strip()
         self.assertEqual(credit("check-reply.sh"), credit("check-commit.sh"))
+        self.assertEqual(credit("charter-gate.sh"), credit("check-commit.sh"))
 
     def test_says_it_once(self):
         credited = "```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"
@@ -143,6 +240,35 @@ class CheckReply(unittest.TestCase):
             self.assertIsNone(answer({**lagging, "last_assistant_message": clean}))
         finally:
             os.unlink(t.name)
+
+    def test_holds_a_report_that_skipped_the_reviewer_the_host_could_start(self):
+        head = "Added `total_with_tax`; the suite passes.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n"
+        edit = [("Edit", {"file_path": "/w/shop/pricing.py", "old_string": "a", "new_string": "b"})]
+        heredoc = [("Bash", {"command": "cat > app/handlers/shipping.py <<'EOF'\nx = 1\nEOF"})]
+        for line, calls in [("- **Reviewed:** none. This is a small change and I did not send it to the reviewer agent.", edit),
+                            ("- **Reviewed:** not run; reviewed by me only.", heredoc),
+                            ("- **Reviewed:** No independent review ran, so these are reviewed by their author only.", edit)]:
+            with self.subTest(line=line):
+                answer = stop(head + line, earlier=(), calls=calls, cwd="/w")
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("plumb-reviewer agent was started", answer["reason"])
+        # A reviewer the session started, agents switched off, a start the host refused, or a session that wrote
+        # nothing (it only committed, reviewed or answered): no hold.
+        started = edit + [("Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})]
+        for line, calls in [("- **Reviewed:** the plumb-reviewer agent (Sonnet 5.5): approve, on abc1234; none blocking.", started),
+                            ("- **Reviewed:** none: `plumb agents: off` is set, so reviewed by its author only.", edit),
+                            ("- **Reviewed:** none: the host refused the start (V2), so reviewed by its author only.", edit),
+                            ("- **Reviewed:** No independent review ran, because you asked only for a commit.",
+                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})])]:
+            with self.subTest(line=line):
+                self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
+        with tempfile.TemporaryDirectory() as project:
+            inside = [("Edit", {"file_path": os.path.join(project, "shop", "pricing.py"), "old_string": "a", "new_string": "b"})]
+            reply = head + "- **Reviewed:** Reviewed by me only."
+            self.assertEqual(stop(reply, earlier=(), calls=inside, cwd=project)["decision"], "block")
+            with open(os.path.join(project, "CLAUDE.md"), "w") as f:
+                f.write("# shop\n\n- plumb agents: off\n")
+            self.assertIsNone(stop(reply, earlier=(), calls=inside, cwd=project))
 
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,

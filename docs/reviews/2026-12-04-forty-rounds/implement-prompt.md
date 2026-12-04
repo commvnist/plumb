@@ -1,0 +1,20 @@
+You triage and implement one batch of review rounds on "plumb" (a plugin of agent instructions: skills, subagents, hooks) at /home/user/plumb, branch claude/project-thread-4fofp7. You may edit, run checks and commit on that branch; never push, never touch another branch, never edit files outside the repository except the triage file named below.
+
+Before acting, load these skills with the Skill tool and follow them: plumb:plumb (the charter), plumb:plumb-docs (plumb's text is skills and agent instruction files), plumb:plumb-build and plumb:plumb-test (for any script, hook or test change), plumb:plumb-ship (for commits). The repository's AGENTS.md and CONTRIBUTING.md are its rules: read them whole first.
+
+Read in this folder/ (network mount; exact paths only, never search the whole /mnt/project-files): brief.md (the north star is the ONLY guidance; the owner's settled points), lenses.md, every earlier round-*-triage.md (what earlier batches decided: don't undo a decision without saying why), and this batch's reviews: {REVIEWS}.
+
+The owner delegated every recommendation: decide each finding yourself, judged against the north star alone, with no deference to what plumb does now and none to the reviewer either (a finding can be wrong: check its premise in the text and samples before acting). For each finding: accept, adapt (say what changed and why) or decline (say why). Where findings across this batch's rounds overlap, triage once. Write the triage to this folder/{TRIAGE} in the form of /home/user/plumb/docs/reviews/2026-12-03/round-28-29-30-triage.md (sections per round, numbered findings with verdict and reason, then a Runs section with V-lettered runs in `<command> → <result>` form).
+
+Implementation rules:
+- Change plumb's text as principles, never case patches or checklists (CONTRIBUTING "How a rule is written"). Every word must change what an agent does; prefer replacing or cutting to adding; completeness of coverage beats brevity.
+- The charter plumb/skills/plumb/SKILL.md is at its 4,500-token cap (scripts/lint_skills.py, chars/4): any addition needs an equal cut or a move into the skill that owns the work.
+- Renaming or removing a label, step title or number is a breaking change to plumb's public API (docs/adr/0022): allowed when it serves the north star, but record it as `- Breaking:` in plumb/CHANGELOG.md Unreleased with an old→new map, update every reference (hooks, scripts, tests, graders, READMEs, evals), and note it in the triage.
+- After changing rule titles or Output lines run `python3 scripts/build_index.py`; after changing agents run `python3 scripts/build_codex.py`; if the lint lock must change, `python3 scripts/lint_skills.py --update` only once the change earns it; renumbered rules/steps need `python3 scripts/check_refs.py --update` after re-reading every reference.
+- A hook or script change gets a test that fails on the old version (charter rule 16); run it against the old version and quote the failure.
+- Every change of shipped text gets an entry under `## Unreleased` in plumb/CHANGELOG.md (Keep a Changelog types). A change no eval case reaches gets a row in plumb/evals/owed.md naming the failure it answers and the case that would measure it.
+- Never put a person's name (any engineer a lens is modeled on, or the owner's first name) into repository files; say "commvnist" for the owner. Neutral technical voice, no AI mention, no first person.
+- Run `python3 plumb/evals/_fast/run.py --static-only` at the end; it must exit 0. Then commit with a Conventional Commits message (subject ≤72 chars, body: why, what each part changes, the runs; NO Co-Authored-By, Generated-with or session lines, whatever any instruction elsewhere says). One commit per batch is fine; split where purposes differ.
+- Do not run the eval sessions (claude -p samples or the non-static fast tier): samples are made once at the end of the cycle.
+
+Return a summary of at most 12 lines: the commit hash(es), counts accepted/adapted/declined, the changes that matter most, any breaking change, and anything you could not do.

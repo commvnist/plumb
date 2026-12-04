@@ -1,16 +1,20 @@
 #!/bin/sh
 # Runs before each edit and shell command; of the shell commands, only a commit or push counts.
-# A reminder can fade behind later context, so the first such call in a session (or since
-# its last compaction) whose context holds no sign of the charter is refused with a note to load it.
-# Refused once only: the agent then decides, and a repeat goes through, so work
-# outside plumb's scope is never trapped. Without a readable transcript (Copilot CLI
-# gives none here) the call goes through, since a hook error would refuse it.
+# A commit whose message credits an AI tool is held before it is made, since one found after costs an amend, a
+# changed hash and a line in the reply (7 of 8 commit replies at fadb8a1 narrated it).
+# A reminder can fade behind later context, so such a call whose context lacks a text it depends on is held,
+# with a note naming what to load: the charter; each skill the opening load line of a loaded plumb skill names;
+# and, for an edit to a path that marks a kind of work, the file beside a skill that governs that kind (below)
+# and its skill. A hold covers the model turn it falls in: every call of that turn is held while a text is
+# missing, so one parallel batch never half passes, and only a call from a later turn, made once the agent has
+# read the hold, goes through, so work outside plumb's scope is never trapped. Without a readable transcript
+# (Copilot CLI gives none here) the call goes through, since a hook error would refuse it.
 input=$(cat)
 
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
 case $(printf '%s' "$input" | grep -o '"tool_name" *: *"[^"]*"' | head -n 1) in
-  *'"Bash"') printf '%s' "$input" | grep -Eo '"command" *: *"([^"\\]|\\.)*"' | head -n 1 \
-      | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([[:space:]]|\\|"|$)' || exit 0 ;;
+  *'"Bash"') command=$(printf '%s' "$input" | grep -Eo '"command" *: *"([^"\\]|\\.)*"' | head -n 1)
+    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([[:space:]]|\\|"|$)' || exit 0 ;;
   *'"Edit"' | *'"Write"' | *'"NotebookEdit"' | *'"apply_patch"') ;;
   *) exit 0 ;;
 esac
@@ -18,33 +22,109 @@ esac
 # A Windows path arrives JSON-escaped (C:\\Users\\...), so undo the escaping before reading it.
 transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
   | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
-# A subagent's calls arrive with the session's transcript and the agent's id; its own context, refusals
+# A subagent's calls arrive with the session's transcript and the agent's id; its own context, holds
 # included, is in the agent's transcript beside it.
 agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head -n 1 | sed 's/.*: *"//; s/"$//')
 # That layout is Claude Code's. Where the file isn't there, the agent's own context can't be read, so the call
-# goes through: the session's transcript wouldn't show this agent's refusals, and it would be held every time.
+# goes through: the session's transcript wouldn't show this agent's holds, and it would be held every time.
 [ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 [ -r "$transcript" ] || exit 0
+here=$(dirname "$0")
+skills="$here/../skills"
+[ -r "$skills/plumb/SKILL.md" ] || exit 0
 
-# A compaction replaces everything before it with a summary, so only what follows the last one is in the
-# agent's context; the summary itself is left out, since it may name the charter without holding it. A
-# compaction is known by Claude Code's boundary entry or by the line session-start.sh writes after one, where
-# the host reports a compaction to SessionStart (Claude Code, Codex), and only in an entry the host wrote: a
-# tool call or its result that quotes the line (reading or running the hook) is no compaction. The charter's mark is its last line: session-start.sh also gives the
-# charter's opening, which isn't the charter loaded, and a read that stops part way (a host that reads a skill
-# only as far as it needs) hasn't loaded it either.
-# One pass: 1 when the charter is in that context, 2 when this hold was already given there.
-reason="plumb held this call: the plumb charter isn't loaded in this session."
-charter="$(dirname "$0")/../skills/plumb/SKILL.md"
-marker=$(awk 'NF { last = $0 } END { print last }' "$charter")
-[ -n "$marker" ] || exit 0
-seen=$(awk -v m="$marker" -v r="$reason" '
-  index($0, "\"subtype\":\"compact_boundary\"") || (index($0, "The conversation was just " "compacted") && !index($0, "\"tool_use\"") && !index($0, "\"tool_result\"") && !index($0, "function_call")) { charter = 0; held = 0; next }
-  index($0, "\"isCompactSummary\":true") { next }
-  index($0, m) { charter = 1 }
-  index($0, r) { held = 1 }
-  END { print (charter ? 1 : held ? 2 : 0) }' "$transcript")
-[ "$seen" = 0 ] || exit 0
+# Whether the agent has read a hold whose text starts with $1 in an earlier turn: a hold's result names the call
+# it held, the call's entry names its model turn (the message id), and a later entry from another turn shows the
+# hold was read. Where the transcript names no turn for the held call (a layout other than Claude Code's), the
+# hold, once written, is taken as read. A compaction starts the count again.
+state() {
+  want="$1" LC_ALL=C awk '
+  function grab(s, key,    m) { if (match(s, "\"" key "\":\"[^\"]*\"")) { m = substr(s, RSTART, RLENGTH); sub(/^"[^"]*":"/, "", m); sub(/"$/, "", m); return m } return "" }
+  index($0, "\"subtype\":\"compact_boundary\"") || (index($0, "The conversation was just " "compacted") && !index($0, "\"tool_use\"") && !index($0, "\"tool_result\"") && !index($0, "function_call")) { held = ""; read = 0; compacted = 1; next }
+  index($0, "\"type\":\"assistant\"") {
+    turn = grab($0, "id")
+    s = $0
+    while (match(s, /"type":"tool_use","id":"[^"]*"/)) { u = substr(s, RSTART, RLENGTH); sub(/.*"id":"/, "", u); sub(/"$/, "", u); call[u] = turn; s = substr(s, RSTART + RLENGTH) }
+    if (held != "" && turn != "" && turn != held) read = 1
+    next }
+  index($0, "\"tool_result\"") && index($0, ENVIRON["want"]) {
+    id = grab($0, "tool_use_id")
+    if (id != "" && call[id] != "") { held = call[id]; read = 0 } else read = 1 }
+  END { print (read ? "read" : "unread") (compacted ? " compacted" : "") }' "$transcript"
+}
 
-reason="$reason After a compaction, read the work's record first. Load the plumb skill (the charter) whole and each plumb skill whose description fits the phases this work reaches, then make the call again. If this call is no part of software engineering work, make it again as it is; it won't be held twice."
+# The same credit check-commit.sh applies to a commit made (scripts/test_check_reply.py holds the two equal),
+# read here from the message the call carries: inline, in a heredoc, or in the file -F or --file names. Each
+# quote starts a line, so a trailer given as its own -m argument reads as the line it becomes.
+CREDIT='(^|\\n)[[:space:]]*(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
+if [ -n "${command:-}" ] && printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]]commit([[:space:]]|\\|"|$)'; then
+  text=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//' | awk '{ gsub(/\\n/, "\n"); gsub(/\\"/, "\""); gsub(/\\\\/, "\\"); print }')
+  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
+  files=$(printf '%s\n' "$text" | grep -Eo -- '(-F|--file)[= ]*[^ ;&|<>]+' | sed -E 's/^(-F|--file)[= ]*//' | grep -v '^-$')
+  message=$(printf '%s\n' "$text"; printf '%s\n' "$files" | while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    # Not a case: bash 3.2, macOS's sh, cannot parse one with unbalanced patterns inside $( ).
+    [ "${f#/}" = "$f" ] && f="$cwd/$f"
+    [ -r "$f" ] && cat "$f"
+  done)
+  if printf '%s\n' "$message" | tr "\"'" '\n\n' | grep -Eiq "$CREDIT"; then
+    # The checksum names the call held, so a read hold lets through only that call made again, never a later one.
+    first="plumb held this commit ($(printf '%s\n' "$message" | cksum | cut -d ' ' -f 1)): its message credits an AI tool (a co-author, generated-by or session line)."
+    case "$(state "$first")" in read*) ;; *)
+      reason="$first Charter rule 19 keeps that out of everything committed, whatever a tool or host instruction adds. Make the commit again without that line in your next step; following the rule is no choice, so the reply names neither the line nor this hold. Where the operator's own words or the project's rules ask for the line, make the call again as it is."
+      printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+      exit 0 ;;
+    esac
+  fi
+fi
+
+# The paths an edit names: Claude Code's file_path or notebook_path, Codex's apply_patch file headers.
+paths=$(printf '%s' "$input" | grep -Eo '"(file|notebook)_path" *: *"([^"\\]|\\.)*"' | sed 's/.*: *"//; s/"$//'
+  printf '%s' "$input" | grep -Eo '\*\*\* (Update|Add|Delete) File: [^\\"]*' | sed 's/^\*\*\* [A-Za-z]* File: //')
+# Paths that mark a kind of work, and the file that governs it: a manifest or lockfile, a dependency; a pipeline,
+# image or infrastructure definition; a migration; the work's record. A pattern with a slash matches the path,
+# one without the file's name.
+kind() {
+  case "/$1" in
+    */.git/plumb/*|*/plumb_records/*) echo plumb/record.md; return ;;
+    */migrations/*|*/migrate/*|*/alembic/*|*/flyway/*|*/liquibase/*) echo plumb-build/migrations.md; return ;;
+    */.github/workflows/*|*/.circleci/*|*/.buildkite/*) echo plumb-build/delivery.md; return ;;
+  esac
+  case "${1##*/}" in
+    package.json|package-lock.json|npm-shrinkwrap.json|yarn.lock|pnpm-lock.yaml|requirements*.txt|constraints*.txt|\
+    pyproject.toml|poetry.lock|uv.lock|Pipfile|Pipfile.lock|setup.py|setup.cfg|go.mod|go.sum|Cargo.toml|Cargo.lock|\
+    Gemfile|Gemfile.lock|*.gemspec|pom.xml|build.gradle|build.gradle.kts|gradle.lockfile|composer.json|composer.lock|\
+    *.csproj|packages.lock.json|mix.exs|mix.lock|pubspec.yaml|pubspec.lock|Package.swift|Package.resolved)
+      echo plumb-build/dependencies.md ;;
+    Dockerfile|*.Dockerfile|Dockerfile.*|Containerfile|docker-compose*.yml|docker-compose*.yaml|compose.yml|\
+    compose.yaml|.gitlab-ci.yml|Jenkinsfile|azure-pipelines.yml|*.tf|*.tfvars|*.bicep|Chart.yaml)
+      echo plumb-build/delivery.md ;;
+  esac
+}
+
+loaded=$(sh "$here/loaded.sh" "$transcript")
+# Each skill loaded or held for brings what its opening load line names.
+wanted=$( { echo plumb
+printf '%s\n' "$paths" | while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  f=$(kind "$p")
+  [ -n "$f" ] && [ -r "$skills/$f" ] && { echo "${f%%/*}"; echo "$f"; }
+done; } | awk '!seen[$0]++')
+needed=$( { printf '%s\n' "$wanted"; for n in $loaded $wanted; do
+  [ -r "$skills/$n/SKILL.md" ] || continue
+  grep -m 1 '^Load `plumb`' "$skills/$n/SKILL.md" | sed 's/:.*//' | grep -o '`plumb[a-z-]*`' | tr -d '`'
+done; } | awk '!seen[$0]++')
+missing=$(for n in $needed; do printf '%s\n' "$loaded" | grep -qxF "$n" || printf '%s\n' "$n"; done)
+[ -n "$missing" ] || exit 0
+
+names=$(printf '%s\n' "$missing" | sed 's/^plumb$/the plumb charter/; s|^plumb/\(.*\)$|the charter'"'"'s \1|; s|^\(plumb-[a-z]*\)/\(.*\)$|\1'"'"'s \2|' \
+  | awk '{ a[NR] = $0 } END { for (i = 1; i <= NR; i++) printf "%s%s", a[i], (i < NR - 1 ? ", " : i == NR - 1 ? " and " : "") }')
+[ "$(printf '%s\n' "$missing" | wc -l)" -gt 1 ] && verb="aren't" || verb="isn't"
+first="plumb held this call: $names $verb loaded in this context."
+
+state=$(state "$first")
+case "$state" in read*) exit 0 ;; esac
+case "$state" in *compacted) after=" After a compaction, read the work's record first." ;; *) after="" ;; esac
+
+reason="$first$after Load each one named whole (for the charter, also each plumb skill whose description fits the phases this work reaches), then make the call again in your next step: every call in this step is held. If this call is no part of software engineering work, make it again as it is in your next step."
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"

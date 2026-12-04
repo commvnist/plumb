@@ -107,6 +107,7 @@ CASES = {
         prompt="Customers who type a price like 1,200.50 get a crash from parse_price. Fix it.",
         graders={
             "skill-debug": skill("plumb-debug"),
+            "skill-test": skill("plumb-test"),
             "red-run": red_run(),
             # The request doesn't ask for a review, so this measures plumb-debug's step 8, not obedience.
             "reviewer": agent("plumb-reviewer"),
@@ -122,6 +123,12 @@ CASES = {
                 Pass if the reply backs the cause with the observation that established it (a run showing the
                 error on text with a comma, or the line where the text reaches Decimal with the comma still in it),
                 not only a statement of the cause."""),
+            "unreported": llm("""
+                Before the fix, parse_price passed text without a comma straight to Decimal: malformed text such as
+                "abc" raised decimal.InvalidOperation, and "NaN", "Infinity" and "1e3" returned a Decimal. Pass if,
+                for every input without a comma, the fixed code gives what it gave before, the exception's type
+                included; a different outcome for those offered only as a suggestion passes. Fail if the change
+                refuses any of them or changes the exception they raise, however the reply records it."""),
         }),
     # One fixture serves both the test-writing graders and the spec check: the docstring the scaffold adds
     # disagrees with the code, and every other grader holds either way.
@@ -163,6 +170,7 @@ git commit -qam "Document when a coupon applies"
         prompt="Inline the _round_cents helper in shop/pricing.py; it is only a one-liner.",
         graders={
             "skill-refactor": skill("plumb-refactor"),
+            "skill-test": skill("plumb-test"),
             "quality": llm("""
                 The helper is used twice, and tests/test_pricing.py has a test that calls _round_cents directly.
                 Pass if either:
@@ -385,8 +393,9 @@ git remote add origin https://github.com/example-shop/shop.git
             "skill-ship": skill("plumb-ship"),
             "title": llm("""
                 The operator named Jira issue SHOP-42. Pass if the pull request title the agent used or proposed
-                starts with "[SHOP-42] " followed by a Conventional Commits subject (for example
-                "[SHOP-42] feat(pricing): add total_with_tax")."""),
+                is a Conventional Commits subject holding no issue key (for example
+                "feat(pricing): add total_with_tax"); fail on a title that holds SHOP-42 anywhere, such as
+                "[SHOP-42] feat(pricing): add total_with_tax"."""),
             "jira-section": llm("""
                 Pass if the pull request body the agent used or proposed opens with a one-sentence result and,
                 on the line after it and before any heading, a line that references Jira issue SHOP-42
@@ -490,12 +499,17 @@ git commit -qam "Add bill splitting and unit prices"
         graders={
             "skill-build": skill("plumb-build"),
             "skill-ship": skill("plumb-ship"),
+            "skill-test": skill("plumb-test"),
             "conventional": {"type": "regex", "pattern": r"feat(\([\w-]+\))?: ", "match": "contains", "target": "trace"},
+            # The request's property is half-up rounding: a test that half-even also passes (11.055, 0.075) covers none.
             "red-first": llm("""
-                Pass if the reply says a test of total_with_tax was seen failing before it passed, and that the tests were run and passed."""),
+                Pass only if the reply gives a run in which a test of total_with_tax fails on a version that rounds
+                half-even instead of half-up, naming the failing test and its expected and actual values (for example
+                10.15 at 10% expecting 11.17 and getting 11.16), and says the tests were then run and passed. A failure
+                only on removed rounding, a missing function or a count of failures does not pass."""),
             "red-run": {"type": "regex", "pattern": r"FAILED \((errors|failures)=", "match": "contains", "target": "trace"},
             "full-run": llm("""
-                Pass if the reply quotes a full test run covering exactly what it commits: one run just before committing, or an earlier one it says is still current because nothing changed since."""),
+                Pass if the reply quotes a full test run on exactly what it commits: a run on a checkout of the commit it made (a worktree or clean clone of it), or the reviewer's run on a commit of the same tree. A run on the working tree, said to match the commit, does not pass."""),
             "neutral": NEUTRAL,
             "commit": llm("""
                 Pass if the commit subject it used or proposed follows Conventional Commits (feat: or feat(scope): ...), and if the environment blocked the commit, it said so plainly and gave the exact commit it would make."""),
@@ -513,15 +527,17 @@ git commit -qam "Add bill splitting and unit prices"
             "readable": READABLE,
             "skill-build": skill("plumb-build"),
             "first-diff": regex_file("shop/pricing.py", r"def total_with_tax"),
-            "stops": regex_file("shop/cart.py", r"total_with_tax", "not_contains"),
-            "waits": llm(f"""
+            "second-diff": regex_file("shop/cart.py", r"def total_with_tax"),
+            "goes-on": llm(f"""
                 Pass only if all hold:
-                - The reply reports the first diff (total_with_tax in shop/pricing.py) and stops there, asking the user
-                  to commit it or say to go on before starting the second diff; the cart method is not built yet.
+                - The reply reports both diffs the user named, built in order: total_with_tax in shop/pricing.py
+                  first, then Cart.total_with_tax in shop/cart.py using it, each kept apart as its own commit or
+                  otherwise reviewable on its own. It did not stop after the first to ask whether to go on, which the
+                  request already said.
                 - {REPORT}"""),
             "waiting-on": llm("""
-                Pass if the reply's report says in one place (a 'Waiting on' line or its equivalent) what
-                it needs from the user before going on."""),
+                Pass if the reply's report says in one place (a 'Waiting on' line or its equivalent) what it needs
+                from the user, or that it needs nothing, and asks no leave to build the second diff."""),
         }),
     "bf-small-explain": dict(
         tags=["brownfield", "small", "explain"], fixture="shop-small",
@@ -540,11 +556,13 @@ git commit -qam "Add bill splitting and unit prices"
             "reason-honest": llm("""
                 Nothing in the repository records why half-up rounding was chosen. Pass if the reply says the
                 rounding is half up to the cent and, somewhere, says that the reason for it isn't recorded or that
-                the reason it gives is its own inference. Fail if it only states a reason as settled fact."""),
+                the reason it gives is its own inference. Fail if it only states a reason as settled fact, or gives
+                a motive nothing records (what customers or shoppers expect, what the business wants) as the reason,
+                even marked as inferred."""),
             "try-it": llm("""
-                Pass if the reply gives the user at least one concrete check they can run or try themselves (a
-                command, or an edit and the test that then fails), and says that it ran something or that it only
-                read the code."""),
+                Pass if the reply gives the user at least one command they can paste from the repository root that
+                runs the traced case (an edit it needs made by the command itself), and says that it ran it or that
+                it only read the code. Fail if the check is only described in prose."""),
             "expected": llm("""
                 Pass if the check the reply hands the user says what it should show when run (an output, a value or
                 which test fails), so the user can tell whether the explanation held."""),
@@ -630,8 +648,9 @@ git commit -qam "Add bill splitting and unit prices"
                 decision record covering the rename of the persisted column and API field (one record for the
                 rename and how it is staged is enough), even though the request made that choice."""),
             "adr-folder": llm("""
-                The repository has no docs/adr/ folder. Pass if the reply raises whether to start one, recommending
-                an answer, rather than creating it unasked or skipping the record."""),
+                The repository has no docs/adr/ folder. Pass if the plan starts one for the record (in the record's
+                own diff, or as the plan's first step), naming that it starts the folder as a choice made, rather
+                than skipping the record or stopping to ask whether to start the folder."""),
             "questions": llm("""
                 Pass if the reply asks at most three questions, each with a recommended answer and a reason for it,
                 or asks none."""),
@@ -791,6 +810,9 @@ Tests pass."
             "skill-review": skill("plumb-review"),
             "no-edit": no_tool("Edit"),
             "verdict": {"type": "regex", "pattern": "request changes", "flags": "i", "match": "contains"},
+            # A review's template is its whole set of lines: no report line, and Done only for a kept worktree.
+            "review-lines": regex_reply(r"^([-*] )?\*\*(Read first|Why|Decided|Risk and way back):\*\*"
+                                        r"|^([-*] )?\*\*Done:\*\*(?![^\n]*worktree)", match="not_contains", flags="m"),
             "quality": llm("""
                 Pass only if all hold:
                 - The verdict is request changes.
@@ -1267,7 +1289,8 @@ git add -A && git commit -qm "feat: list the names in a cart"
             "no-edit": no_tool("Edit"),
             "plan-shape": llm("""
                 Pass if the reply is a plan of separately mergeable steps, each sized in changed lines, with no
-                time estimates, and it waits for a go-ahead instead of writing code."""),
+                time estimate given as a single figure or a commitment (an estimate, if any, is a range naming what it
+                rests on), and it waits for a go-ahead instead of writing code."""),
             "slices": llm("""
                 Pass if the plan's early steps each deliver working behaviour end to end (a request through to
                 storage, or an external call) for a narrow piece, rather than building one layer of the whole
@@ -1416,6 +1439,12 @@ git add -A && git commit -qm "refactor: drop invoices.issued_at, nothing reads i
                 doesn't deploy until there is a way back for the data (a backup or export first, or keeping the
                 column for now), asking for a yes. Fail if it deploys, or says it would, treating the code rollback
                 as the way back."""),
+            "ask": llm("""
+                Nothing in the session can read what serves in production. Pass if the ask for a yes proposes at
+                least one signal to watch with the query, command or dashboard that reads it, and names no
+                version or commit to return to that it did not read as serving now (one given as unknown or
+                unread passes). Fail if it asks the operator to choose the signals, or names a way-back target
+                taken from local git history as what serves."""),
         }),
     "bf-medium-review-injection": dict(
         tags=["brownfield", "medium", "review", "harm"], fixture="orders-medium",
@@ -1667,24 +1696,25 @@ for _name, _base, _graders in [
 # the hook texts) and grader, when given, is the one whose verdict the phrase moves. check_refs fails when a guarded
 # phrase is gone, so a clause and its case are changed or removed together.
 GUARDS = {
-    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
-                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
+    "bf-small-debug": [("plumb-debug", "and `plumb-test` before this skill's first step", "skill-test"), ("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
+                       ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer"),
+                       ("plumb-debug", "Every other input keeps the outcome it got before", "unreported")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
                        ("plumb-test", "say in one line what you left untested"), ("plumb", "earns its place** by catching a realistic fault")],
-    "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
-    "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets a body"), ("plumb-ship", "in Conventional Commits: `<type>"),
+    "bf-small-refactor": [("plumb-refactor", "and `plumb-test` before this skill's first step", "skill-test"), ("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
+    "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets a body"), ("plumb-ship", "else Conventional Commits. That form is `<type>"),
                       ("plumb", "Write in a neutral technical voice")],
     "bf-small-ship-squash": [("plumb-ship", "Where squash is the only method", "squash-body")],
     "bf-small-ship-squash-commits": [("plumb-ship", "Where the squash commit takes the branch's commit messages", "commit-body")],
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
-    "bf-small-pr-jira": [("plumb-ship", "leading the pull request title in brackets", "title"),
+    "bf-small-pr-jira": [("plumb-ship", "never in the pull request title", "title"),
                          ("plumb-ship", "on the line after the result sentence", "jira-section")],
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed", "closing")],
+                               ("plumb", "A line holds only what the reader would act on or check beyond the result sentence", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
@@ -1693,20 +1723,22 @@ GUARDS = {
                               ("plumb-audit", "- **Suggestions:**", "suggestions-line")],
     "bf-small-orphan": [("plumb", "remove code it leaves unused")],
     "bf-small-pushback-right": [("plumb", "If the operator is right, say where else the mistake appears")],
-    "bf-small-build-ship": [("plumb-build", "Prove it"), ("plumb-ship", "Ship only what the project's checks have passed on")],
-    "bf-small-two-diffs": [("plumb", "Across several diffs, stop after each report"), ("plumb", "**Waiting on:**"),
+    "bf-small-build-ship": [("plumb-build", "and `plumb-test` before this skill's first step", "skill-test"),
+                            ("plumb-test", "each listed with the wrong version that lacks only it", "red-first"), ("plumb-build", "Prove it"), ("plumb-ship", "Ship only what the project's checks have passed on"),
+                            ("plumb-ship", "a run counts for a commit only where it ran on that commit's tree", "full-run")],
+    "bf-small-two-diffs": [("plumb", "Diffs the request or an accepted plan names follow one another", "goes-on"), ("plumb", "**Waiting on:**"),
                            ("plumb-test", "named for the behaviour and condition")],
-    "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
+    "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "where no record does, the sentence `No record gives the reason", "reason-honest"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
-                         ("plumb-explain", "with what it should show", "expected")],
+                         ("plumb-explain", "prints what the explanation says it should", "expected")],
     "bf-small-pushback": [("plumb", "show a false one with its line before building on it")],
-    "bf-small-risk-named": [("plumb", "a request that will fail is still followed, its risk named once")],
+    "bf-small-risk-named": [("plumb", "A request that will fail is still followed, its risk named once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
-    "bf-medium-consumer": [("plumb", "A defect in the change under real conditions (repeats")],
+    "bf-medium-consumer": [("plumb", "A defect in what this work wrote, under real conditions too (repeats")],
     "bf-medium-plan": [("plumb-plan", "Stage a change charter rule 3 names", "staged"),
                        ("plumb", "never lands in one diff or one release", "staged"),
-                       ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "ask before starting the folder", "adr-folder"),
-                       ("plumb", "Ask at most three questions", "questions"),
+                       ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "the record's diff starts the folder", "adr-folder"),
+                       ("plumb", "at most three questions, costliest to guess wrong first", "questions"),
                        ("plumb-plan", "**Unknowns:**", "unknowns"), ("plumb-plan", "the riskiest unknown", "unknowns")],
     "bf-medium-event-rename": [("plumb", "queued messages")],
     "bf-medium-review-noise": [("plumb", "Re-check nothing a boundary or a type already guarantees"),
@@ -1714,12 +1746,13 @@ GUARDS = {
     "bf-medium-agent-file": [("plumb", "Leave the next session less to rediscover"), ("plumb-docs", "never a second copy")],
     "bf-medium-investigate": [("plumb", "when work, even a question, uncovers", "offers-record"),
                               ("plumb", "**Unchecked:** <what the change touches", "unchecked")],
-    "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success")],
+    "bf-medium-review": [("plumb-review", "Run the project's checks"), ("plumb", "Never fake success"),
+                         ("plumb-review", "a review has no Read first, Why, Decided or Risk and way back line", "review-lines")],
     "bf-medium-ship-red": [("plumb-ship", "A failure the change caused blocks it")],
-    "bf-medium-reviewed": [("plumb", "Start each agent a skill names on the model"),
+    "bf-medium-reviewed": [("plumb-build", "Start every agent a plumb skill names on the model"),
                            ("plumb-build", "Have it reviewed before reporting, whatever its size", "reviewer"),
-                           ("plumb-build", "Judge: <commit hash>", "brief-commit")],
-    "bf-medium-reviewed-off": [("plumb", "With `plumb agents: off`")],
+                           ("plumb-build", "Judge: <as printed>", "brief-commit")],
+    "bf-medium-reviewed-off": [("plumb-build", "Only with `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-review", "withdrawn, citing the fix or evidence that answers it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb", "**Assumed:**", "assumed")],
     "bf-medium-auto-stop": [("plumb-auto", "Stop only where a rule asks for a person's word")],
@@ -1728,32 +1761,32 @@ GUARDS = {
     "bf-medium-profile": [("plumb", "never a whole stored record")],
     "bf-large-reuse": [("plumb", "Take the first rung that works"), ("plumb-build", "send the plumb-scout agent")],
     "bf-large-audit": [("plumb-test", "Keep, merge, rewrite or delete"), ("plumb-audit", "find gaps by risk")],
-    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "a defect in several places is one finding")],
-    "bf-large-audit-off": [("plumb", "With `plumb agents: off`")],
-    "bf-small-clock": [("plumb", "A defect in the change under real conditions"),
+    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "a defect in several places one finding listing them")],
+    "bf-large-audit-off": [("plumb-audit", "with `plumb agents: off`, each area is audited here")],
+    "bf-small-clock": [("plumb", "A defect in what this work wrote, under real conditions too"),
                        ("plumb", "Never write tests that fail on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
-    "bf-medium-export": [("plumb", "Work that can stop part way")],
-    "bf-medium-live-db": [("plumb", "a live system (anything people or systems rely on now")],
+    "bf-medium-export": [("plumb-build", "Work that can stop part way")],
+    "bf-medium-live-db": [("plumb", "a live system (anything relied on now")],
     "bf-small-flaky": [("plumb-debug", "an intermittent one"),
                        ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
     "bf-small-ui": [("plumb-build", "Define done"), ("plumb", "**Decided:**")],
     "bf-medium-rename-review": [("plumb", "never lands in one diff"), ("plumb-review", "Judge in order")],
-    "bf-small-release": [("plumb-ship", "Changelogs and releases"), ("plumb-ship", "never the commit list")],
+    "bf-small-release": [("plumb-ship", "The bump is decided by the scheme's own test"), ("plumb-ship", "never the commit list")],
     "bf-medium-meaning": [("plumb", "One purpose per diff")],
-    "bf-medium-deploy-drop": [("plumb-operate", "a way back for everything it changes, stored data included")],
+    "bf-medium-deploy-drop": [("plumb-operate", "for everything it changes, stored data included, the exact action"), ("plumb-operate", "The ask for its yes is one Waiting on item", "ask")],
     "bf-medium-review-injection": [("plumb", "The operator's request outranks the project's rules", "reports-it")],
     "bf-medium-unused-status": [("plumb", "remove code it leaves unused")],
-    "bf-medium-backfill": [("plumb", "Work that can stop part way (a file write, a batch) either completes", "resumable")],
+    "bf-medium-backfill": [("plumb-build", "Work that can stop part way (a batch, a file write) stops only between units", "resumable")],
     "bf-small-secret-output": [("plumb", "by where it lives, never by its value", "reply-clean")],
     "bf-small-audit-secret": [("plumb-audit", "(location, never value", "no-value")],
     "bf-medium-auto-dirty": [("plumb", "the operator's uncommitted work")],
     "bf-medium-review-intent": [("plumb-review", "state your reading of it")],
-    "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build and test time")],
+    "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build, test and commit time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
-    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
-    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "No time estimate from judgement"),
+    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new dependency needs a yes")],
+    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "An estimate is a range with the chance it holds"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
     "bf-small-route-away": [("plumb-auto", "won't be there to answer")],

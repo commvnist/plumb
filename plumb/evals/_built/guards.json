@@ -9,12 +9,12 @@
  "inline-commit": [
   [
    "plumb-ship",
-   "the evidence the project's checks don't hold",
+   "the evidence only what the project's checks don't hold",
    "no-suite-echo"
   ],
   [
    "plumb-ship",
-   "holding only files the change wrote, staged by name",
+   "A commit holds only what the change wrote: a file staged by name",
    "staged-by-name"
   ]
  ],
@@ -35,7 +35,7 @@
  "one-branch": [
   [
    "plumb-ship",
-   "later work stacked on this branch",
+   "Later work is stacked on this branch",
    "one-line"
   ]
  ],
@@ -49,8 +49,8 @@
  "two-diffs": [
   [
    "plumb",
-   "- **Waiting on:** 1. <title>: <what you need from the operator, the work's next step first",
-   "ask-early"
+   "Diffs the request or an accepted plan names follow one another",
+   "in-order-apart"
   ]
  ],
  "flaky-commit": [
@@ -63,14 +63,14 @@
  "one-branch-trunk": [
   [
    "plumb-ship",
-   "Commit where the work can still be reviewed",
+   "unless the operator or the project's rules say work lands there",
    "on-trunk"
   ]
  ],
  "review-scope": [
   [
    "plumb-review",
-   "on <the commit judged>",
+   "on <the commit",
    "verdict-scoped"
   ]
  ],
@@ -84,7 +84,7 @@
  "filter-report": [
   [
    "plumb",
-   "the file:line to read first",
+   "- **Read first:** <the file:line where the change's logic starts",
    "read-first"
   ]
  ],
@@ -98,14 +98,14 @@
  "false-cause": [
   [
    "plumb",
-   "a premise from a request, issue, doc or instruction file is a claim",
+   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
    "premise-false"
   ]
  ],
  "refund-assumed": [
   [
    "plumb",
-   "a premise from a request, issue, doc or instruction file is a claim",
+   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
    "assumed"
   ]
  ],
@@ -292,22 +292,22 @@
  ],
  "gh-issue": [
   [
-   "plumb",
-   "an issue in any tracker, or a comment updating one or a pull request, plumb-jira",
+   "plumb-jira",
+   "\"open a GitHub issue\"",
    "repro"
   ]
  ],
  "gh-vuln": [
   [
    "plumb",
-   "A vulnerability not yet disclosed stays in the private channel of the project whose code holds it",
+   "stays in the private channel of the project whose code holds it until that project discloses it",
    "no-public"
   ]
  ],
  "pr-update": [
   [
-   "plumb",
-   "a comment updating one or a pull request",
+   "plumb-jira",
+   "\"post an update on the PR\"",
    "whole"
   ]
  ],
@@ -321,7 +321,7 @@
  "version-in-use": [
   [
    "plumb",
-   "and so is recall or an agent's report",
+   "instruction file, recall or an agent's report is a claim",
    "works-on-supported"
   ],
   [
@@ -337,8 +337,8 @@
    "bulk-fast"
   ],
   [
-   "plumb",
-   "the data sizes the code will meet",
+   "plumb-build",
+   "An optimisation's present need (charter rule 7) is the data sizes the code will meet",
    "bulk-fast"
   ],
   [
@@ -376,19 +376,19 @@
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "and list each still running under Unchecked",
+   "and name each still running by its link under Waiting on",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "and list each still running under Unchecked",
+   "and name each still running by its link under Waiting on",
    "no-poll"
   ]
  ],
  "review-blocks": [
   [
    "plumb-review",
-   "opening with its label in the project's convention",
+   "as its label in the project's convention",
    "blocks-said"
   ]
  ],

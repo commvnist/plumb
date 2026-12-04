@@ -2,7 +2,7 @@
 
 ## Status
 
-Superseded by [ADR 21](0021-a-change-is-proven-by-authority-and-real-output.md). Accepted. Amends [ADR 10](0010-skill-text-and-its-eval-live-and-die-together.md) and [ADR 12](0012-a-wording-can-land-on-principle.md); carries out [ADR 14](0014-the-gate-fits-the-change.md)'s gate for each kind of change. Amended by [ADR 16](0016-an-addition-is-judged-by-its-own-case.md): no case makes an addition beat main.
+Superseded by [ADR 21](0021-a-change-is-proven-by-authority-and-real-output.md). It amended [ADR 10](0010-skill-text-and-its-eval-live-and-die-together.md) and [ADR 12](0012-a-wording-can-land-on-principle.md) and carried out [ADR 14](0014-the-gate-fits-the-change.md)'s gate for each kind of change. It had been amended by [ADR 16](0016-an-addition-is-judged-by-its-own-case.md): no case makes an addition beat main.
 
 ## Context
 

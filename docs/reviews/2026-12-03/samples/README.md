@@ -9,6 +9,13 @@ sample names its commit, command, model, the skills and agents the session start
   commit that changes shipped text, `7f3baf9`, only changes which fenced text the end-of-turn hook treats as
   quoted, which none of these replies nest.
 
+The squash merge of this branch (pull request 76) left `4bb5e34`, `b3a0a85` and `7f3baf9` off main, so a clone
+of main doesn't hold them: each is at its pull request's view,
+[4bb5e34](https://github.com/commvnist/plumb/pull/76/commits/4bb5e34becc9a00eb828901adb1e5e24e169eb65),
+[b3a0a85](https://github.com/commvnist/plumb/pull/76/commits/b3a0a85c378932edf932e099280596d2d71f5704) and
+[7f3baf9](https://github.com/commvnist/plumb/pull/76/commits/7f3baf95c4d2d8d49fe4069842feaeaa2c795fe7), and
+`git fetch origin refs/pull/76/head` brings them into a clone before the command below.
+
 `format/` holds five cases whose output is a format this branch changes (`bf-small-report-layout`,
 `bf-small-ship`, `bf-small-explain`, `bf-medium-review-layout`, `bf-small-pr-headings`), four runs per model per
 arm. `behaviour/` holds six cases where the branch changes what a session does (`bf-small-build-ship`,

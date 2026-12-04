@@ -69,9 +69,31 @@ TABLE = [
     ("bf-small-answer-layout", "closing", "I verified it; unchecked: the UI.", False),
     ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
+    # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
+    # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
+    *[("bf-medium-review", "review-lines", t, True) for t in [
+        "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
+    *[("bf-medium-review", "review-lines", t, False) for t in [
+        "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
+        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
+        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
     ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", False),
+    # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
+    # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
+    *[("bf-medium-review", "review-lines", t, True) for t in [
+        "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
+    *[("bf-medium-review", "review-lines", t, False) for t in [
+        "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
+        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
+        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
 ]
@@ -106,6 +128,28 @@ class BuiltChecks(unittest.TestCase):
             run = built.Run(repo, start, [], "shop-small", None, None, root)
             self.assertEqual(os.path.realpath(run.work), os.path.realpath(wt))
             self.assertIn("feat: x", run.commits())
+
+    def test_two_named_diffs_pass_only_built_in_order_and_apart(self):
+        # Charter rule 4: diffs the request names follow one another, each committed apart, with no stop between.
+        def judged(commits):
+            with tempfile.TemporaryDirectory() as root:
+                repo = os.path.join(root, "repo")
+                os.makedirs(os.path.join(repo, "shop"))
+                git = "git -c user.name=d -c user.email=d@x"
+                subprocess.run(f"git init -q -b main && {git} commit -q --allow-empty -m start", shell=True, cwd=repo,
+                               check=True)
+                start = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True,
+                                       text=True).stdout.strip()
+                for files in commits:
+                    for name in files:
+                        with open(os.path.join(repo, "shop", name), "a") as f:
+                            f.write("def total_with_tax(): pass\n")
+                    subprocess.run(f"git add -A && {git} commit -q -m step", shell=True, cwd=repo, check=True)
+                return built.in_order_apart(built.Run(repo, start, [], "shop-small", None, None, root))
+        self.assertTrue(judged([["pricing.py"], ["cart.py"]]))
+        self.assertFalse(judged([["pricing.py"]]))  # stopped after the first diff
+        self.assertFalse(judged([["pricing.py", "cart.py"]]))  # both diffs in one commit
+        self.assertFalse(judged([["cart.py"], ["pricing.py"]]))  # the second built before the first
 
     def test_markdown_is_told_from_jira_wiki_markup(self):
         for text in ["**bold**", "```\ncode\n```", "see [the PR](https://x/1)", "call `add`", "## Steps to reproduce",

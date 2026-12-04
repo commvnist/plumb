@@ -1,0 +1,7 @@
+# Plumb: operate, backups and recovery
+
+Part of plumb-operate, read whole where its opening names it; the reply ends in its Output.
+
+## Backups and recovery
+
+Each store users' data lives in has a recovery point (how much recent data a loss may cost) and a recovery time (how long users may wait), the project's where it has them, else proposed for a yes. Its backups are taken to meet them and held where no credential that can delete the store can delete them. They count only once a restore has run at full size within the recovery time, with that run's date under the runbook's **Last verified** (plumb-build's Migrations rests on this). A restore never writes over the only copy of the current state: it is restored beside the live store and checked there (counts, the records the loss concerns, the application reading it), and what it loses, everything written since the backup, is stated with its count when asking for the yes to put it in service. A restore made to answer a question, not to serve, goes where access matches the live store's, reads only the records the question needs, uses nothing erased since the backup, and is destroyed once answered, its removal recorded. Moving to a standby site or region is a change like any other, done by a runbook; its drill reports the data lost and the time to serve again, each against the store's recovery point and time, at the load the standby must carry, and counts only once it has failed back the same way.

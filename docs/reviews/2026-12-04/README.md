@@ -7,6 +7,12 @@ Real Claude Code sessions (2.1.336), Haiku 5.5 and Sonnet 5.5 kept apart, two ar
   squash clause to a merge the operator asked for and adds an outcome for a squash commit that takes neither the
   description nor the branch's messages; none of these sessions is asked to merge, so it can't change them.
 
+The squash merge of this branch (pull request 78) left `1430aaf` and `3b6568a` off main, so a clone of main
+doesn't hold them: each is at its pull request's view,
+[1430aaf](https://github.com/commvnist/plumb/pull/78/commits/1430aafaebf7ea34c361265625a7565761f49c74) and
+[3b6568a](https://github.com/commvnist/plumb/pull/78/commits/3b6568a955ec7bf4c48d6f5685fca4088e16d1ca), and
+`git fetch origin refs/pull/78/head` brings them into a clone before the command below.
+
 `squash/` holds the two new cases, three runs per model per arm: `bf-small-ship-squash` (the README says the
 description becomes the squash commit's message) and `bf-small-ship-squash-commits` (the README says the squash
 message is made from the branch's commit messages). `format/` holds three cases whose reply lines the charter's

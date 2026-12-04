@@ -54,6 +54,21 @@ class Checks(unittest.TestCase):
         self.assertEqual(sizes["load plumb-b"], 2 + 3)
         self.assertEqual(sizes["load plumb-a"], 2 + len(lint.words("Load `plumb`, the charter, and `plumb-b` first: go.\n\nthree")) + 3)
 
+    def test_a_reference_file_beside_a_skill_must_be_linked_from_it(self):
+        ref = "# A, more\n\nOnly one kind of work reads this. See plumb-a.\n"
+        linked = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Read [more.md](more.md) first."),
+                  "skills/plumb-a/more.md": ref}
+        self.assertEqual(self.errors(linked), [])
+        self.assertEqual(lint.check(linked)[1]["skills/plumb-a/more.md"], len(lint.words(ref)))
+        unlinked = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A."), "skills/plumb-a/more.md": ref}
+        self.assertTrue(any("no link to it in the opening" in e for e in self.errors(unlinked)), self.errors(unlinked))
+        late = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Intro.\n\n## Steps\n\nRead [more.md](more.md) first."),
+                "skills/plumb-a/more.md": ref}
+        self.assertTrue(any("no link to it in the opening" in e for e in self.errors(late)), self.errors(late))
+        stray = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Read [more.md](more.md) first."),
+                 "skills/plumb-a/more.md": ref.replace("plumb-a", "plumb-gone")}
+        self.assertTrue(any("plumb-gone" in e for e in self.errors(stray)), self.errors(stray))
+
     def test_frontmatter_name_differs_from_folder(self):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-b", "A.")})
         self.assertTrue(any("frontmatter name" in e for e in errors), errors)
@@ -66,16 +81,35 @@ class Checks(unittest.TestCase):
         agent = "---\nname: plumb-r\ndescription: |\n  Reviews.\ntools: []\n---\n\nBody.\n"
         self.assertEqual(self.errors({"agents/plumb-r.md": agent}), [])
 
-    def test_skill_missing_from_or_repeated_in_the_index(self):
+    def test_skill_missing_from_or_repeated_in_the_map(self):
         found = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A."), "skills/plumb-b/SKILL.md": skill("plumb-b", "B."),
-                 "hooks/session-start.md": "Load plumb-a for x; plumb-a again for y."}
+                 "hooks/session-start.md": "Load `plumb`.\n- x: plumb-a;\n- y: plumb-a."}
         errors = self.errors(found)
-        self.assertTrue(any("names plumb-a 2 times" in e for e in errors), errors)
-        self.assertTrue(any("names plumb-b 0 times" in e for e in errors), errors)
+        self.assertTrue(any("routes to plumb-a 2 times" in e for e in errors), errors)
+        self.assertTrue(any("routes to plumb-b 0 times" in e for e in errors), errors)
+
+    def test_the_map_names_each_skill_with_the_skills_its_opening_loads(self):
+        a = skill("plumb-a", "A.", "Load `plumb`, the charter, and `plumb-b` before this skill's first step: go.")
+        b = skill("plumb-b", "B.")
+        for route, wrong in (("- x: plumb-a with plumb-b;\n- y: plumb-b.", False),
+                             ("- x: plumb-a;\n- y: plumb-b.", True),
+                             ("- x: plumb-a with plumb-b and plumb-c;\n- y: plumb-b.", True)):
+            errors = self.errors({"skills/plumb-a/SKILL.md": a, "skills/plumb-b/SKILL.md": b,
+                                  "skills/plumb-c/SKILL.md": skill("plumb-c", "C."),
+                                  "hooks/session-start.md": "Load `plumb`.\n" + route + "\n- z: plumb-c."})
+            self.assertEqual(any("routes to plumb-a with" in e for e in errors), wrong, (route, errors))
 
     def test_skill_over_the_size_bound(self):
-        errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "word " * 4100)})
-        self.assertTrue(any("over 4500" in e for e in errors), errors)
+        cap = lint.RE_ATTACH_TOKENS - lint.MARGIN
+        under = int(cap * lint.DEFAULT_RATE) - lint.HEADER - 60
+        for path in ("skills/plumb-a/SKILL.md", "skills/plumb-a/more.md"):
+            body = "x" * under
+            texts = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Read [more.md](more.md).")}
+            texts[path] = skill("plumb-a", "A.", "Read [more.md](more.md). " + body) if path.endswith("SKILL.md") \
+                else "# A, more\n\n" + body
+            self.assertFalse(any(f"over {cap}" in e for e in self.errors(texts)), path)
+            texts[path] += "x" * 120
+            self.assertTrue(any(path in e and f"over {cap}" in e for e in self.errors(texts)), path)
 
     def test_repeat_shared_by_two_files(self):
         line = "one two three four five six seven eight nine"

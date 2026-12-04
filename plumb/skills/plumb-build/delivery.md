@@ -1,0 +1,5 @@
+# Plumb: build, pipelines, images and infrastructure
+
+Part of plumb-build, read whole where its opening names it; the reply ends in its Output.
+
+**Pipelines, images and infrastructure.** Code that runs elsewhere is proven where it runs: a pipeline by a run of it on the branch, cited by link, and a check it adds by a run seen to fail on a commit that breaks what it checks; an image by building it and starting it; infrastructure code by its dry run against each environment it targets (applying it is plumb-operate's). Until it has run in each place the project declares it runs (its CI matrix, its supported browsers or devices, each environment), the result sentence says what was shown here and that it is not yet shown there. Each run still owed, with the push or access it needs, is the first item under Waiting on, as is the host's requirement that a new check gate merges (charter rule 2). Code from outside the project's trust (a fork's pull request, its build scripts) runs where it can reach no secret and no write access. An image runs as a user other than root and holds no secret, and no file only its build needs, in any layer.

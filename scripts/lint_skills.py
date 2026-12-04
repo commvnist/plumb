@@ -3,18 +3,27 @@
 - Frontmatter: each skill and agent names itself as its folder or file does, and has a description of at most
   1,024 characters (the longest a host is required to read).
 - Names: every plumb-x the texts mention is a skill or an agent, so a pointer can't send the agent nowhere.
-- Index: every skill is named exactly once in hooks/session-start.md, the routing index every host delivers.
-- Bound: no skill over SKILL_TOKENS estimated tokens (characters / 4). Claude Code documents keeping the first
-  5,000 tokens of each invoked skill after a compaction, from a 25,000-token budget filled newest first. The
-  estimate is not a count: plumb's dense text runs nearer 3.3 to 3.6 characters a token (inferred from session
-  usage in docs/reviews/2026-12-03/round-17-review.md), so the charter may already pass 5,000 real tokens, and a
-  skill's last part is the one a cut copy loses first; one observed compaction re-attached the whole charter.
+- Map: hooks/session-start.md, the router every host delivers whole, names every skill once as a phase's skill
+  (after a colon), followed by "with" and exactly the skills its opening load line loads with it, so the agent
+  loads the whole set where it routes.
+- References: a file beside a SKILL.md (Agent Skills' progressive disclosure: text only one kind of work needs,
+  read on demand) is linked from that SKILL.md's opening, before its first `##` heading, where every load of the
+  skill reads it and a cut copy keeps it; it gets every check a skill's text gets but frontmatter, and its words
+  are pinned as its own size, outside the skill's load set, since only that work loads it.
+- Bound: every SKILL.md body and every file beside one fits whole in what Claude Code re-attaches of a skill
+  after a compaction: "the first 5,000 tokens of each", from a 25,000-token budget filled newest first. A text's
+  tokens are its characters, plus the load's opening line (HEADER characters), over its own characters per token
+  as scripts/measure_tokens.py last measured it in scripts/tokens.lock (3.14 to 3.50 at 38bef8b on Haiku 5.5,
+  whose tokenizer Sonnet 5.5 shares), else over DEFAULT_RATE, below every text measured; it stays MARGIN
+  tokens under the cap for what changed since the measurement.
 - Routing: each handoff a skill's description declares ("A spike is plumb-plan's") has a probe in
   plumb/evals/_fast/routing.py that expects the skill it names and forbids the one declaring it; a handoff
   worded "first" or "also" shares the request and needs none.
 - Size: the words in each file, in the text every session loads (the descriptions and hook texts), and in each
   set a session loads together (a skill with the charter and what its preamble loads; the reviewer's round on
-  a code change) are pinned in scripts/lint.lock, so growth is seen in review where it is paid.
+  a code change) are pinned in scripts/lint.lock, so growth is seen in review where it is paid. A hook's cost is what it
+  emits: session-start.sh emits hooks/session-start.md with the version outside a repository, plus at most five
+  record excerpts (two lines of 300 characters each) inside one, and the compaction note after a compaction.
 - Repeats: runs of eight or more words shared by two files are pinned too, so a rule restated in a second place is
   seen in review (CONTRIBUTING.md: say it once).
 
@@ -33,9 +42,14 @@ PLUGIN = os.path.join(ROOT, "plumb")
 LOCK = os.path.join(ROOT, "scripts", "lint.lock")
 REPEAT = 8
 DESCRIPTION_MAX = 1024
-SKILL_TOKENS = 4500
+RE_ATTACH_TOKENS = 5000
+MARGIN = 50
+HEADER = 120  # "Base directory for this skill: <path>" and a blank line, as a load opens
+DEFAULT_RATE = 3.0
+TOKENS = os.path.join(ROOT, "scripts", "tokens.lock")
 PROBES = os.path.join(PLUGIN, "evals", "_fast", "routing.py")
-# What the plumb-reviewer agent loads in a round on a code change: plumb-review's preamble and step 5.
+# What the plumb-reviewer agent loads in a round on a committed code change: plumb, plumb-review and plumb-test,
+# then the brief's Followed (plumb-build and plumb-ship there).
 REVIEW_ROUND = ["plumb", "plumb-review", "plumb-test", "plumb-build", "plumb-ship"]
 
 
@@ -72,6 +86,9 @@ def texts():
     found = {}
     for name in sorted(os.listdir(os.path.join(PLUGIN, "skills"))):
         found[f"skills/{name}/SKILL.md"] = None
+        for ref in sorted(os.listdir(os.path.join(PLUGIN, "skills", name))):
+            if ref.endswith(".md") and ref != "SKILL.md":
+                found[f"skills/{name}/{ref}"] = None
     for name in sorted(os.listdir(os.path.join(PLUGIN, "agents"))):
         found[f"agents/{name}"] = None
     for name in ("session-start", "user-prompt"):
@@ -95,18 +112,58 @@ def frontmatter(text):
     return fields, body
 
 
+def is_reference(path):
+    return path.startswith("skills/") and not path.endswith("/SKILL.md")
+
+
 def words(text):
     return re.findall(r"[\w'’`*<>-]+", text.lower())
 
 
+def tokens(path, text, rates):
+    """The tokens a load of this text holds, by its measured characters per token."""
+    fields, body = frontmatter(text)
+    return (len(body) + HEADER) / rates.get("plumb/" + path, DEFAULT_RATE)
+
+
+def rates():
+    if not os.path.exists(TOKENS):
+        return {}
+    files = json.load(open(TOKENS))["files"]
+    return {p: v["chars"] / v["tokens"] for p, v in files.items() if v["tokens"] > 0}
+
+
+def opening(text):
+    """A SKILL.md's text before its first `##` heading."""
+    return re.split(r"^## ", frontmatter(text)[1], maxsplit=1, flags=re.M)[0]
+
+
 def check(found, routing=None):
     errors, sizes, always = [], {}, 0
-    known = {p.split("/")[1] for p in found if p.startswith("skills/")} | \
+    rate = rates()
+    cap = RE_ATTACH_TOKENS - MARGIN
+    for path, text in found.items():
+        if path.startswith("skills/") and tokens(path, text, rate) > cap:
+            errors.append(f"{path}: about {tokens(path, text, rate):.0f} tokens a load holds, over {cap}: a host "
+                          f"re-attaches only the first {RE_ATTACH_TOKENS} after a compaction, so cut, or move a "
+                          "part only one kind of work reaches into a file beside its SKILL.md")
+    known = {p.split("/")[1] for p in found if p.endswith("/SKILL.md")} | \
             {p.split("/")[1][:-3] for p in found if p.startswith("agents/")}
     declared = []
     for path, text in found.items():
         fields, body = frontmatter(text)
         own = path.split("/")[1] if path.startswith("skills/") else path.split("/")[1][:-3]
+        if is_reference(path):
+            ref = path.split("/")[2]
+            if f"]({ref})" not in opening(found.get(f"skills/{own}/SKILL.md", "")):
+                errors.append(f"{path}: no link to it in the opening of skills/{own}/SKILL.md (before its first "
+                              "`##` heading), so no load point every load reads names it")
+            sizes[path] = len(words(text))
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for name in re.findall(r"\bplumb-[a-z]+", line):
+                    if name not in known:
+                        errors.append(f"{path}:{lineno}: names {name}, which is no skill or agent")
+            continue
         if not path.startswith("hooks/"):
             if fields.get("name") != own:
                 errors.append(f"{path}: frontmatter name is {fields.get('name')!r}, expected {own!r}")
@@ -125,16 +182,23 @@ def check(found, routing=None):
                 if name not in known:
                     errors.append(f"{path}:{lineno}: names {name}, which is no skill or agent")
         sizes[path] = len(words(body)) + (len(words(fields.get("description", ""))))
-        if path.startswith("skills/") and len(text) / 4 > SKILL_TOKENS:
-            errors.append(f"{path}: about {len(text) // 4} tokens, over {SKILL_TOKENS}")
     index = found.get("hooks/session-start.md")
     if index is not None:
-        for name in sorted({p.split("/")[1] for p in found if p.startswith("skills/")}):
-            # The charter shares its name with the plugin, so the index names it in backticks.
-            pattern = "`plumb`" if name == "plumb" else rf"(?<![\w-]){re.escape(name)}(?![\w-])"
-            count = len(re.findall(pattern, index))
-            if count != 1:
-                errors.append(f"hooks/session-start.md: names {name} {count} times, expected once")
+        bodies = {p.split("/")[1]: t for p, t in found.items() if p.endswith("/SKILL.md")}
+        # The charter shares its name with the plugin, so the map names it in backticks.
+        if len(re.findall("`plumb`", index)) != 1:
+            errors.append("hooks/session-start.md: names the charter (`plumb`) other than once")
+        routes = re.findall(r": (plumb-[a-z]+)((?: with plumb-[a-z]+(?:(?:,| and) plumb-[a-z]+)*)?)", index)
+        for name in sorted(n for n in bodies if n != "plumb"):
+            mine = [with_ for skill, with_ in routes if skill == name]
+            if len(mine) != 1:
+                errors.append(f"hooks/session-start.md: routes to {name} {len(mine)} times, expected once")
+                continue
+            companions = set(re.findall(r"plumb-[a-z]+", mine[0]))
+            preamble = set(preamble_loads(bodies[name])) - {"plumb"}
+            if companions != preamble:
+                errors.append(f"hooks/session-start.md: routes to {name} with {sorted(companions)}, where its opening "
+                              f"load line loads {sorted(preamble)}: name the same set in both")
     if routing is not None:
         for own, target in sorted(set(declared)):
             short = lambda n: "charter" if n == "plumb" else n.replace("plumb-", "")
@@ -142,7 +206,7 @@ def check(found, routing=None):
                 errors.append(f"{own}'s description hands work to {target}, and no routing probe expects "
                               f"{short(target)} and forbids {short(own)}: add one to plumb/evals/_fast/routing.py")
         # A probe can't forbid what its routed skill's preamble loads before the first step.
-        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.endswith("/SKILL.md")}
         for expect, forbid in routing:
             first = set()
             for s in expect:
@@ -154,7 +218,7 @@ def check(found, routing=None):
                 errors.append(f"plumb/evals/_fast/routing.py: a probe expecting {sorted(expect)} forbids {s}, which "
                               f"its preamble loads before the first step")
     sizes["always loaded"] = always
-    skills = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+    skills = {p.split("/")[1]: t for p, t in found.items() if p.endswith("/SKILL.md")}
 
     def closure(names):
         seen, todo = [], list(names)
@@ -208,12 +272,14 @@ LONG = 70  # words: CONTRIBUTING's "one instruction per sentence", past which a 
 
 
 def long_sentences(found):
-    """{hash: (path, words)} for each sentence over LONG words, split at a period or semicolon before a capital,
-    a backtick or bold, and at each paragraph and list item."""
+    """{hash: (path, words)} for each sentence over LONG words outside fenced blocks, split at a period or
+    semicolon before a capital, a backtick or bold, and at each paragraph and list item."""
     out = {}
     for path, text in found.items():
-        # A paragraph or a list item is a block; a sentence never runs across two.
-        for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )", frontmatter(text)[1]):
+        # A paragraph or a list item is a block; a sentence never runs across two. A fenced block (a template,
+        # a command) is no sentence.
+        prose = re.sub(r"(?ms)^\s*```.*?^\s*```", "", frontmatter(text)[1])
+        for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )", prose):
             for s in re.split(r"(?<=[.;])\s+(?=[A-Z`*])", " ".join(para.split())):
                 n = len(s.split())
                 if n > LONG:

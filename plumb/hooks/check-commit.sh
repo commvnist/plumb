@@ -2,7 +2,8 @@
 # Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
 # message, so this catches a commit just made (by commit, revert or cherry-pick, or a merge on the host) whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
-# the project's hooks, and asks the agent to fix it while it's still unpushed and
+# the project's hooks, a local merge commit that gives no reason where merges are kept, and a commit that adds what looks like a
+# credential or a file the project ignores, and asks the agent to fix it while it's still unpushed and
 # cheap. Pull request, review and issue text posted with gh, a tracker's CLI or a
 # connector's tool is held to the same voice.
 input=$(cat)
@@ -14,8 +15,13 @@ command=$(printf '%s' "$input" | grep -Eo '"command" *: *"([^"\\]|\\.)*"' | head
 # answered once, on exit.
 said=""
 say() { said="${said:+$said }$1"; }
+# What a hook prints is context the host delivers as plumb's own, so a note is built from fixed text and from
+# values this hook bounds (a count, a path of plain characters), never from text a commit's author, a file's
+# name or a tool's output wrote; it is escaped once here, for every output path, so nothing it holds breaks
+# the JSON and drops the note.
 answer() {
   [ -n "$said" ] || return 0
+  said=$(printf '%s' "$said" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')
   # Copilot CLI reads context only from a top-level field; Claude Code from hookSpecificOutput.
   if [ -n "$COPILOT_PLUGIN_ROOT" ]; then
     printf '{"additionalContext":"%s"}\n' "$said"
@@ -61,7 +67,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
       [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
         || note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
       printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
-        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
       printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
         && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
       [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
@@ -78,7 +84,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
     [ -n "$posted" ] || exit 0
     note=""
     printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-      && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+      && note="$note It credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
     printf '%s\n' "$posted" | grep -Eq "$FIRST" \
       && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
     [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
@@ -136,7 +142,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
   printf '%s' "$posted" | grep -Eq -- "(--body|-b)([[:space:]]+|=)(\\\\\"\\\\\"|'')([[:space:]]|$)" \
     && note="$note The body is empty, so the post is blank; if it replaced text, restore that from the live version's history."
   printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-    && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+    && note="$note It credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$posted" | grep -Eq "$FIRST" \
     && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
   skel=$(skeleton)
@@ -169,16 +175,16 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
 fi
 
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
-printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|\\|"|$)' || exit 0
+printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|\\|"|$)' || exit 0
 [ -n "$skel" ] || skel=$(skeleton)
 # Which command made it: only commit's flags mean what the hook check below reads.
-verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
-  | grep -Eo '(commit|revert|cherry-pick)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
+verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
+  | grep -Eo '(commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
 
 # commit's own arguments, cut at the next separator.
 commit_args=$(printf '%s\n' "$skel" \
-  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
-  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)/ /')
+  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
+  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)/ /')
 
 # The message a commit is given in the command itself: each -m or --message string (quoted once, or again
 # inside a quoted remote command), and a heredoc that
@@ -204,7 +210,7 @@ not_here() {
   printf '%s' "$response" | grep -Eiq 'nothing to commit|nothing added to commit|no changes added|(^|[^[:alnum:]])(error|fatal):' && exit 0
   note=""
   printf '%s\n' "$messages" | grep -Eiq "$CREDIT" \
-    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$messages" | grep -Eq "$FIRST" \
     && note="$note Its message is in the first person; reword it in a neutral technical voice, as charter rule 19 says."
   unseen="plumb: this command hands a commit to another program, where the commit check can't read it."
@@ -256,8 +262,10 @@ fi
 
 # Only a commit this command made: the newest reflog entry is a commit, and recent.
 entry=$(git -C "$dir" reflog -1 --date=unix --format='%gd %gs' 2>/dev/null) || not_here
+# A merge commit, made by git merge or pull or by the commit that ends a conflicted one; a fast-forward makes none.
+merged=""
 case $entry in
-  *"} commit (merge):"*) exit 0 ;;
+  *"} commit (merge):"*|*"} merge "*": Merge made by"*|*"} pull"*": Merge made by"*) merged=1 ;;
   *"} commit"*|*"} revert:"*|*"} cherry-pick:"*) ;;
   *) not_here ;;
 esac
@@ -273,6 +281,8 @@ if printf '%s' "$input" | grep -Eq '"tool_(response|result)" *:'; then
   for sha in $(printf '%s' "$response" | grep -Eo '\[[^]"]* [0-9a-f]{7,40}\]' | sed 's/.* \([0-9a-f]*\)\]$/\1/'); do
     case $head_sha in "$sha"*) mine=1 ;; esac
   done
+  # git merge prints no commit line, only how the merge was made.
+  { [ "$verb" = merge ] || [ "$verb" = pull ]; } && printf '%s' "$response" | grep -q 'Merge made by' && mine=1
   if [ -z "$mine" ]; then
     [ -n "$handed" ] && not_here
     printf '%s' "$commit_args" | grep -Eq '[[:space:]](--quiet|-[a-zA-Z]*q[a-zA-Z]*)([[:space:]]|$)' || exit 0
@@ -286,11 +296,11 @@ note=""
 # A commit made to be squashed (git commit --fixup or --squash) is judged by the one it joins: its marker
 # subject and empty body are what git rebase --autosquash reads, so only its voice is checked here.
 case $subject in 'fixup! '*|'squash! '*|'amend! '*) joins=1 ;; *) joins="" ;; esac
-if [ -z "$joins" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
+if [ -z "$joins$merged" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
   note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
 fi
 if printf '%s\n' "$body" | grep -Eiq "$CREDIT"; then
-  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
 fi
 # A Conventional Commits scope such as (us) names an area, not the writer.
 if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then
@@ -301,21 +311,49 @@ fi
 # (Claude Monet, a Devin) is not flagged.
 author=$(git -C "$dir" log -1 --format='%an <%ae>')
 if printf '%s\n' "$author" | grep -Eiq '(\[bot\] <|<(noreply@(anthropic|openai)\.com|[^>]*\[bot\]@[^>]*|[0-9]+\+copilot@users\.noreply\.github\.com)>$)'; then
-  note="$note Its author, $author, is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
+  note="$note Its author (git log -1 --format='%an <%ae>') is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
 fi
 # A body paragraph that opens with a report label (Why:, Decided:) reads as a footer to git's trailer parser,
 # and plumb-ship has each paragraph open with a sentence.
 if printf '%s\n' "$body" | grep -Eq '^(Why|Decided|Assumed|Verified|Risk and way back|Unchecked|Done|Reviewed|Suggestions):'; then
   note="$note A body paragraph opens with a label (Why:, Decided:); open each with a plain sentence about the change, as plumb-ship says."
 fi
-if [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+# A merge commit on a working branch has no subject convention of its own; it needs a reason only where the
+# project's merge keeps it ("update to the latest base" is none), since a squash or rebase never lands it.
+if [ -n "$merged" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+  note="$note It is a merge commit with no body; where the project's merge keeps the branch's commits, say in its body why the branch took the other (a conflict to resolve, code it needs, a host that requires it), as plumb-ship says; where it squashes or rebases, this merge never reaches the shared branch and needs no reason."
+elif [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
   note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
 fi
 # --no-verify, -n alone or among commit's argument-free short flags, or hooks pointed at nothing.
 if { [ "$verb" = commit ] && printf '%s' "$commit_args" | grep -Eq '[[:space:]](--no-verify|-[aqsve]*n[aqsve]*m?)([[:space:]]|$)'; } \
   || printf '%s' "$command" | grep -Eq -- "-c[[:space:]]*(\\\\\"|')?core\.hooks[Pp]ath=(/dev/null|\\\\\"|'|[[:space:]]|$)"; then
-  note="$note It skipped the project's commit hooks (--no-verify, -n or core.hooksPath set to nothing); run them, unless the operator asked to skip them."
+  note="$note It skipped the project's commit hooks (--no-verify, -n or core.hooksPath set to nothing); run them, unless the operator asked to skip them or the charter's gate for code the operator hasn't vouched for holds the code they run."
 fi
+# Charter rule 21 at the one moment a mechanism is cheap: a commit not yet pushed. Its added lines are matched
+# against credential shapes no ordinary text has, and its added files against the project's ignore rules (a file
+# force-added past them is a tool's state or a secret's usual carrier). The note names file and line, never the value.
+# A merge's own diff is the other branch's work, so only a commit of this work's is read.
+if [ -z "$merged" ]; then
+  # A path is repeated only in plain characters, so a file's name can't speak in plumb's voice.
+  plain() { awk '{ if ($0 !~ /^[A-Za-z0-9._\/:-]+$/ || length($0) > 120) $0 = "a path with other characters"
+    printf "%s%s", (NR > 1 ? ", " : ""), $0 }'; }
+  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
+  found=$(git -C "$dir" show --format= --no-color --no-ext-diff -U0 HEAD 2>/dev/null \
+    | awk '/^\+\+\+ / { f = substr($0, 7); next }
+           /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
+           /^\+/ { printf "%s:%d\t%s\n", f, n, substr($0, 2); n++ }' \
+    | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | plain)
+  ignored=$(git -C "$dir" show --format= --name-only --diff-filter=A HEAD 2>/dev/null \
+    | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | plain)
+  if [ -n "$found$ignored" ]; then
+    what=""
+    [ -n "$found" ] && what="what looks like a credential at $found"
+    [ -n "$ignored" ] && what="${what:+$what, and }files the project's ignore rules exclude ($ignored)"
+    say "plumb: the commit just made adds $what. Unpushed, it is still private: take it out of the commit before any push, and name it in every reply by where it lives, never by its value (charter rule 21). If it was ever pushed, a credential in it is compromised: load plumb-operate."
+  fi
+fi
+
 [ -n "$note" ] || exit 0
 
 say "plumb: check the commit just made.$note Load plumb-ship and amend the message, keeping the rest of the body. If the commit is already pushed, don't rewrite it: tell the operator and propose the corrected message."

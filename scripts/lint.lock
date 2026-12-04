@@ -1,39 +1,52 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 3201,
-  "skills/plumb-audit/SKILL.md": 736,
-  "skills/plumb-auto/SKILL.md": 1651,
-  "skills/plumb-build/SKILL.md": 2738,
-  "skills/plumb-debug/SKILL.md": 1015,
-  "skills/plumb-docs/SKILL.md": 1250,
-  "skills/plumb-explain/SKILL.md": 406,
-  "skills/plumb-jira/SKILL.md": 1954,
-  "skills/plumb-operate/SKILL.md": 2623,
-  "skills/plumb-plan/SKILL.md": 1977,
-  "skills/plumb-refactor/SKILL.md": 363,
-  "skills/plumb-review/SKILL.md": 1356,
-  "skills/plumb-ship/SKILL.md": 3009,
-  "skills/plumb-test/SKILL.md": 1293,
-  "agents/plumb-auditor.md": 230,
-  "agents/plumb-reviewer.md": 249,
-  "agents/plumb-scout.md": 171,
-  "hooks/session-start.md": 222,
-  "hooks/user-prompt.md": 38,
-  "always loaded": 1319,
-  "load plumb-audit": 3841,
-  "load plumb-auto": 5991,
-  "load plumb-build": 7065,
-  "load plumb-debug": 8036,
-  "load plumb-docs": 4334,
-  "load plumb-explain": 3530,
-  "load plumb-jira": 5044,
-  "load plumb-operate": 5701,
-  "load plumb-plan": 5053,
-  "load plumb-refactor": 4733,
-  "load plumb-review": 5707,
-  "load plumb-ship": 6108,
-  "load plumb-test": 4403,
-  "load reviewer round": 11316
+  "skills/plumb/SKILL.md": 2829,
+  "skills/plumb/record.md": 379,
+  "skills/plumb-audit/SKILL.md": 760,
+  "skills/plumb-auto/SKILL.md": 1721,
+  "skills/plumb-build/SKILL.md": 2906,
+  "skills/plumb-build/access.md": 153,
+  "skills/plumb-build/delivery.md": 208,
+  "skills/plumb-build/dependencies.md": 680,
+  "skills/plumb-build/interfaces.md": 82,
+  "skills/plumb-build/messages.md": 106,
+  "skills/plumb-build/migrations.md": 201,
+  "skills/plumb-debug/SKILL.md": 2002,
+  "skills/plumb-docs/SKILL.md": 1480,
+  "skills/plumb-explain/SKILL.md": 910,
+  "skills/plumb-jira/SKILL.md": 2215,
+  "skills/plumb-operate/SKILL.md": 2426,
+  "skills/plumb-operate/alerts.md": 446,
+  "skills/plumb-operate/backups.md": 260,
+  "skills/plumb-operate/retiring.md": 230,
+  "skills/plumb-operate/runbooks.md": 421,
+  "skills/plumb-plan/SKILL.md": 2672,
+  "skills/plumb-refactor/SKILL.md": 645,
+  "skills/plumb-review/SKILL.md": 2588,
+  "skills/plumb-ship/SKILL.md": 2683,
+  "skills/plumb-ship/history.md": 727,
+  "skills/plumb-ship/releases.md": 702,
+  "skills/plumb-test/SKILL.md": 2381,
+  "agents/plumb-auditor.md": 240,
+  "agents/plumb-reviewer.md": 308,
+  "agents/plumb-scout.md": 179,
+  "hooks/session-start.md": 316,
+  "hooks/user-prompt.md": 40,
+  "always loaded": 1475,
+  "load plumb-audit": 3493,
+  "load plumb-auto": 6779,
+  "load plumb-build": 7933,
+  "load plumb-debug": 9884,
+  "load plumb-docs": 4192,
+  "load plumb-explain": 3642,
+  "load plumb-jira": 4933,
+  "load plumb-operate": 5124,
+  "load plumb-plan": 5376,
+  "load plumb-refactor": 5733,
+  "load plumb-review": 7657,
+  "load plumb-ship": 5408,
+  "load plumb-test": 5121,
+  "load reviewer round": 13088
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
@@ -44,16 +57,39 @@
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-plan/SKILL.md"
   ],
+  "<title> <file line> <what goes wrong in a case the": [
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
   "a choice the charter gives a decision record": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-plan/SKILL.md"
   ],
-  "by the host's skill tool else by reading each one's skill md whole in the skills folder you were sent if you can load neither say so as your report's first line and give no": [
+  "a file a tool generates a lockfile a client": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-build/dependencies.md"
+  ],
+  "a reply in this form every rule above holding in it <example>": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
+  "a reply in this form every rule above holding in it <example> a": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
+  "a skill the host preloaded is loaded load whichever of `plumb`": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
+  ],
+  "by the host's skill tool else by reading": [
    "agents/plumb-auditor.md",
    "agents/plumb-reviewer.md"
   ],
   "by where it lives never by its value": [
    "agents/plumb-scout.md",
+   "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "load `plumb` the charter and `plumb-test` before this skill's first step if they aren't loaded": [
@@ -93,7 +129,7 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md"
   ],
-  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report": [
+  "load `plumb` the charter and `plumb-test` before this skill's first step if they aren't loaded this skill applies it cites its rules by number and ends in its output else the charter's report work of one of these kinds first reads its file beside this one whole as soon as the work is known to be of that kind -": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-build/SKILL.md",
@@ -138,15 +174,97 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md"
   ],
-  "the charter's gate for code the operator hasn't vouched for": [
+  "load `plumb` the charter before this skill's first step if it isn't loaded this skill applies it cites its rules by number and ends in its output else the charter's report work of one of these kinds first reads its file beside this one whole as soon as the work is known to be of that kind -": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-build/SKILL.md",
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-docs/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-jira/SKILL.md",
+   "skills/plumb-operate/SKILL.md",
+   "skills/plumb-plan/SKILL.md",
+   "skills/plumb-refactor/SKILL.md",
+   "skills/plumb-review/SKILL.md",
+   "skills/plumb-ship/SKILL.md",
+   "skills/plumb-test/SKILL.md"
+  ],
+  "on the model and effort a `plumb agents ` line": [
+   "skills/plumb-audit/SKILL.md",
+   "skills/plumb-build/SKILL.md"
+  ],
+  "once on the state that goes to review": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-test/SKILL.md"
+  ],
+  "out txt 2> 1 echo exit ` exit 0": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
+  "part of plumb-build read whole where its opening names it the reply ends in its output": [
+   "skills/plumb-build/access.md",
+   "skills/plumb-build/delivery.md",
+   "skills/plumb-build/dependencies.md",
+   "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
+   "skills/plumb-build/migrations.md",
+   "skills/plumb-operate/alerts.md",
+   "skills/plumb-operate/backups.md",
+   "skills/plumb-operate/retiring.md",
+   "skills/plumb-operate/runbooks.md",
+   "skills/plumb-ship/history.md",
+   "skills/plumb-ship/releases.md"
+  ],
+  "part of plumb-operate read whole where its opening names it the reply ends in its output": [
+   "skills/plumb-build/access.md",
+   "skills/plumb-build/delivery.md",
+   "skills/plumb-build/dependencies.md",
+   "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
+   "skills/plumb-build/migrations.md",
+   "skills/plumb-operate/alerts.md",
+   "skills/plumb-operate/backups.md",
+   "skills/plumb-operate/retiring.md",
+   "skills/plumb-operate/runbooks.md",
+   "skills/plumb-ship/history.md",
+   "skills/plumb-ship/releases.md"
+  ],
+  "part of plumb-ship read whole where its opening names it the reply ends in its output": [
+   "skills/plumb-build/access.md",
+   "skills/plumb-build/delivery.md",
+   "skills/plumb-build/dependencies.md",
+   "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
+   "skills/plumb-build/migrations.md",
+   "skills/plumb-operate/alerts.md",
+   "skills/plumb-operate/backups.md",
+   "skills/plumb-operate/retiring.md",
+   "skills/plumb-operate/runbooks.md",
+   "skills/plumb-ship/history.md",
+   "skills/plumb-ship/releases.md"
+  ],
+  "plumb skill and each file beside one the": [
+   "agents/plumb-reviewer.md",
+   "skills/plumb-build/SKILL.md"
+  ],
+  "that grants uses or changes access or reads": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-build/access.md"
+  ],
+  "that rewrites records a store already holds a backfill a data fix": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-build/migrations.md"
+  ],
+  "the charter's gate for code the operator hasn't vouched for": [
+   "skills/plumb-audit/SKILL.md",
+   "skills/plumb-auto/SKILL.md",
+   "skills/plumb-build/dependencies.md",
    "skills/plumb-review/SKILL.md"
   ],
   "the project's rules or the law they name": [
    "skills/plumb-debug/SKILL.md",
-   "skills/plumb-ship/SKILL.md"
+   "skills/plumb-ship/releases.md"
   ],
   "this skill applies it cites its rules by number and ends in its output else the charter's report": [
    "skills/plumb-audit/SKILL.md",
@@ -162,75 +280,50 @@
    "skills/plumb-review/SKILL.md",
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md"
+  ],
+  "to the same agent by its id claude code sendmessage": [
+   "agents/plumb-reviewer.md",
+   "skills/plumb-build/SKILL.md"
+  ],
+  "whole in the skills folder you were sent if you can load neither say so as your report's first line and give no": [
+   "agents/plumb-auditor.md",
+   "agents/plumb-reviewer.md"
   ]
  },
  "long": [
   "0193344e131b",
   "0758e043a3e8",
-  "082b716ffc3f",
-  "1376b8b1444d",
-  "20e490712ce3",
-  "23e79e299c91",
   "28012883f9ca",
   "2d5097c5bb34",
-  "2fd7e217e5e3",
-  "306c8327eddb",
   "32e73905365d",
   "37b078cc4d0c",
   "37f3c5a01d4b",
-  "3895678bbd11",
-  "458c2c8162fa",
   "47765755d124",
-  "4dee27a15040",
   "5183a9950575",
   "5e9eb5095ac5",
-  "5eb8a2f168b3",
   "5f47451adab3",
   "650939e8fe81",
-  "65931ec3ebd7",
   "6b653add228b",
-  "6f47bfd896a8",
-  "6f759175eb61",
-  "6f8af87bd65c",
   "759bfb0d25ed",
   "7fc97917e4ea",
-  "835b1f27211a",
-  "8500bda2b228",
-  "85b5d6a1e7c8",
-  "85ce28051adc",
   "871ab05235a7",
   "8cac520e020b",
   "90957812e95e",
-  "94a67bcdc1bb",
-  "9821223c2c78",
   "9b6407d0447d",
-  "9c3207507f03",
   "9dc25fda3432",
   "a46b7c4e4622",
   "a55c2abf87f7",
   "a900cd9b3bd9",
   "b4c26f25daaf",
   "bf919caff9ea",
-  "c2f2b80bbb32",
-  "cbc67c75749b",
-  "cd97522529b1",
-  "d0bd25a20297",
-  "d1472e39e176",
   "db91269bfe11",
-  "dba7a46653df",
   "dc7da6cb7009",
   "de575791ff07",
-  "de7b6d61d98e",
   "df83586cd039",
-  "e09173bb9766",
   "e3b65d66596e",
-  "e90fcded7893",
   "ecd59bf1370f",
-  "ed0929b271c5",
-  "ee03e09f9752",
   "ee1f48bdd720",
   "f27fe4e1c433",
-  "f554a942a666",
   "fe289d972148"
  ]
 }

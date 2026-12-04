@@ -23,6 +23,11 @@ class SubagentStart(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "SubagentStart")
         self.assertIn("load the `plumb` skill", out["hookSpecificOutput"]["additionalContext"])
         self.assertIn("load the `plumb` skill", run("Explore", copilot=True)["additionalContext"])
+        # The brief sets what comes back, and only work the charter governs loads it.
+        context = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Return what your brief asks, in its shape", context)
+        self.assertIn("Before you write, judge or run code, load", context)
+        self.assertNotIn("end with your runs and findings", context)
 
     def test_plumbs_own_agents_are_given_only_the_installed_version(self):
         # They load their skills themselves; a Codex copy names the version it was built from.
