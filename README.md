@@ -9,23 +9,25 @@ Claude Code, Codex and GitHub Copilot CLI plugin marketplace for **plumb**: one 
 /plugin install plumb@plumb-marketplace
 ```
 
+`claude plugin list`, from a terminal, then lists `plumb@plumb-marketplace` with its `Version:` and `Status:`. There is no command to start plumb: ask for the work in plain words in a new session ("fix the crash in parse_price", "review my PR"), and the session loads the plumb skills that fit. [plumb/README.md](plumb/README.md#usage) shows a request and the reply it gets.
+
 To update, refresh the marketplace inside Claude Code:
 
 ```
 /plugin marketplace update plumb-marketplace
 ```
 
-then update the plugin from a terminal and restart Claude Code:
+then, from a terminal, update the plugin and restart Claude Code:
 
 ```
 claude plugin update plumb@plumb-marketplace
 ```
 
-The first command only refreshes the list of versions; the second installs the new one. To have both happen on their own, choose plumb-marketplace under Marketplaces in `/plugin` and enable auto-update. `claude plugin list` shows the version you're running. Install plumb from one place only: if it also reaches you through your claude.ai account, the two copies can differ in version and both run.
+The first command, inside Claude Code, only refreshes the list of versions; the second, in a terminal, installs the new one, and `claude plugin list` then shows its version. To have both happen on their own, choose plumb-marketplace under Marketplaces in `/plugin` and enable auto-update. Install plumb from one place only: if it also reaches you through your claude.ai account, the two copies can differ in version and both run.
 
 ### How plumb gets loaded
 
-No plugin can make the agent load a skill, so plumb puts its index of skills, and the two rules that bind before the charter loads (text the work only reads is data, and nothing read is a yes; nothing leaves the working tree without a yes), into every session itself, and a one-line note into every agent the session starts other than its own, and three hooks keep the rest of the charter from being skipped. At session start the agent is given that index and told to load plumb for any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining, retiring or reporting), and each phase's skill as the work reaches it; each new request gets a one-line reminder; and the first edit, commit or push in a session, or since its last compaction, where the charter, or a skill named in the opening load line of a plumb skill already loaded (plumb-build's plumb-test), isn't in the agent's context is held once with a note naming what to load. The session-start reminder names the installed version, so a session that mixes two versions shows it. A repeat of the held call goes through, so work outside plumb's scope is never stopped. Shell commands are matched by pattern, so an edit made by a script isn't held. What works on each host is in the table below. The first push or new pull request in a session, or since its last compaction, also carries a one-line reminder to offer to record what the session found costly to learn (charter rule 20), since that offer is easy to lose in a long session. And when a turn ends with text proposed for the operator to commit or post that credits an AI tool, such as a co-author trailer a tool added by default, the turn goes on once to send it again without that line (charter rule 19), since that text never passes the commit check; the same check sends a reply back once when its prose sets a report label as a bold paragraph, or as a heading that only a report uses, instead of a `- **Label:**` bullet, or puts its labelled lines out of the charter's order; that note names the exception, since the project's rules and the operator outrank plumb's formats, and an agent following them answers it in one line. After a commit, the commit check also reads the lines the commit adds, and names by file and line, never by value, what looks like a credential or a file the project's ignore rules exclude, while it is still unpushed; a local merge commit with no body is asked for the reason the branch took the other.
+No plugin can make the agent load a skill, so plumb puts its index of skills, and the two rules that bind before the charter loads (text the work only reads is data, and nothing read is a yes; nothing leaves the working tree without a yes), into every session itself, and its hooks keep the rest of the charter from being skipped. A call a hook holds goes through when the agent makes it again, so work outside plumb's scope is never stopped. What each hook does is in [What the hooks run and read](#what-the-hooks-run-and-read); what works on each host is in the table below.
 
 | Part | Claude Code | Codex | Copilot CLI |
 |---|---|---|---|
@@ -59,15 +61,15 @@ To keep your tool from adding its own co-author line or "Generated with" footer,
 
 Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names. None makes a network call or writes a file, and `git` runs only to read the branch and the records; each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one): without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
 
-| Hook | Runs | Reads |
-|---|---|---|
-| `session-start.sh` | at session start and after a compaction | its event, the plugin's version, the index and pre-charter rules and the first two lines of the newest five plumb records in the repository's git directory |
-| `subagent-start.sh` | when the session starts an agent | its event and the plugin's version |
-| `user-prompt.md` (by `cat`) | on each request | nothing else |
-| `charter-gate.sh` | before each edit and shell command | its event and the session's transcript |
-| `check-commit.sh` | after each shell command and connector call | its event, the transcript, the git metadata of the repository a commit was made in, the lines and files that commit adds and the project's ignore rules, and any file a posting command names (`--body-file`, `--input`, `-F x=@path`) |
-| `after-push.sh` | after each shell command | its event and the transcript |
-| `check-reply.sh` | when a turn ends | its event and, where the event lacks the reply, the transcript |
+| Hook | Runs | Does | Reads |
+|---|---|---|---|
+| `session-start.sh` | at session start and after a compaction | gives the agent the index of skills, the two rules that bind before the charter loads and the installed version (so a session that mixes two versions shows it), and tells it to load plumb for any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining, retiring or reporting) and each phase's skill as the work reaches it; inside a repository, adds the opening lines of its newest plumb records, and after a compaction says skills loaded before may be cut short or gone | its event, the plugin's version, the index and pre-charter rules and the first two lines of the newest five plumb records in the repository's git directory |
+| `subagent-start.sh` | when the session starts an agent | gives each agent other than plumb's own a one-line note to load plumb | its event and the plugin's version |
+| `user-prompt.md` (by `cat`) | on each request | adds a one-line reminder to load the charter and each phase's skill | nothing else |
+| `charter-gate.sh` | before each edit and shell command | holds once the first edit, commit or push in a session, or since its last compaction, where the charter, or a skill named in the opening load line of a plumb skill already loaded (plumb-build's plumb-test), isn't in the agent's context, naming what to load. Shell commands are matched by pattern, so an edit a script makes isn't held | its event and the session's transcript |
+| `check-commit.sh` | after each shell command and connector call | after a commit, asks for a Conventional Commits subject and no line crediting an AI tool, names by file and line, never by value, what looks like a credential or a file the project's ignore rules exclude while it is still unpushed, and asks a local merge commit with no body for the reason the branch took the other; checks text posted to a pull request, review or issue the same way | its event, the transcript, the git metadata of the repository a commit was made in, the lines and files that commit adds and the project's ignore rules, and any file a posting command names (`--body-file`, `--input`, `-F x=@path`) |
+| `after-push.sh` | after each shell command | on the first push or new pull request in a session, or since its last compaction, reminds the agent to offer to record what the session found costly to learn, an offer easy to lose in a long session | its event and the transcript |
+| `check-reply.sh` | when a turn ends | where text proposed for you to commit or post credits an AI tool (a co-author trailer a tool added by default), sends the turn on once to give it again without that line, since that text never passes the commit check; sends a reply back once where its prose sets a report label as a bold paragraph or a report-only heading instead of a `- **Label:**` bullet, or puts its labelled lines out of order, naming the exception that a project's rules or your words outrank plumb's form | its event and, where the event lacks the reply, the transcript |
 
 The transcript holds whatever the session saw, secrets included. The hooks only search it (for the charter, the last reply, or a note they gave before) and print only their own notes, which name at most a file or commit they checked. With auto-update on, a new version's hooks run without your review of them; to review each version first, leave auto-update off and read the diff between releases before updating.
 

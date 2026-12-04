@@ -177,7 +177,8 @@
   ],
   [
    "plumb-explain",
-   "unknown or your inference"
+   "Where none records a reason, say so first",
+   "reason-honest"
   ],
   [
    "plumb-explain",
@@ -186,7 +187,7 @@
   ],
   [
    "plumb-explain",
-   "with what it should show",
+   "prints what the explanation says it should",
    "expected"
   ]
  ],
@@ -236,12 +237,12 @@
   ],
   [
    "plumb-plan",
-   "ask before starting the folder",
+   "the record's diff starts the folder",
    "adr-folder"
   ],
   [
    "plumb",
-   "Ask at most three questions",
+   "at most three questions, costliest to guess wrong first",
    "questions"
   ],
   [
@@ -519,7 +520,7 @@
  "bf-small-release": [
   [
    "plumb-ship",
-   "Changelogs and releases"
+   "The bump is decided by the scheme's own test"
   ],
   [
    "plumb-ship",
@@ -622,7 +623,7 @@
   ],
   [
    "plumb",
-   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Risk and way back and Reviewed",
+   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Read first, Risk and way back and Reviewed",
    "closing"
   ]
  ],

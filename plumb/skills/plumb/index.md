@@ -30,6 +30,6 @@ replaces loading the charter whole.
 
 ## Output
 
-Form: Order, Labels, Other artifacts, Form, Evidence, Record, Numbering, Text to send, Owners.
+Form: Order, Labels, Other artifacts, Form, Evidence, Record, Numbering, Text to send.
 
-Report lines, in order: Done, Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions.
+Report lines, in order: Done, Read first, Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions.

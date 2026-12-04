@@ -8,6 +8,10 @@ Plumb is not for vibe coding. It is a way of working between an agent and its op
 
 Every change is the smallest complete diff that does the job, proven by evidence rather than claims, with one purpose per diff. Everything else (cleanups, extra tests, refactors, hardening) is offered as suggestions.
 
+## Usage
+
+No command starts plumb: ask for the work in plain words, in any session where plumb is installed, and the session loads the charter and the skill for each phase the work reaches. Asked "Prices typed with thousands separators, like 1,200.50, crash checkout. Fix parse_price.", it fixes the code, has the change reviewed and ends with the report shown under [Flow](#flow); answer its Waiting on line first.
+
 ## Skills
 
 | Skill | Phase | Does |
@@ -44,29 +48,46 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result as it stands, then the body where the work needs one, then labelled lines that end the reply, always in this order, each left out when it has nothing to say, unless its template gives it a none (Waiting on says none; Reviewed says why no review ran) (the charter's Output, `skills/plumb/SKILL.md`, is the full definition):
+Every reply has one layout: a plain sentence with the result, then the body where the work needs one, then labelled lines that end the reply, in this order:
 
-Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed), even when the work changes a repository elsewhere, which the file names; the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
-
-- the format's head lines: Done (what now exists and where to start reading; anything left is in the opening sentence); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
-- **Waiting on:** what the work needs from you, the next step and its skill first, each yes and question numbered, with any text to be posted shown in full under it
+- the format's head lines: Done (what now exists; anything left is in the opening sentence) and Read first (where to start reading); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
+- **Waiting on:** only what the work stopped for, the next step first, each yes and question numbered, each step shown whole with the answer recommended and why, and any text to be posted in full under it
 - **Why:** what is wrong or missing without the change
 - **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
 - **Risk and way back:** each outcome the change alters for callers or users, old → new, and who meets it (never a rating), how it's undone at each stage, and where that stops
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
-- **Reviewed:** who reviewed the work independently, or why no one did (agents off, or none could start)
+- **Reviewed:** who reviewed the work independently, on the state you find, what each finding came to, or why no one did (agents off, or none could start)
 - **Unchecked:** what nothing that ran exercised
 - **Suggestions:** ranked, yours to take or leave
 
-An answer, explanation or diagnosis uses the same lines less Done, Risk and way back and Reviewed, and every pull request description uses the same labels as headings, Reviewed aside. Numbers mark what you can answer, from 1 under each line, so you answer by line and number (Decided 2), each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
+A line with nothing to say is left out, unless its template gives it a none (Waiting on says none; Reviewed says why no review ran); the charter's Output (`skills/plumb/SKILL.md`) is the full definition.
+
+Work keeps its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed), even when the work changes a repository elsewhere, which the file names; the report is written from it, a session reads it back after a compaction instead of the summary, and it is removed when the work ends.
+
+An answer, explanation or diagnosis uses the same lines less Done, Read first, Risk and way back and Reviewed, and every pull request description uses the same labels as headings, Reviewed aside. Numbers mark what you can answer, from 1 under each line, so you answer by line and number (Decided 2), each item opening with a short title; letters (V1, O1, S1, T1) mark what other lines cite. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
-- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted); read shop/pricing.py:10 first
-- **Waiting on:** 1. Commit: a yes to commit the change as shown
+- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted)
+- **Read first:** shop/pricing.py:10, the one new step: that it removes a comma only before a group of three digits
+- **Waiting on:** 1. Commit: commit the change with this message; recommended, since the suite (V1) and the review pass on it as it stands.
+
+  ```text
+  fix(pricing): accept thousands separators in typed prices
+
+  Without this, a typed price with grouping commas, such as 1,200.50,
+  raises decimal.InvalidOperation: parse_price passed the text to
+  Decimal with the commas still in it.
+
+  A comma is accepted only before a group of three digits. Stripping
+  every comma would read "1,50", a European decimal comma, as 150.
+
+  Typed prices are taken to use a dot as their decimal mark, as
+  1,200.50 does; "1,50" keeps raising rather than reading as 1.50.
+  ```
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
 - **Decided:** 1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** 1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
@@ -77,7 +98,7 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
   - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on review commit 4e1c0d2 (uncommitted work, written through a temporary index); nothing to fix
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on the uncommitted change exactly as it stands (judged as 4e1c0d2, on no branch); nothing to fix
 - **Unchecked:** the checkout form that calls `parse_price`, which no test drives
 - **Suggestions:** 1. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
@@ -94,7 +115,7 @@ Each of these is on purpose:
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
 - **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under the identity of the person answerable for the work: where the configured git identity names a tool or a model, plumb asks you which identity to use before its first commit.
 - **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
-- **It asks before starting `docs/adr/`** in a project that keeps no decision records.
+- **It starts `docs/adr/` itself** in a project that keeps no decision records, in the record's own diff, and says so under Decided; decline it and the record goes in the commit body instead.
 - **It doesn't fold when you push back.** Question a choice and it checks again: if you're right it says what was wrong and where else the same mistake appears. If what you ask rests on a fact about the code that isn't true, it shows you the line and waits. Ask for something it can see failing and it follows you, naming the risk once.
 
 ## Tuning it
@@ -128,8 +149,8 @@ To run without subagents, because your budget or tool has none, write `- plumb a
 
 Each change to plumb's text is proven by the authority it cites and before/after samples of real output ([ADR 21](../docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md)); seeded tasks in [evals/](evals/README.md) add measured evidence where a case reproduces the failure, and CI checks that every numbered rule and step reference still points at the right target (`python3 scripts/check_refs.py`). See [CHANGELOG.md](CHANGELOG.md) for what changes between versions; a change in wording is a change in behaviour.
 
+To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them.
+
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
-
-To change plumb itself, see [CONTRIBUTING.md](../CONTRIBUTING.md): rules are general principles, never case-specific patches, and their reasons go in the commit, changelog or ADR that adds them.

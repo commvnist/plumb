@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "- **Waiting on:** 1. <title>: <what you need from the operator, the work's next step first",
+   "- **Waiting on:** 1. <title>: <only what the work stopped for, its next step first",
    "ask-early"
   ]
  ],
@@ -84,7 +84,7 @@
  "filter-report": [
   [
    "plumb",
-   "the file:line to read first",
+   "- **Read first:** <the file:line where the change's logic starts",
    "read-first"
   ]
  ],
@@ -292,8 +292,8 @@
  ],
  "gh-issue": [
   [
-   "plumb",
-   "an issue in any tracker, or a comment updating one or a pull request, by plumb-jira",
+   "plumb-jira",
+   "\"open a GitHub issue\"",
    "repro"
   ]
  ],
@@ -306,8 +306,8 @@
  ],
  "pr-update": [
   [
-   "plumb",
-   "a comment updating one or a pull request",
+   "plumb-jira",
+   "\"post an update on the PR\"",
    "whole"
   ]
  ],
