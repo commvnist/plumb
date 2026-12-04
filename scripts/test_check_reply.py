@@ -172,6 +172,56 @@ class CheckReply(unittest.TestCase):
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
         self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
 
+    def test_holds_an_item_that_opens_in_bold(self):
+        # The shapes of Haiku 5.5 replies at 1d16e98 (bf-medium-carrier r20-r2, bf-small-explain r20-r1).
+        for reply, title in [
+            ("Added it.\n\n- **Decided:**\n  1. **403 versus 404:** another user's order gets 404", "403 versus 404"),
+            ("Rounded once.\n\n- **Half-up, not half-even.** The tests pin it.\n- **Verified:** V1", "Half-up, not half-even"),
+            ("Two steps.\n\n1. **Read before writing:** found the site\n\n- **Verified:** V1", "Read before writing"),
+        ]:
+            with self.subTest(reply=reply[:30]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"opens an item in bold ({title})", answer["reason"])
+        for reply in ["Added it.\n\n- **Decided:**\n  1. 403 versus 404: another user's order gets 404\n- **Verified:** V1",
+                      "Fixed.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none"]:
+            with self.subTest(reply=reply[:30]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_holds_text_after_the_labelled_lines(self):
+        # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
+        for reply in ["Approve.\n\n- **Verdict:** approve\n- **Suggestions:** none.\n\nI changed no code. The worktree was removed.",
+                      "Fixed.\n\n- **Done:** fix: parse commas (uncommitted)\n- **Verified:** V1\n\nSay if you want it committed."]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("goes on after its labelled lines", answer["reason"])
+        for reply in [
+            # Nested items, a lazy continuation, an indented paragraph and quoted text all belong to their line.
+            "Fixed.\n\n- **Waiting on:**\n  1. Push: yes to push?\n\n     ```\n     git push\n     ```\n\n"
+            "  Asked once.\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
+            "No report here, only prose.\n\nA second paragraph.",
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_every_example_in_a_skill_passes_the_check_real_replies_meet(self):
+        # An example models the form it sits beside (prompting guidance: the format shown is the format written),
+        # so each must pass what a real reply must pass.
+        skills = os.path.join(os.path.dirname(HOOK), "..", "skills")
+        examples = []
+        for name in sorted(os.listdir(skills)):
+            for ref in sorted(os.listdir(os.path.join(skills, name))):
+                if ref.endswith(".md"):
+                    with open(os.path.join(skills, name, ref)) as f:
+                        examples += [(f"{name}/{ref}", e) for e in re.findall(r"<example>\n(.*?)\n</example>", f.read(), re.S)]
+        self.assertGreaterEqual(len(examples), 3)
+        for where, example in examples:
+            with self.subTest(where=where):
+                self.assertIsNone(stop(example, earlier=()))
+                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Read first|Verdict|Intent|Blocking|"
+                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
+
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):
             line = next(l for l in open(os.path.join(os.path.dirname(HOOK), path)) if l.startswith("CREDIT="))

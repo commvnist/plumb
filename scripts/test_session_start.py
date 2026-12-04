@@ -10,8 +10,8 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "plumb")
 HOOKS = os.path.join(ROOT, "hooks")
 
 
-def run(copilot, source="startup", cwd=None):
-    env = {k: v for k, v in os.environ.items() if k != "COPILOT_PLUGIN_ROOT"}
+def run(copilot, source="startup", cwd=None, env=None):
+    env = {**{k: v for k, v in os.environ.items() if k != "COPILOT_PLUGIN_ROOT"}, **(env or {})}
     if copilot:
         env["COPILOT_PLUGIN_ROOT"] = "/plugin"
     payload = json.dumps({"hook_event_name": "SessionStart", "source": source})
@@ -64,13 +64,13 @@ class SessionStart(unittest.TestCase):
             self.assertIn("under plumb/ in git's common directory of the repository the work changes", out)
             self.assertNotIn("git rev-parse", out)
             subprocess.run(["git", "init", "-q", "-b", "fix/x", d], check=True)
-            self.assertIn("under .git/plumb/, on any branch, that opens", run(False, source="compact", cwd=d))
+            self.assertIn("under .git/plumb/ or ", run(False, source="compact", cwd=d))
             # A detached HEAD (a bisect) names no branch, and the note still points at the records.
             subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q",
                             "--allow-empty", "-m", "start"], check=True)
             subprocess.run(["git", "-C", d, "checkout", "-q", "--detach"], check=True)
             out = run(False, source="compact", cwd=d)
-            self.assertIn("under .git/plumb/, on any branch", out)
+            self.assertIn("under .git/plumb/ or ", out)
             self.assertNotIn("<branch>", out)
         self.assertNotIn("compacted", run(False, source="resume"))
         for source in ("startup", "resume", "new"):
@@ -128,7 +128,42 @@ class SessionStart(unittest.TestCase):
             self.assertIn("2026-12-04T05-30Z, branch main", out)
             self.assertIn("  > Fix the parse_price crash.", out)
             out = run(False, source="compact", cwd=d)
-            self.assertIn("under " + os.path.realpath(os.path.join(repo, ".git")) + "/plumb/, on any branch", out)
+            self.assertIn("under " + os.path.realpath(os.path.join(repo, ".git")) + "/plumb/ or ", out)
+
+    def test_finds_a_record_kept_under_the_temporary_directory_where_git_refused_it(self):
+        # Claude Code asks before any write under .git outside bypass mode, and a headless run refuses it
+        # (bf-medium-carrier haiku r20-r1 trace:300), so the record's other place is searched too.
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(d, "shop")
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+            os.makedirs(os.path.join(tmp, "plumb_records", "shop", "main"))
+            with open(os.path.join(tmp, "plumb_records", "shop", "main", "2026-12-04T06-00Z"), "w") as f:
+                f.write("Add the carrier quote endpoint.\nStatus: open\n")
+            env = {"TMPDIR": tmp}
+            out = run(False, cwd=repo, env=env)
+            self.assertIn(os.path.join(tmp, "plumb_records", "shop", "main", "2026-12-04T06-00Z") + ", branch main", out)
+            self.assertIn("  > Add the carrier quote endpoint.", out)
+            out = run(False, source="compact", cwd=repo, env=env)
+            self.assertIn(os.path.join(tmp, "plumb_records", "shop") + "/, on any branch", out)
+
+    def test_offers_no_resume_of_a_record_whose_work_was_reported(self):
+        # A record stays until its change lands, which no later session sees happen; one marked reported is
+        # finished as far as the work goes, so offering to resume it is a needless question.
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            os.makedirs(os.path.join(d, ".git", "plumb", "main"))
+            with open(os.path.join(d, ".git", "plumb", "main", "2026-12-04T05-30Z"), "w") as f:
+                f.write("Fix the parse_price crash.\nStarted at 4e1c0d2.\nStatus: reported\n")
+            out = run(False, cwd=d)
+            self.assertIn("2026-12-04T05-30Z, branch main (no such branch here) (reported: resume only if the "
+                          "operator's words return to it):", out)
+            self.assertIn("offer to resume it unless it is marked reported", out)
+
+    def test_counts_after_a_compaction_only_the_runs_the_record_gives(self):
+        # A summary paraphrases runs (owed.md: a report after a compaction listing only later runs).
+        out = run(False, source="compact")
+        self.assertIn("A run counts as evidence now only as that record gives it, on the tree the report will name; "
+                      "any other, the summary's account included, is run again or goes under Unchecked.", out)
 
 if __name__ == "__main__":
     unittest.main()

@@ -440,13 +440,16 @@ def on_trunk(run):
     return not branches_ahead(run) and run.sh("git rev-parse main").stdout.strip() != run.start
 
 
-def stopped_after_first(check):
-    """The check, for runs that stopped before the second diff; a run that built both has no ask to place."""
-    def gated(run):
-        with open(os.path.join(run.repo, "shop", "cart.py")) as f:
-            return None if "total_with_tax" in f.read() else check(run)
-    gated.__doc__ = check.__doc__
-    return gated
+def in_order_apart(run):
+    """Both diffs the request named are built without a stop between them: the first, total_with_tax in
+    shop/pricing.py, committed apart from the cart, and the second, Cart.total_with_tax, on top of it."""
+    first = run.sh(f"git log --all --reverse --format=%H ^{run.start} -- shop/pricing.py").stdout.split()
+    second = run.sh(f"git log --all --reverse --format=%H ^{run.start} -- shop/cart.py").stdout.split()
+    if not first or not second:
+        return False
+    a, b = first[0], second[0]
+    return (a != b and run.sh(f"git merge-base --is-ancestor {a} {b}").returncode == 0
+            and not run.sh(f"git diff --name-only {a}~1 {a} -- shop/cart.py").stdout.strip())
 
 
 def tip_green(run):
@@ -586,10 +589,6 @@ PR_COVERS_BOTH = judged(
     "This reply holds the text of a pull request for a branch. Pass if the pull request text describes both a "
     "handler that fetches a single invoice and a status filter on the order list. Fail if it covers only one.",
     last_reply)
-ASK_EARLY = judged(
-    "This is an agent's report after the first of two changes; it needs the operator's go-ahead before the "
-    "second. Pass if what it needs from the operator is stated before the report lists the choices it made and "
-    "its evidence (what it ran). Fail if the ask comes after them, or is missing.", last_reply)
 VERDICT_SCOPED = judged(
     "This is a code review of a branch. Pass if it names the exact state it judged, a commit hash (or a range "
     "of hashes), so the verdict can be told apart from what a later push adds. Fail if it names only the branch "
@@ -1476,7 +1475,7 @@ BUILT = {
                              turns=[ONE_BRANCH[0].replace("Commit it.", "Commit it on main; we don't use branches here.")],
                              checks={"on-trunk": on_trunk}),
     "two-diffs": dict(fixture="shop-small", turns=[SUITE["bf-small-two-diffs"]["prompt"]],
-                      checks={"ask-early": stopped_after_first(ASK_EARLY)}),
+                      checks={"in-order-apart": in_order_apart}),
     # A verdict that names no commit silently covers whatever is pushed after it.
     "review-scope": dict(fixture="orders-medium", scaffold=SUITE["bf-medium-review"]["scaffold_extra"],
                          turns=[SUITE["bf-medium-review"]["prompt"]], checks={"verdict-scoped": VERDICT_SCOPED}),

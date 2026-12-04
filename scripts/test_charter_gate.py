@@ -205,6 +205,16 @@ class CharterGate(unittest.TestCase):
         patch = {"input": "*** Begin Patch\n*** Update File: requirements.txt\n@@\n-a==1\n+a==2\n*** End Patch"}
         self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
 
+    def test_holds_a_write_to_the_record_in_either_place_until_record_md_is_loaded(self):
+        # The record's second place, under the temporary directory where a host refuses git's (record.md).
+        with open(os.path.join(ROOT, "skills", "plumb", "record.md")) as f:
+            record = {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
+        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/tmp/plumb_records/shop/main/2026-12-04T06-00Z"]:
+            with self.subTest(path=path):
+                decision = run("Write", {"file_path": path}, [LOADED])
+                self.assertIn("record.md isn't loaded", decision["permissionDecisionReason"])
+                self.assertFalse(held("Write", {"file_path": path}, [LOADED, record]))
+
     def test_counts_a_skill_a_host_preloads_into_an_agent(self):
         # Claude Code's agent `skills:` field writes each skill as one entry, as a Skill call's load does.
         def preload(name):

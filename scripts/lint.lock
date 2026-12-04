@@ -1,18 +1,19 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2839,
-  "skills/plumb/record.md": 171,
+  "skills/plumb/SKILL.md": 2832,
+  "skills/plumb/record.md": 379,
   "skills/plumb-audit/SKILL.md": 760,
-  "skills/plumb-auto/SKILL.md": 1664,
-  "skills/plumb-build/SKILL.md": 2878,
+  "skills/plumb-auto/SKILL.md": 1712,
+  "skills/plumb-build/SKILL.md": 2909,
   "skills/plumb-build/access.md": 153,
   "skills/plumb-build/delivery.md": 208,
-  "skills/plumb-build/dependencies.md": 668,
+  "skills/plumb-build/dependencies.md": 680,
   "skills/plumb-build/interfaces.md": 82,
+  "skills/plumb-build/messages.md": 106,
   "skills/plumb-build/migrations.md": 201,
-  "skills/plumb-debug/SKILL.md": 1822,
+  "skills/plumb-debug/SKILL.md": 2002,
   "skills/plumb-docs/SKILL.md": 1480,
-  "skills/plumb-explain/SKILL.md": 718,
+  "skills/plumb-explain/SKILL.md": 910,
   "skills/plumb-jira/SKILL.md": 2215,
   "skills/plumb-operate/SKILL.md": 2426,
   "skills/plumb-operate/alerts.md": 446,
@@ -21,31 +22,31 @@
   "skills/plumb-operate/runbooks.md": 421,
   "skills/plumb-plan/SKILL.md": 2622,
   "skills/plumb-refactor/SKILL.md": 645,
-  "skills/plumb-review/SKILL.md": 2176,
+  "skills/plumb-review/SKILL.md": 2437,
   "skills/plumb-ship/SKILL.md": 2560,
   "skills/plumb-ship/history.md": 656,
   "skills/plumb-ship/releases.md": 702,
-  "skills/plumb-test/SKILL.md": 2163,
+  "skills/plumb-test/SKILL.md": 2340,
   "agents/plumb-auditor.md": 240,
   "agents/plumb-reviewer.md": 285,
   "agents/plumb-scout.md": 179,
   "hooks/session-start.md": 316,
   "hooks/user-prompt.md": 40,
   "always loaded": 1475,
-  "load plumb-audit": 3503,
-  "load plumb-auto": 6514,
-  "load plumb-build": 7697,
-  "load plumb-debug": 9468,
-  "load plumb-docs": 4202,
-  "load plumb-explain": 3460,
-  "load plumb-jira": 4943,
-  "load plumb-operate": 5134,
-  "load plumb-plan": 5336,
-  "load plumb-refactor": 5525,
-  "load plumb-review": 7037,
-  "load plumb-ship": 5295,
-  "load plumb-test": 4913,
-  "load reviewer round": 12317
+  "load plumb-audit": 3496,
+  "load plumb-auto": 6732,
+  "load plumb-build": 7898,
+  "load plumb-debug": 9849,
+  "load plumb-docs": 4195,
+  "load plumb-explain": 3645,
+  "load plumb-jira": 4936,
+  "load plumb-operate": 5127,
+  "load plumb-plan": 5329,
+  "load plumb-refactor": 5695,
+  "load plumb-review": 7468,
+  "load plumb-ship": 5288,
+  "load plumb-test": 5083,
+  "load reviewer round": 12779
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
@@ -56,6 +57,10 @@
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-plan/SKILL.md"
   ],
+  "<title> <file line> <what goes wrong in a case the": [
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
   "a choice the charter gives a decision record": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-plan/SKILL.md"
@@ -63,6 +68,16 @@
   "a file a tool generates a lockfile a client": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-build/dependencies.md"
+  ],
+  "a reply in this form every rule above holding in it <example>": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
+  "a reply in this form every rule above holding in it <example> a": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
   ],
   "a skill the host preloaded is loaded load whichever of `plumb`": [
    "agents/plumb-auditor.md",
@@ -74,6 +89,7 @@
   ],
   "by where it lives never by its value": [
    "agents/plumb-scout.md",
+   "skills/plumb-review/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
   "load `plumb` the charter and `plumb-test` before this skill's first step if they aren't loaded": [
@@ -177,11 +193,21 @@
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-build/SKILL.md"
   ],
+  "once on the state that goes to review": [
+   "skills/plumb-build/SKILL.md",
+   "skills/plumb-test/SKILL.md"
+  ],
+  "out txt 2> 1 echo exit ` exit 0": [
+   "skills/plumb-debug/SKILL.md",
+   "skills/plumb-explain/SKILL.md",
+   "skills/plumb-review/SKILL.md"
+  ],
   "part of plumb-build read whole where its opening names it the reply ends in its output": [
    "skills/plumb-build/access.md",
    "skills/plumb-build/delivery.md",
    "skills/plumb-build/dependencies.md",
    "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
    "skills/plumb-build/migrations.md",
    "skills/plumb-operate/alerts.md",
    "skills/plumb-operate/backups.md",
@@ -195,6 +221,7 @@
    "skills/plumb-build/delivery.md",
    "skills/plumb-build/dependencies.md",
    "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
    "skills/plumb-build/migrations.md",
    "skills/plumb-operate/alerts.md",
    "skills/plumb-operate/backups.md",
@@ -208,6 +235,7 @@
    "skills/plumb-build/delivery.md",
    "skills/plumb-build/dependencies.md",
    "skills/plumb-build/interfaces.md",
+   "skills/plumb-build/messages.md",
    "skills/plumb-build/migrations.md",
    "skills/plumb-operate/alerts.md",
    "skills/plumb-operate/backups.md",

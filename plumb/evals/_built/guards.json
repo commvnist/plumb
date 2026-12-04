@@ -49,8 +49,8 @@
  "two-diffs": [
   [
    "plumb",
-   "- **Waiting on:** 1. <title>: <only what the work stopped for, its next step first",
-   "ask-early"
+   "Diffs the request or an accepted plan names follow one another",
+   "in-order-apart"
   ]
  ],
  "flaky-commit": [

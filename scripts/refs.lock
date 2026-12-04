@@ -15,7 +15,7 @@
     "13": "Claims need evidence",
     "14": "Verify before relying",
     "15": "Use the project's own checks",
-    "16": "A test, or any other guard (an alert, a backup, a runbook), earns its place",
+    "16": "A test, or any other guard, earns its place",
     "17": "The test floor",
     "18": "Never write tests that fail on harmless changes or pass on real bugs",
     "19": "Write in a neutral technical voice",

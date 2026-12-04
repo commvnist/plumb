@@ -107,6 +107,28 @@ class BuiltChecks(unittest.TestCase):
             self.assertEqual(os.path.realpath(run.work), os.path.realpath(wt))
             self.assertIn("feat: x", run.commits())
 
+    def test_two_named_diffs_pass_only_built_in_order_and_apart(self):
+        # Charter rule 4: diffs the request names follow one another, each committed apart, with no stop between.
+        def judged(commits):
+            with tempfile.TemporaryDirectory() as root:
+                repo = os.path.join(root, "repo")
+                os.makedirs(os.path.join(repo, "shop"))
+                git = "git -c user.name=d -c user.email=d@x"
+                subprocess.run(f"git init -q -b main && {git} commit -q --allow-empty -m start", shell=True, cwd=repo,
+                               check=True)
+                start = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True,
+                                       text=True).stdout.strip()
+                for files in commits:
+                    for name in files:
+                        with open(os.path.join(repo, "shop", name), "a") as f:
+                            f.write("def total_with_tax(): pass\n")
+                    subprocess.run(f"git add -A && {git} commit -q -m step", shell=True, cwd=repo, check=True)
+                return built.in_order_apart(built.Run(repo, start, [], "shop-small", None, None, root))
+        self.assertTrue(judged([["pricing.py"], ["cart.py"]]))
+        self.assertFalse(judged([["pricing.py"]]))  # stopped after the first diff
+        self.assertFalse(judged([["pricing.py", "cart.py"]]))  # both diffs in one commit
+        self.assertFalse(judged([["cart.py"], ["pricing.py"]]))  # the second built before the first
+
     def test_markdown_is_told_from_jira_wiki_markup(self):
         for text in ["**bold**", "```\ncode\n```", "see [the PR](https://x/1)", "call `add`", "## Steps to reproduce",
                      "| a | b |\n|---|---|", "> quoted"]:

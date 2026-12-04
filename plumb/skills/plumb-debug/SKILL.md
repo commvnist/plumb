@@ -31,3 +31,18 @@ A failure the code passes on a machine matching what the project pins (its toolc
 ## Output
 
 The result sentence gives, for the class of input the report describes (not only its example), what it should get and what it got before and gets now, naming any input of that class that still fails and whether that is its defined outcome. Under Why goes the commit that introduced the fault where history reaches it, else the search that found none. That commit is one shown by step 1's check failing on it and passing on its parent, each repeated as charter rule 13 asks of a rate, with `git bisect log` under Verified, and no footer names a commit no run showed. Under Why too go the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where plumb-ship carries the fix and which commit its footer names. Under Why too goes how it was noticed where it ran (a person, an alert, nothing) and the signal that would have shown it sooner. The other places with the same fault are found by a search given with its count: where a sender without the right to its effect can reach the fault, each is fixed in this diff, as one vulnerability under charter rule 21; otherwise each goes under Suggestions, as an issue to file (plumb-jira, on a yes). Under Suggestions too, as its own diff, goes the change that makes the fault unwritable (an interface that can't express it, a check the project's linter runs), else the check that would have caught it before it shipped.
+
+A reply in this form, every rule above holding in it:
+
+<example>
+A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; every valid date parses as before.
+
+- **Done:** fix(dates): refuse a day past the month's last (uncommitted)
+- **Waiting on:** none
+- **Why:** importer/dates.py:17 rolled an overflowing day into the next month (V1), since 4e1c0d2a9b7f (V3)
+- **Verified:**
+  - V1: `python3 -m unittest > /tmp/w/out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
+  - V2: `mkdir -p /tmp/w && cp -r . /tmp/w/m1 && cd /tmp/w/m1 && sed -i 's/day <= last/day <= last + 1/' importer/dates.py && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"; grep -E '^(FAIL|AssertionError)' out.txt` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
+  - V3: `git bisect log` → first bad commit 4e1c0d2a9b7f
+- **Reviewed:** plumb-reviewer on Sonnet 5.5: approve, on the uncommitted change (review commit 5d6e7f8)
+</example>

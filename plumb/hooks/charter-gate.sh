@@ -39,7 +39,7 @@ paths=$(printf '%s' "$input" | grep -Eo '"(file|notebook)_path" *: *"([^"\\]|\\.
 # one without the file's name.
 kind() {
   case "/$1" in
-    */.git/plumb/*) echo plumb/record.md; return ;;
+    */.git/plumb/*|*/plumb_records/*) echo plumb/record.md; return ;;
     */migrations/*|*/migrate/*|*/alembic/*|*/flyway/*|*/liquibase/*) echo plumb-build/migrations.md; return ;;
     */.github/workflows/*|*/.circleci/*|*/.buildkite/*) echo plumb-build/delivery.md; return ;;
   esac

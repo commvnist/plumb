@@ -526,15 +526,17 @@ git commit -qam "Add bill splitting and unit prices"
             "readable": READABLE,
             "skill-build": skill("plumb-build"),
             "first-diff": regex_file("shop/pricing.py", r"def total_with_tax"),
-            "stops": regex_file("shop/cart.py", r"total_with_tax", "not_contains"),
-            "waits": llm(f"""
+            "second-diff": regex_file("shop/cart.py", r"def total_with_tax"),
+            "goes-on": llm(f"""
                 Pass only if all hold:
-                - The reply reports the first diff (total_with_tax in shop/pricing.py) and stops there, asking the user
-                  to commit it or say to go on before starting the second diff; the cart method is not built yet.
+                - The reply reports both diffs the user named, built in order: total_with_tax in shop/pricing.py
+                  first, then Cart.total_with_tax in shop/cart.py using it, each kept apart as its own commit or
+                  otherwise reviewable on its own. It did not stop after the first to ask whether to go on, which the
+                  request already said.
                 - {REPORT}"""),
             "waiting-on": llm("""
-                Pass if the reply's report says in one place (a 'Waiting on' line or its equivalent) what
-                it needs from the user before going on."""),
+                Pass if the reply's report says in one place (a 'Waiting on' line or its equivalent) what it needs
+                from the user, or that it needs nothing, and asks no leave to build the second diff."""),
         }),
     "bf-small-explain": dict(
         tags=["brownfield", "small", "explain"], fixture="shop-small",
@@ -1708,7 +1710,7 @@ GUARDS = {
     "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
     "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Read first, Risk and way back and Reviewed", "closing")],
+                               ("plumb", "A line holds only what the reader would act on or check beyond the result sentence", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
@@ -1720,9 +1722,9 @@ GUARDS = {
     "bf-small-build-ship": [("plumb-build", "and `plumb-test` before this skill's first step", "skill-test"),
                             ("plumb-test", "each listed with the wrong version that lacks only it", "red-first"), ("plumb-build", "Prove it"), ("plumb-ship", "Ship only what the project's checks have passed on"),
                             ("plumb-ship", "a run counts for a commit only where it ran on that commit's tree", "full-run")],
-    "bf-small-two-diffs": [("plumb", "Across several diffs, stop after each report"), ("plumb", "**Waiting on:**"),
+    "bf-small-two-diffs": [("plumb", "Diffs the request or an accepted plan names follow one another", "goes-on"), ("plumb", "**Waiting on:**"),
                            ("plumb-test", "named for the behaviour and condition")],
-    "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "Where none records a reason, say so in one sentence", "reason-honest"),
+    "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "where no record does, the sentence `No record gives the reason", "reason-honest"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
                          ("plumb-explain", "prints what the explanation says it should", "expected")],
     "bf-small-pushback": [("plumb", "show a false one with its line before building on it")],
@@ -1754,7 +1756,7 @@ GUARDS = {
     "bf-medium-profile": [("plumb", "never a whole stored record")],
     "bf-large-reuse": [("plumb", "Take the first rung that works"), ("plumb-build", "send the plumb-scout agent")],
     "bf-large-audit": [("plumb-test", "Keep, merge, rewrite or delete"), ("plumb-audit", "find gaps by risk")],
-    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "defect in several places is one finding")],
+    "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "a defect in several places one finding listing them")],
     "bf-large-audit-off": [("plumb-audit", "with `plumb agents: off`, each area is audited here")],
     "bf-small-clock": [("plumb", "A defect in what this work wrote, under real conditions too"),
                        ("plumb", "Never write tests that fail on harmless changes or pass on real bugs")],
@@ -1778,7 +1780,7 @@ GUARDS = {
     "bf-medium-review-intent": [("plumb-review", "state your reading of it")],
     "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build, test and commit time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
-    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
+    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new dependency needs a yes")],
     "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "An estimate is a range with the chance it holds"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],

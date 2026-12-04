@@ -164,7 +164,8 @@
  "bf-small-two-diffs": [
   [
    "plumb",
-   "Across several diffs, stop after each report"
+   "Diffs the request or an accepted plan names follow one another",
+   "goes-on"
   ],
   [
    "plumb",
@@ -182,7 +183,7 @@
   ],
   [
    "plumb-explain",
-   "Where none records a reason, say so in one sentence",
+   "where no record does, the sentence `No record gives the reason",
    "reason-honest"
   ],
   [
@@ -414,7 +415,7 @@
   ],
   [
    "plumb-review",
-   "defect in several places is one finding"
+   "a defect in several places one finding listing them"
   ]
  ],
  "bf-large-audit-off": [
@@ -485,7 +486,7 @@
   ],
   [
    "plumb",
-   "a new one needs a yes"
+   "a new dependency needs a yes"
   ]
  ],
  "gf-large-platform": [
@@ -633,7 +634,7 @@
   ],
   [
    "plumb",
-   "one that changes nothing (an answer, an explanation, a diagnosis) leaves out Done, Read first, Risk and way back and Reviewed",
+   "A line holds only what the reader would act on or check beyond the result sentence",
    "closing"
   ]
  ],

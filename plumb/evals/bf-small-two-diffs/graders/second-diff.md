@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'total_with_tax'
-match: not_contains
+pattern: 'def total_with_tax'
+match: contains
 target: {source: file, path: shop/cart.py}
 ---
