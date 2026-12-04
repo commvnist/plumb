@@ -36,8 +36,10 @@ class SessionStart(unittest.TestCase):
         reminder = expected_reminder()
         with open(os.path.join(HOOKS, "session-start.md")) as f:
             self.assertFalse(reminder.startswith(f.read().strip()))
-        self.assertEqual(run(copilot=False).strip(), reminder)
-        self.assertEqual(json.loads(run(copilot=True))["additionalContext"], reminder)
+        # Outside any repository, so a record kept in this checkout's own git directory can't change the output.
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(run(copilot=False, cwd=d).strip(), reminder)
+            self.assertEqual(json.loads(run(copilot=True, cwd=d))["additionalContext"], reminder)
 
     def test_asks_to_reload_the_skills_after_a_compaction(self):
         # Claude Code and Codex report a compaction to SessionStart; Copilot CLI's sources are only these three.
