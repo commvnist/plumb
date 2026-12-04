@@ -61,6 +61,13 @@ def session(recs):
     return skills, agents, [c for _, c in calls]
 
 
+def spent(res):
+    """A session's cost from its result records. Each result's total_cost_usd is the session's running total (a
+    session an agent's notification resumes writes one result per turn), so the last one is the cost, never their
+    sum; None where the run ended with no result (a timeout)."""
+    return res[-1].get("total_cost_usd") if res else None
+
+
 def refs(work):
     """Every ref and the commit it names, so commits made on any branch are found afterwards."""
     return subprocess.run(["git", "for-each-ref", "--format=%(objectname)"], cwd=work, capture_output=True,
@@ -113,7 +120,7 @@ def one(case, model, arm, commit, plugin, n, out, host):
           f"- Skills the session loaded: {', '.join(skills.get(None, [])) or 'none'}",
           f"- Agents the session started: {', '.join(f'{t} ({m})' for _, t, m in agents) or 'none'}",
           *(f"- Skills {t} loaded: {', '.join(skills.get(i, [])) or 'none'}" for i, t, _ in agents),
-          f"- Ended: {ended}; cost ${sum(r.get('total_cost_usd') or 0 for r in res):.3f}, "
+          f"- Ended: {ended}; cost {'unknown (no result)' if spent(res) is None else f'${spent(res):.3f}'}, "
           f"{sum(r.get('num_turns') or 0 for r in res)} turns, {len(calls)} tool calls", "",
           "## Prompt", "", p, "", "## Final reply", "", reply, ""]
     if log:

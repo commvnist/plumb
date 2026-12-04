@@ -172,7 +172,8 @@ def log_stats(log):
             except ValueError:
                 continue
             if entry.get("type") == "result":
-                cost += entry.get("total_cost_usd") or 0
+                # A running total, one result per resumed turn: the last is the session's cost.
+                cost = entry.get("total_cost_usd") or cost
                 turns += entry.get("num_turns") or 0
             elif entry.get("type") == "assistant":
                 tools += sum(1 for c in entry.get("message", {}).get("content", [])

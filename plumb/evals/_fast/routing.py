@@ -147,7 +147,7 @@ def fired(log):
                         skill = part["input"].get("skill", "").split(":")[-1]
                         names.append("charter" if skill == "plumb" else skill.replace("plumb-", ""))
             elif record.get("type") == "result":
-                cost += record.get("total_cost_usd") or 0
+                cost = record.get("total_cost_usd") or cost  # a running total: the last one is the cost
     return names, cost
 
 

@@ -73,7 +73,7 @@ if [ -r "$transcript" ]; then
 else
   printf '%s\n' "$used" | grep -Eqx "$LABELS" && governed=1
 fi
-label="" order="" trailing=""
+label="" order="" trailing="" unreviewed=""
 if [ -n "${governed:-}" ]; then
   printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
   # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
@@ -90,10 +90,33 @@ if [ -n "${governed:-}" ]; then
               if (line[i] ~ /^[[:space:]]*$/) { blank = 1; continue }
               if (blank && line[i] !~ /^[[:space:]]/) { t = substr(line[i], 1, 60); gsub(/[\\"]/, "", t); print t; exit }
             } }')
+  # A Reviewed line saying no independent review ran, in a session that started no plumb-reviewer agent and
+  # names neither `plumb agents: off` nor a refused start: plumb-build's step 7 skipped by choice, as 6 of 56
+  # code-writing samples at fadb8a1, 2a0fd51 and cd63da0 did with the agent available (1 of 28 at e055c92).
+  unreviewed=$(printf '%s\n' "$prose" | sed -n 's/^- \*\*Reviewed:\*\*//p' | tr 'A-Z' 'a-z' \
+    | grep -E "none|not run|no independent|n.t (send|sent|run|start)|author only|by me|myself|skipped" \
+    | grep -Ev "agents: off|refus|could ?n.t start|can ?n.t start|cannot start|unavailable|not available")
+  # Held only where the transcript shows the session writing a file in the project (an edit tool, or a shell
+  # heredoc, by a relative path or one under the project) and starting no reviewer, and no instruction file sets
+  # agents off: packaging, reviewing or answering is no change of this work's, and a reply that only words a
+  # review oddly passes.
+  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
+  wrote=""
+  if [ -r "$transcript" ]; then
+    wrote=$({ grep -Eo '"name" *: *"(Edit|Write|MultiEdit|NotebookEdit)" *, *"input" *: *\{ *"(file_path|notebook_path)" *: *"[^"]*' "$transcript" \
+                | sed 's/.*"//'
+              grep -Eo '"command" *: *"([^"\\]|\\.)*' "$transcript" \
+                | grep -Eo '(cat|tee)( -a)? *>?>? *[^ <>&|;"\\]+ *<<' | sed -E 's/^(cat|tee)( -a)? *>?>? *//; s/ *<<$//'; } \
+            | grep -Ev '^[/~$]' ; [ -n "$cwd" ] && grep -Eo '"(file_path|notebook_path)" *: *"[^"]*' "$transcript" | sed 's/.*"//' | grep -F "$cwd/")
+  fi
+  if [ -z "$wrote" ] || grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' "$transcript" \
+     || cat "${cwd:-.}/CLAUDE.md" "${cwd:-.}/AGENTS.md" "$HOME/.claude/CLAUDE.md" 2>/dev/null | grep -Eqi 'plumb agents: *off'; then
+    unreviewed=""
+  fi
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
 # for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
-[ -n "$credit$label$order$trailing" ] || exit 0
+[ -n "$credit$label$order$trailing$unreviewed" ] || exit 0
 
 again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
@@ -102,5 +125,6 @@ reason=""
 [ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order; a skimming operator finds each line by where it stands, so they go in this order: $(printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i } ($0 in at) && !seen[$0]++ { u[at[$0]] = $0 } END { for (i = 1; i <= n; i++) if (i in u) printf "%s%s", (k++ ? ", " : ""), u[i] }')."
 [ -n "$trailing" ] && reason="${reason:+$reason }plumb: this reply goes on after its labelled lines, which end it, from \`$trailing\`: move that text under the line it belongs to (an offer or ask under Waiting on), or drop it where it repeats a line."
 [ -n "$label$order$trailing" ] && reason="$reason Then $again, $except."
+[ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set or the host refused the start: then quote that refusal under Verified and send the reply again with nothing else changed."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

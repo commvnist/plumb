@@ -19,7 +19,7 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True):
+         charter=True, calls=(), cwd=None):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
@@ -28,10 +28,12 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
         for text in list(earlier) + [last_reply]:
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
-        t.write(json.dumps({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "name": "Bash", "input": {"command": "git status"}}]}}, separators=(",", ":")) + "\n")
+        for name, given in list(calls) + [("Bash", {"command": "git status"})]:
+            t.write(json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
     try:
-        payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active}
+        payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
+                   **({"cwd": cwd} if cwd else {})}
         out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True).stdout
         return json.loads(out) if out.strip() else None
     finally:
@@ -238,6 +240,35 @@ class CheckReply(unittest.TestCase):
             self.assertIsNone(answer({**lagging, "last_assistant_message": clean}))
         finally:
             os.unlink(t.name)
+
+    def test_holds_a_report_that_skipped_the_reviewer_the_host_could_start(self):
+        head = "Added `total_with_tax`; the suite passes.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n"
+        edit = [("Edit", {"file_path": "/w/shop/pricing.py", "old_string": "a", "new_string": "b"})]
+        heredoc = [("Bash", {"command": "cat > app/handlers/shipping.py <<'EOF'\nx = 1\nEOF"})]
+        for line, calls in [("- **Reviewed:** none. This is a small change and I did not send it to the reviewer agent.", edit),
+                            ("- **Reviewed:** not run; reviewed by me only.", heredoc),
+                            ("- **Reviewed:** No independent review ran, so these are reviewed by their author only.", edit)]:
+            with self.subTest(line=line):
+                answer = stop(head + line, earlier=(), calls=calls, cwd="/w")
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn("plumb-reviewer agent was started", answer["reason"])
+        # A reviewer the session started, agents switched off, a start the host refused, or a session that wrote
+        # nothing (it only committed, reviewed or answered): no hold.
+        started = edit + [("Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})]
+        for line, calls in [("- **Reviewed:** the plumb-reviewer agent (Sonnet 5.5): approve, on abc1234; none blocking.", started),
+                            ("- **Reviewed:** none: `plumb agents: off` is set, so reviewed by its author only.", edit),
+                            ("- **Reviewed:** none: the host refused the start (V2), so reviewed by its author only.", edit),
+                            ("- **Reviewed:** No independent review ran, because you asked only for a commit.",
+                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})])]:
+            with self.subTest(line=line):
+                self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
+        with tempfile.TemporaryDirectory() as project:
+            inside = [("Edit", {"file_path": os.path.join(project, "shop", "pricing.py"), "old_string": "a", "new_string": "b"})]
+            reply = head + "- **Reviewed:** Reviewed by me only."
+            self.assertEqual(stop(reply, earlier=(), calls=inside, cwd=project)["decision"], "block")
+            with open(os.path.join(project, "CLAUDE.md"), "w") as f:
+                f.write("# shop\n\n- plumb agents: off\n")
+            self.assertIsNone(stop(reply, earlier=(), calls=inside, cwd=project))
 
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,

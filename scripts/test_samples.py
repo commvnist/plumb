@@ -57,6 +57,13 @@ class Measure(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_a_resumed_sessions_cost_is_its_last_running_total_never_the_sum(self):
+        # A session an agent's notification resumes writes a result per turn, each carrying the running total.
+        res = [{"type": "result", "total_cost_usd": 0.90}, {"type": "result", "total_cost_usd": 0.90},
+               {"type": "result", "total_cost_usd": 1.53}]
+        self.assertEqual(run.spent(res), 1.53)
+        self.assertIsNone(run.spent([]))
+
     def test_each_agents_skills_and_model_are_told_apart_by_the_host_never_by_order(self):
         recs = [
             {"type": "assistant", "parent_tool_use_id": None, "message": {"model": "claude-haiku-5-5", "content": [
