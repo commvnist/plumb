@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 4.0.0 - 2026-12-04
+
+[Changes since v3.0.0](https://github.com/commvnist/plumb/compare/v3.0.0...v4.0.0)
 
 ### Changed
 - Breaking: plumb-ship leads a pull request title with the issue's key in brackets again, where you name a Jira-style issue (`PROJ-123`). Old title `fix(scope): subject` → new title `[PROJ-123] fix(scope): subject`, the whole squash subject, key and the host's ` (#N)` included, within 72 characters. A squash plumb-ship makes takes the title as its subject. The key stays out of the title where something the project runs reads the title or that squash subject at a preset header pattern (a pull request title check, a commitlint, semantic-release or release-please run over the main branch), since a preset commitlint fails a key-led subject and a preset semantic-release or release-please skips its release with no error; there the reply offers the header pattern that reads past the key. A commitlint run only on commits as they are written never sees the title, so the key still leads there. The branch name (`<type>/PROJ-123-<slug>`), each commit's `Refs: PROJ-123` footer and the description's linked `Refs:` line stay. The commit hook takes a key-led subject as Conventional Commits. This release changes the hook script `hooks/check-commit.sh`, so Codex asks to trust the hook again.
