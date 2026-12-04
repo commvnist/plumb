@@ -63,7 +63,8 @@ if [ -n "${command:-}" ] && printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]
   files=$(printf '%s\n' "$text" | grep -Eo -- '(-F|--file)[= ]*[^ ;&|<>]+' | sed -E 's/^(-F|--file)[= ]*//' | grep -v '^-$')
   message=$(printf '%s\n' "$text"; printf '%s\n' "$files" | while IFS= read -r f; do
     [ -n "$f" ] || continue
-    case "$f" in /*) ;; *) f="$cwd/$f" ;; esac
+    # Not a case: bash 3.2, macOS's sh, cannot parse one with unbalanced patterns inside $( ).
+    [ "${f#/}" = "$f" ] && f="$cwd/$f"
     [ -r "$f" ] && cat "$f"
   done)
   if printf '%s\n' "$message" | tr "\"'" '\n\n' | grep -Eiq "$CREDIT"; then
