@@ -80,6 +80,7 @@ What changes for people using plumb. Versions follow semantic versioning; to pic
 3. On Codex, trust the changed hooks again in `/hooks`: `hooks/check-commit.sh`, `hooks/check-reply.sh`, `hooks/charter-gate.sh`, `hooks/session-start.sh`, `hooks/subagent-start.sh` and the per-request hook, now `hooks/user-prompt.sh`.
 4. A plan kept in its first pull request's description moves to the tracker or its document where it has one, else stays with the operator; anything that read a later step's line from that description reads it there.
 5. Where your user-level instruction file holds plumb's fallback line (Copilot CLI, or Codex without trusted hooks), replace it with the line README.md gives now, which also covers a compaction.
+6. Automation that read a Jira key from the pull request title (a tracker rule keyed on the title) reads it from the branch name or the `Refs:` footer instead.
 
 ## 2.1.0 - 2026-12-04
 
