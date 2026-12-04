@@ -14,7 +14,9 @@
   worded "first" or "also" shares the request and needs none.
 - Size: the words in each file, in the text every session loads (the descriptions and hook texts), and in each
   set a session loads together (a skill with the charter and what its preamble loads; the reviewer's round on
-  a code change) are pinned in scripts/lint.lock, so growth is seen in review where it is paid.
+  a code change) are pinned in scripts/lint.lock, so growth is seen in review where it is paid. A hook's cost is what it
+  emits: session-start.sh emits hooks/session-start.md with the version outside a repository, plus at most five
+  record excerpts (two lines of 300 characters each) inside one, and the compaction note after a compaction.
 - Repeats: runs of eight or more words shared by two files are pinned too, so a rule restated in a second place is
   seen in review (CONTRIBUTING.md: say it once).
 

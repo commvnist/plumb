@@ -1,9 +1,9 @@
 #!/bin/sh
 # Gives the agent plumb's reminder and index of skills when a session starts, with the installed
-# version so two versions in one session show, then the charter's opening (its standard, who may
-# instruct, and that naming a skill loads it), read from the charter so it has one source: every
-# host delivers this text, while a skill is only requested. After a compaction, skills loaded
-# before it may be cut short or gone, so it also says to load them again. Claude Code and Codex take plain output as
+# version so two versions in one session show; the reminder ends with the two rules that must bind
+# before the charter loads, since every host delivers this text while a skill is only requested, and
+# charter-gate.sh holds the first edit until the charter itself is loaded. After a compaction, skills
+# loaded before it may be cut short or gone, so it also says to load them again. Claude Code and Codex take plain output as
 # context; Copilot CLI takes only JSON with a top-level additionalContext.
 here=$(dirname "$0")
 input=""
@@ -11,11 +11,6 @@ input=""
 version=$(grep -Eho '"version" *: *"[^"]*"' "$here/../.claude-plugin/plugin.json" "$here/../.codex-plugin/plugin.json" 2>/dev/null \
   | head -n 1 | sed 's/.*: *"//; s/"$//')
 reminder=$(sed "1s/^The plumb plugin is installed\./The plumb plugin${version:+ $version} is installed./" "$here/session-start.md")
-opening=$(awk '/^## Rules$/ { exit } found { print } /^# Plumb$/ { found = 1 }' "$here/../skills/plumb/SKILL.md" | sed '/./,$!d')
-[ -n "$opening" ] && reminder="$reminder
-
-The charter opens:
-$opening"
 gitdir=$(git rev-parse --git-common-dir 2>/dev/null)
 # The hooks that reset on this line count it only in an entry the host wrote, never in a tool call or its
 # result, so neither reading nor running this file, nor quoting it, counts as a compaction; the source also

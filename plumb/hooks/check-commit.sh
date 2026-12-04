@@ -15,8 +15,13 @@ command=$(printf '%s' "$input" | grep -Eo '"command" *: *"([^"\\]|\\.)*"' | head
 # answered once, on exit.
 said=""
 say() { said="${said:+$said }$1"; }
+# What a hook prints is context the host delivers as plumb's own, so a note is built from fixed text and from
+# values this hook bounds (a count, a path of plain characters), never from text a commit's author, a file's
+# name or a tool's output wrote; it is escaped once here, for every output path, so nothing it holds breaks
+# the JSON and drops the note.
 answer() {
   [ -n "$said" ] || return 0
+  said=$(printf '%s' "$said" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')
   # Copilot CLI reads context only from a top-level field; Claude Code from hookSpecificOutput.
   if [ -n "$COPILOT_PLUGIN_ROOT" ]; then
     printf '{"additionalContext":"%s"}\n' "$said"
@@ -306,7 +311,7 @@ fi
 # (Claude Monet, a Devin) is not flagged.
 author=$(git -C "$dir" log -1 --format='%an <%ae>')
 if printf '%s\n' "$author" | grep -Eiq '(\[bot\] <|<(noreply@(anthropic|openai)\.com|[^>]*\[bot\]@[^>]*|[0-9]+\+copilot@users\.noreply\.github\.com)>$)'; then
-  note="$note Its author, $author, is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
+  note="$note Its author (git log -1 --format='%an <%ae>') is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
 fi
 # A body paragraph that opens with a report label (Why:, Decided:) reads as a footer to git's trailer parser,
 # and plumb-ship has each paragraph open with a sentence.
@@ -330,14 +335,17 @@ fi
 # force-added past them is a tool's state or a secret's usual carrier). The note names file and line, never the value.
 # A merge's own diff is the other branch's work, so only a commit of this work's is read.
 if [ -z "$merged" ]; then
+  # A path is repeated only in plain characters, so a file's name can't speak in plumb's voice.
+  plain() { awk '{ if ($0 !~ /^[A-Za-z0-9._\/:-]+$/ || length($0) > 120) $0 = "a path with other characters"
+    printf "%s%s", (NR > 1 ? ", " : ""), $0 }'; }
   SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
   found=$(git -C "$dir" show --format= --no-color --no-ext-diff -U0 HEAD 2>/dev/null \
     | awk '/^\+\+\+ / { f = substr($0, 7); next }
            /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
            /^\+/ { printf "%s:%d\t%s\n", f, n, substr($0, 2); n++ }' \
-    | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | tr '\n' ' ' | sed 's/ $//; s/ /, /g')
+    | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | plain)
   ignored=$(git -C "$dir" show --format= --name-only --diff-filter=A HEAD 2>/dev/null \
-    | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | tr '\n' ' ' | sed 's/ $//; s/ /, /g')
+    | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | plain)
   if [ -n "$found$ignored" ]; then
     what=""
     [ -n "$found" ] && what="what looks like a credential at $found"

@@ -30,6 +30,11 @@ def charter_opening():
     return next(line for line in lines if line.strip())
 
 
+def skill_loaded(name):
+    with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
+        return "Base directory for this skill: /p/skills/" + name + "\n\n" + f.read()
+
+
 LOADED = "Base directory for this skill: /p/skills/plumb\n\n# Plumb\n\n" + charter_opening() + "\n\n## Rules\n\n" + charter_mark()
 
 
@@ -78,6 +83,24 @@ class CharterGate(unittest.TestCase):
         for tool, tool_input, transcript, expected in cases:
             with self.subTest(tool=tool, tool_input=tool_input):
                 self.assertEqual(held(tool, tool_input, transcript), expected)
+
+    def test_holds_the_first_edit_until_each_skill_a_loaded_preamble_names_is_loaded(self):
+        # plumb-build's preamble loads plumb-test, and plumb-debug's plumb-build before the first edit: a load
+        # asked only in prose is often skipped, and the proof plumb-test carries goes with it.
+        build, test, debug = (skill_loaded(n) for n in ("plumb-build", "plumb-test", "plumb-debug"))
+        decision = run("Edit", {"file_path": "a.py"}, [LOADED, build])
+        self.assertTrue(decision and HELD in decision["permissionDecisionReason"])
+        self.assertIn("plumb-test isn't loaded", decision["permissionDecisionReason"])
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, test]))
+        decision = run("Edit", {"file_path": "a.py"}, [LOADED, debug, test])
+        self.assertIn("plumb-build isn't loaded", decision["permissionDecisionReason"])
+        decision = run("Edit", {"file_path": "a.py"}, [debug])
+        self.assertIn("the plumb charter, plumb-test and plumb-build aren't loaded", decision["permissionDecisionReason"])
+        # Held once for a set: the repeat goes through.
+        refusal = {"type": "tool_result", "is_error": True, "content": run("Edit", {"file_path": "a.py"}, [LOADED, build])["permissionDecisionReason"]}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, refusal]))
+        # A skill whose text was read only part way is not loaded.
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, test.rstrip("\n").rsplit("\n", 1)[0]]))
 
     def test_holds_once_so_work_that_isnt_code_can_go_on(self):
         first = run("Write", {"file_path": "notes.md"}, ["write notes"])
