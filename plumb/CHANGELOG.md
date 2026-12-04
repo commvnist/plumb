@@ -35,6 +35,7 @@ What changes for people using plumb. Versions follow semantic versioning; to pic
 ### Added
 - The commit check reads the lines a commit just made adds and names, by file and line and never by value, what looks like a credential (a private key, a cloud or forge token) or a file the project's ignore rules exclude, while the commit is still unpushed. A local merge commit (by merge or pull) with no body is asked for the reason the branch took the other.
 - A reply that ends the work's part in an open incident is a handoff: mitigation in place, signals with their last readings, actions not yet observed, the next update's time and where the log is.
+- Each release's changelog section and notes open with a link to the diff since the last release.
 
 ### Upgrade steps
 1. Search your instruction files and anything that parses plumb's replies (CLAUDE.md, AGENTS.md, `.github/copilot-instructions.md`, scripts, skills of your own) for the names this release changes: `grep -rnE "Questions|severity|suggestion:|to read first|Failure modes|Needs|Unchecked" .`, then rewrite each by the Breaking entries above: Questions → Waiting on; `[impact; likelihood; severity]` → `[impact: …; likelihood: …]`; `suggestion:` → `suggestion (non-blocking):`; the read-first location from Done → the Read first line; pending host checks from Unchecked → Waiting on.
