@@ -1,5 +1,6 @@
 #!/bin/sh
-# Makes what plumb-build's step 7 sends the plumb-reviewer agent: the state it judges and an empty claims file.
+# Makes what plumb-build's step 7 sends the plumb-reviewer agent: the state it judges, and the path of a claims
+# file for the agent to write, never created here, since a host's write tool refuses a file it hasn't read.
 # Usage, from inside the repository: sh review-state.sh [<each path the change wrote or removed> ...]
 #   With paths (work left uncommitted): a commit of HEAD plus those paths alone, written through a temporary
 #   index, so no branch, index or file moves and the operator's staged work stays out. Without paths: HEAD.
@@ -9,7 +10,6 @@ set -eu
 head=$(git rev-parse --verify HEAD)
 dir=$(mktemp -d)
 claims="$dir/claims.md"
-: > "$claims"
 if [ "$#" -eq 0 ]; then
   echo "Judge: $head"
 else

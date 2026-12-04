@@ -84,6 +84,40 @@ class CharterGate(unittest.TestCase):
             with self.subTest(tool=tool, tool_input=tool_input):
                 self.assertEqual(held(tool, tool_input, transcript), expected)
 
+    def test_holds_a_commit_whose_message_credits_an_ai_before_it_is_made(self):
+        # 7 of 8 commit replies at fadb8a1 wrote the host's trailer, amended it out after the commit and narrated
+        # both; held before the commit, there is no amend, no changed hash and nothing to narrate.
+        trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "msg.txt"), "w") as f:
+                f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n\n" + trailer + "\n")
+            with open(os.path.join(d, "clean.txt"), "w") as f:
+                f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n")
+            cases = [
+                ({"command": "git commit -q -F - <<'EOF'\nfeat: add tax\n\nWhy.\n\n" + trailer + "\nEOF"}, True),
+                ({"command": f"git commit -m 'feat: add tax' -m '{trailer}'"}, True),
+                ({"command": "git add x && git commit -q -F " + os.path.join(d, "msg.txt")}, True),
+                ({"command": "git commit -q -F msg.txt"}, True),
+                ({"command": "git commit -q -F clean.txt"}, False),
+                ({"command": "git commit -m 'feat: add tax' -m 'Why it is needed.'"}, False),
+                ({"command": "git commit-tree abc -p HEAD -m review"}, False),
+            ]
+            for tool_input, expected in cases:
+                with self.subTest(command=tool_input["command"][:40]):
+                    decision = run("Bash", tool_input, [LOADED], extra={"cwd": d})
+                    self.assertEqual(bool(decision) and "credits an AI tool" in decision["permissionDecisionReason"],
+                                     expected)
+            # Once the hold is read in an earlier turn, the same call goes through: the operator or the project
+            # may ask for the line, and the hold names that.
+            first = run("Bash", cases[0][0], [LOADED], extra={"cwd": d})["permissionDecisionReason"]
+            after = [LOADED,
+                     {"type": "assistant", "message": {"id": "t1", "content": [
+                         {"type": "tool_use", "id": "u1", "name": "Bash", "input": cases[0][0]}]}},
+                     {"type": "user", "message": {"content": [
+                         {"type": "tool_result", "tool_use_id": "u1", "content": first}]}},
+                     {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Asked for."}]}}]
+            self.assertIsNone(run("Bash", cases[0][0], after, extra={"cwd": d}))
+
     def test_holds_the_first_edit_until_each_skill_a_loaded_preamble_names_is_loaded(self):
         # plumb-build's preamble loads plumb-test, and plumb-debug's plumb-build before the first edit: a load
         # asked only in prose is often skipped, and the proof plumb-test carries goes with it.

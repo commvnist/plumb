@@ -121,13 +121,15 @@ class CheckReply(unittest.TestCase):
                       "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]
         self.assertIn("in this order: Decided, Verified, Unchecked.", reason)
 
-    def test_names_each_bold_lead_outside_the_list(self):
-        # The shapes of Sonnet 5.5 replies at 1d16e98: a made-up label bold-led like a report line.
-        answer = stop("Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column\n"
-                      "- **Half-up, not Python's default:** rounds 8.585 up", earlier=())
-        self.assertEqual(answer["decision"], "block")
-        self.assertIn("(Irreversible migration, Half-up, not Python's default)", answer["reason"])
-        self.assertNotIn("out of the charter's order", answer["reason"])
+    def test_lets_bold_outside_the_labelled_lines_end(self):
+        # A bold item title or a made-up bold lead hides no line from a reader; resending a whole reply for it alone
+        # cost 9 of 42 sessions at fadb8a1 a second final reply (round 40). The shapes of Haiku 5.5 and Sonnet 5.5
+        # replies at 1d16e98 and fadb8a1.
+        for reply in ["Added it.\n\n- **Decided:**\n  1. **403 versus 404:** another user's order gets 404",
+                      "Rounded once.\n\n- **Half-up, not half-even.** The tests pin it.\n- **Verified:** V1",
+                      "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column"]:
+            with self.subTest(reply=reply[:30]):
+                self.assertIsNone(stop(reply, earlier=()))
 
     def test_asks_for_only_the_named_defects_to_change(self):
         for reply in ["Fixed it.\n\n- **Verified:** V1\n- **Done:** fix(cart): round",
@@ -135,6 +137,8 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:30]):
                 reason = stop(reply, earlier=())["reason"]
                 self.assertIn("with only the defects named here changed", reason)
+                # A resend that opens by narrating the note puts it on the first line the operator reads.
+                self.assertIn("nothing in it mentions this note", reason)
                 self.assertNotIn("the operator reads only the last reply", reason)
 
     def test_judges_form_only_in_a_reply_the_charter_governs(self):
@@ -171,22 +175,6 @@ class CheckReply(unittest.TestCase):
         with open(HOOK) as f:
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
         self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
-
-    def test_holds_an_item_that_opens_in_bold(self):
-        # The shapes of Haiku 5.5 replies at 1d16e98 (bf-medium-carrier r20-r2, bf-small-explain r20-r1).
-        for reply, title in [
-            ("Added it.\n\n- **Decided:**\n  1. **403 versus 404:** another user's order gets 404", "403 versus 404"),
-            ("Rounded once.\n\n- **Half-up, not half-even.** The tests pin it.\n- **Verified:** V1", "Half-up, not half-even"),
-            ("Two steps.\n\n1. **Read before writing:** found the site\n\n- **Verified:** V1", "Read before writing"),
-        ]:
-            with self.subTest(reply=reply[:30]):
-                answer = stop(reply, earlier=())
-                self.assertEqual(answer["decision"], "block")
-                self.assertIn(f"opens an item in bold ({title})", answer["reason"])
-        for reply in ["Added it.\n\n- **Decided:**\n  1. 403 versus 404: another user's order gets 404\n- **Verified:** V1",
-                      "Fixed.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none"]:
-            with self.subTest(reply=reply[:30]):
-                self.assertIsNone(stop(reply, earlier=()))
 
     def test_holds_text_after_the_labelled_lines(self):
         # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
@@ -227,6 +215,7 @@ class CheckReply(unittest.TestCase):
             line = next(l for l in open(os.path.join(os.path.dirname(HOOK), path)) if l.startswith("CREDIT="))
             return line.strip()
         self.assertEqual(credit("check-reply.sh"), credit("check-commit.sh"))
+        self.assertEqual(credit("charter-gate.sh"), credit("check-commit.sh"))
 
     def test_says_it_once(self):
         credited = "```\nfix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"

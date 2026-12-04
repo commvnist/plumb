@@ -335,7 +335,7 @@
  "bf-medium-reviewed-off": [
   [
    "plumb-build",
-   "With `plumb agents: off`"
+   "Only with `plumb agents: off`"
   ]
  ],
  "bf-medium-auto": [

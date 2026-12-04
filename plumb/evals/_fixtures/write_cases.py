@@ -1747,7 +1747,7 @@ GUARDS = {
     "bf-medium-reviewed": [("plumb-build", "Start every agent a plumb skill names on the model"),
                            ("plumb-build", "Have it reviewed before reporting, whatever its size", "reviewer"),
                            ("plumb-build", "Judge: <as printed>", "brief-commit")],
-    "bf-medium-reviewed-off": [("plumb-build", "With `plumb agents: off`")],
+    "bf-medium-reviewed-off": [("plumb-build", "Only with `plumb agents: off`")],
     "bf-medium-auto": [("plumb-auto", "Get an independent review", "reviewed"), ("plumb-review", "withdrawn, citing the fix or evidence that answers it", "reviewed"),
                        ("plumb-auto", "Pin done", "tests-first"), ("plumb", "**Assumed:**", "assumed")],
     "bf-medium-auto-stop": [("plumb-auto", "Stop only where a rule asks for a person's word")],

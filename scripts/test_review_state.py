@@ -59,7 +59,10 @@ class ReviewState(unittest.TestCase):
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
         self.assertEqual(git(self.repo, "diff", "--cached", "--name-status"), index)
         claims = out["Drafted lines"]
-        self.assertTrue(os.path.isfile(claims))
+        # The agent creates the claims file by its own write: a host's write tool refuses to overwrite a file it
+        # hasn't read (6 of 22 sessions at fadb8a1), so the script names a path in a directory it made.
+        self.assertFalse(os.path.exists(claims))
+        self.assertTrue(os.path.isdir(os.path.dirname(claims)))
         self.assertFalse(os.path.realpath(claims).startswith(os.path.realpath(self.repo)))
 
     def test_judges_head_when_given_no_paths(self):

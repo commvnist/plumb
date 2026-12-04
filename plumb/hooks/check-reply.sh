@@ -73,21 +73,13 @@ if [ -r "$transcript" ]; then
 else
   printf '%s\n' "$used" | grep -Eqx "$LABELS" && governed=1
 fi
-label="" order="" invented=""
+label="" order="" trailing=""
 if [ -n "${governed:-}" ]; then
   printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
   # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
   # stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
   printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
-  # A bullet bold-led by a word no list holds reads as a report line that isn't one (3 of 16 Sonnet 5.5 replies
-  # at 1d16e98), where Form makes bold mark nothing else.
-  invented=$(printf '%s\n' "$used" | grep -Evx "$LABELS" | awk 'NF && !seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
-  # A numbered or nested item opening in bold, which the charter's Numbering writes as a plain title: 8 of 16
-  # Haiku 5.5 replies at 1d16e98 wrote "1. **Title:**", copying the form the skills' own rules are written in.
-  bolditem=$(printf '%s\n' "$prose" | grep -E '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+\*\*[^*]+\*\*' \
-    | grep -Ev '^- \*\*[^*]*:\*\*' | sed -E 's/^[^*]*\*\*([^*]+)\*\*.*/\1/; s/[:.]$//' \
-    | tr -d '\\"' | awk 'NF && !seen[$0]++ && n < 3 { printf "%s%s", (n++ ? ", " : ""), $0 }')
   # Text after the labelled lines, which end the reply (charter, Order): a line at the margin after a blank line
   # that follows the last `- **Label:**` line. 6 of 64 replies at e055c92 and 1d16e98 closed on a recap or an offer.
   trailing=$(printf '%s\n' "$prose" | awk -v list="$LABELS" '
@@ -99,16 +91,16 @@ if [ -n "${governed:-}" ]; then
               if (blank && line[i] !~ /^[[:space:]]/) { t = substr(line[i], 1, 60); gsub(/[\\"]/, "", t); print t; exit }
             } }')
 fi
-[ -n "$credit$label$order$invented$bolditem$trailing" ] || exit 0
+# Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
+# for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
+[ -n "$credit$label$order$trailing" ] || exit 0
 
-again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference"
+again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
 reason=""
 [ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, and bold marks nothing else."
-[ -n "$invented" ] && reason="${reason:+$reason }plumb: this reply bold-leads a bullet with a label outside the charter's list ($invented): make each a plain sentence, or move its text under the listed line it belongs to."
 [ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order; a skimming operator finds each line by where it stands, so they go in this order: $(printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i } ($0 in at) && !seen[$0]++ { u[at[$0]] = $0 } END { for (i = 1; i <= n; i++) if (i in u) printf "%s%s", (k++ ? ", " : ""), u[i] }')."
-[ -n "$bolditem" ] && reason="${reason:+$reason }plumb: this reply opens an item in bold ($bolditem): an item opens with its title in plain text, \`1. <title>: <text>\`, since bold marks only the labelled lines."
 [ -n "$trailing" ] && reason="${reason:+$reason }plumb: this reply goes on after its labelled lines, which end it, from \`$trailing\`: move that text under the line it belongs to (an offer or ask under Waiting on), or drop it where it repeats a line."
-[ -n "$label$invented$order$bolditem$trailing" ] && reason="$reason Then $again, $except."
+[ -n "$label$order$trailing" ] && reason="$reason Then $again, $except."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"
