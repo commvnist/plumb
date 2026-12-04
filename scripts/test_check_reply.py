@@ -104,6 +104,16 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))
 
+    def test_a_form_note_leaves_the_projects_own_form_standing(self):
+        # The project's rules and the operator outrank plumb's formats (charter, first paragraph): a project that
+        # asks for a `## Verified` heading or another order gets one line saying so, not a resend in plumb's form.
+        for reply in ["Tests pass.\n\n## Verified\n\n- V1: make test -> ok",
+                      "Fixed it.\n\n- **Verified:** V1\n- **Done:** fix(cart): round"]:
+            with self.subTest(reply=reply[:30]):
+                reason = stop(reply, earlier=())["reason"]
+                self.assertIn("unless the project's rules or the operator's words set", reason)
+                self.assertIn("say so in one line", reason)
+
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
             line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)

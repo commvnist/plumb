@@ -132,13 +132,68 @@ class CheckCommit(unittest.TestCase):
                        check=True, env=old)
         self.assertFalse(run_hook(self.repo, "git commit -m 'nothing to commit'"))
 
-    def test_ignores_a_merge_commit(self):
-        git(self.repo, "checkout", "-q", "-b", "side")
-        git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: side")
+    def test_asks_a_merge_commit_for_its_reason_not_a_conventional_subject(self):
+        # git's default merge message ("Merge branch 'side'") gives no reason the branch took the other; a merge
+        # has no subject convention of its own here, so only the reason is asked for.
+        def merge_side(how):
+            git(self.repo, "checkout", "-q", "-b", "side")
+            git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: side")
+            git(self.repo, "checkout", "-q", "-")
+            git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: base moved\n\nBody.")
+            if how == "clean":
+                git(self.repo, "merge", "-q", "--no-ff", "--no-edit", "side")
+                return hook_output(self.repo, "git merge --no-edit side", "Merge made by the 'ort' strategy.")
+            if how == "reason":
+                git(self.repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'side'", "-m", "The fix needs side's parser.", "side")
+                return hook_output(self.repo, "git merge -m x side", "Merge made by the 'ort' strategy.")
+            git(self.repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+            git(self.repo, "commit", "-q", "--no-edit")
+            return hook_output(self.repo, "git commit --no-edit")
+        for how, asked in [("clean", True), ("concluded", True), ("reason", False)]:
+            with self.subTest(how=how):
+                self.tearDown(); self.setUp()
+                out = merge_side(how)
+                self.assertEqual("merge commit with no body" in out, asked)
+                self.assertNotIn("isn't Conventional Commits", out)
+                self.assertNotIn("It has no body", out)
+        # git pull that merges writes the same commit.
+        self.tearDown(); self.setUp()
+        with tempfile.TemporaryDirectory() as upstream:
+            git(upstream, "init", "-q")
+            git(upstream, "commit", "-q", "--allow-empty", "-m", "feat: upstream")
+            git(self.repo, "pull", "-q", "--no-rebase", "--no-edit", "--allow-unrelated-histories", upstream, "HEAD")
+            self.assertIn("merge commit with no body", hook_output(self.repo, "git pull --no-rebase", "Merge made by the 'ort' strategy."))
+        # A fast-forward makes no commit, so nothing is said.
+        self.tearDown(); self.setUp()
+        git(self.repo, "checkout", "-q", "-b", "ahead")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: ahead\n\nBody.")
         git(self.repo, "checkout", "-q", "-")
-        git(self.repo, "merge", "-q", "--no-ff", "--no-commit", "side")
-        git(self.repo, "commit", "-q", "--no-edit")
-        self.assertFalse(run_hook(self.repo, "git commit --no-edit"))
+        git(self.repo, "merge", "-q", "ahead")
+        self.assertEqual(hook_output(self.repo, "git merge ahead", "Fast-forward"), "")
+
+    def test_names_a_credential_or_an_ignored_file_a_commit_adds_by_place_never_value(self):
+        key = "AKIA" + "IOSFODNN7EXAMPLE"  # AWS's documented example key, split so no scanner reads this file as one
+        with open(os.path.join(self.repo, ".gitignore"), "w") as f:
+            f.write(".env\n")
+        with open(os.path.join(self.repo, "settings.py"), "w") as f:
+            f.write("REGION = 'eu-west-1'\nKEY = '%s'\n" % key)
+        with open(os.path.join(self.repo, ".env"), "w") as f:
+            f.write("TOKEN=x\n")
+        git(self.repo, "add", ".gitignore", "settings.py")
+        git(self.repo, "add", "-f", ".env")
+        git(self.repo, "commit", "-q", "-m", "feat: add settings\n\nThe service reads them.")
+        out = hook_output(self.repo, "git commit -m x")
+        self.assertIn("looks like a credential at settings.py:2", out)
+        self.assertIn("ignore rules exclude (.env)", out)
+        self.assertNotIn(key, out)
+        self.assertNotIn("TOKEN", out)
+        # Ordinary text, a key's name and a short look-alike are not credentials.
+        git(self.repo, "rm", "-q", "--cached", ".env")
+        with open(os.path.join(self.repo, "notes.md"), "w") as f:
+            f.write("Set AWS_ACCESS_KEY_ID; see sk-learn and AKIA docs.\n")
+        git(self.repo, "add", "notes.md")
+        git(self.repo, "commit", "-q", "-m", "docs: add notes\n\nWhere settings live.")
+        self.assertNotIn("credential", hook_output(self.repo, "git commit -m x"))
 
     def test_finds_a_commit_made_in_another_folder(self):
         # The session's folder is the parent; the commit is made in a repository below it.
@@ -156,7 +211,10 @@ class CheckCommit(unittest.TestCase):
 
     def test_flags_skipped_hooks(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: add tax\n\nCarts need tax.")
-        self.assertIn("--no-verify", hook_output(self.repo, "git commit --no-verify -m x"))
+        out = hook_output(self.repo, "git commit --no-verify -m x")
+        self.assertIn("--no-verify", out)
+        # A project's hooks are its code: the untrusted-code gate holds them as it holds a build.
+        self.assertIn("the charter's gate for code the operator hasn't vouched for", out)
         self.assertEqual(hook_output(self.repo, "git commit -m x && head -n 5 log"), "")
 
     def test_flags_pull_request_text_crediting_ai_or_in_the_first_person(self):

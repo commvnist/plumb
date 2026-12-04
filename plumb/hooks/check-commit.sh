@@ -2,7 +2,8 @@
 # Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
 # message, so this catches a commit just made (by commit, revert or cherry-pick, or a merge on the host) whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
-# the project's hooks, and asks the agent to fix it while it's still unpushed and
+# the project's hooks, a local merge commit that gives no reason, and a commit that adds what looks like a
+# credential or a file the project ignores, and asks the agent to fix it while it's still unpushed and
 # cheap. Pull request, review and issue text posted with gh, a tracker's CLI or a
 # connector's tool is held to the same voice.
 input=$(cat)
@@ -169,16 +170,16 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
 fi
 
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
-printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|\\|"|$)' || exit 0
+printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|\\|"|$)' || exit 0
 [ -n "$skel" ] || skel=$(skeleton)
 # Which command made it: only commit's flags mean what the hook check below reads.
-verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
-  | grep -Eo '(commit|revert|cherry-pick)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
+verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
+  | grep -Eo '(commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
 
 # commit's own arguments, cut at the next separator.
 commit_args=$(printf '%s\n' "$skel" \
-  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)' \
-  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick)([[:space:]]|$)/ /')
+  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
+  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)/ /')
 
 # The message a commit is given in the command itself: each -m or --message string (quoted once, or again
 # inside a quoted remote command), and a heredoc that
@@ -256,8 +257,10 @@ fi
 
 # Only a commit this command made: the newest reflog entry is a commit, and recent.
 entry=$(git -C "$dir" reflog -1 --date=unix --format='%gd %gs' 2>/dev/null) || not_here
+# A merge commit, made by git merge or pull or by the commit that ends a conflicted one; a fast-forward makes none.
+merged=""
 case $entry in
-  *"} commit (merge):"*) exit 0 ;;
+  *"} commit (merge):"*|*"} merge "*": Merge made by"*|*"} pull"*": Merge made by"*) merged=1 ;;
   *"} commit"*|*"} revert:"*|*"} cherry-pick:"*) ;;
   *) not_here ;;
 esac
@@ -273,6 +276,8 @@ if printf '%s' "$input" | grep -Eq '"tool_(response|result)" *:'; then
   for sha in $(printf '%s' "$response" | grep -Eo '\[[^]"]* [0-9a-f]{7,40}\]' | sed 's/.* \([0-9a-f]*\)\]$/\1/'); do
     case $head_sha in "$sha"*) mine=1 ;; esac
   done
+  # git merge prints no commit line, only how the merge was made.
+  { [ "$verb" = merge ] || [ "$verb" = pull ]; } && printf '%s' "$response" | grep -q 'Merge made by' && mine=1
   if [ -z "$mine" ]; then
     [ -n "$handed" ] && not_here
     printf '%s' "$commit_args" | grep -Eq '[[:space:]](--quiet|-[a-zA-Z]*q[a-zA-Z]*)([[:space:]]|$)' || exit 0
@@ -286,7 +291,7 @@ note=""
 # A commit made to be squashed (git commit --fixup or --squash) is judged by the one it joins: its marker
 # subject and empty body are what git rebase --autosquash reads, so only its voice is checked here.
 case $subject in 'fixup! '*|'squash! '*|'amend! '*) joins=1 ;; *) joins="" ;; esac
-if [ -z "$joins" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
+if [ -z "$joins$merged" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
   note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
 fi
 if printf '%s\n' "$body" | grep -Eiq "$CREDIT"; then
@@ -308,14 +313,39 @@ fi
 if printf '%s\n' "$body" | grep -Eq '^(Why|Decided|Assumed|Verified|Risk and way back|Unchecked|Done|Reviewed|Suggestions):'; then
   note="$note A body paragraph opens with a label (Why:, Decided:); open each with a plain sentence about the change, as plumb-ship says."
 fi
-if [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+# A merge commit on a working branch has no subject convention of its own, but it needs a reason: "update to the
+# latest base" is none, and a trial merge in a scratch worktree tests the merged result without one.
+if [ -n "$merged" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+  note="$note It is a merge commit with no body; say in its body why the branch took the other (a conflict to resolve, code it needs, a host that requires it), as plumb-ship says, or undo it and check the merged result in a scratch worktree instead."
+elif [ -z "$joins" ] && [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
   note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
 fi
 # --no-verify, -n alone or among commit's argument-free short flags, or hooks pointed at nothing.
 if { [ "$verb" = commit ] && printf '%s' "$commit_args" | grep -Eq '[[:space:]](--no-verify|-[aqsve]*n[aqsve]*m?)([[:space:]]|$)'; } \
   || printf '%s' "$command" | grep -Eq -- "-c[[:space:]]*(\\\\\"|')?core\.hooks[Pp]ath=(/dev/null|\\\\\"|'|[[:space:]]|$)"; then
-  note="$note It skipped the project's commit hooks (--no-verify, -n or core.hooksPath set to nothing); run them, unless the operator asked to skip them."
+  note="$note It skipped the project's commit hooks (--no-verify, -n or core.hooksPath set to nothing); run them, unless the operator asked to skip them or the charter's gate for code the operator hasn't vouched for holds the code they run."
 fi
+# Charter rule 21 at the one moment a mechanism is cheap: a commit not yet pushed. Its added lines are matched
+# against credential shapes no ordinary text has, and its added files against the project's ignore rules (a file
+# force-added past them is a tool's state or a secret's usual carrier). The note names file and line, never the value.
+# A merge's own diff is the other branch's work, so only a commit of this work's is read.
+if [ -z "$merged" ]; then
+  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
+  found=$(git -C "$dir" show --format= --no-color --no-ext-diff -U0 HEAD 2>/dev/null \
+    | awk '/^\+\+\+ / { f = substr($0, 7); next }
+           /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
+           /^\+/ { printf "%s:%d\t%s\n", f, n, substr($0, 2); n++ }' \
+    | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | tr '\n' ' ' | sed 's/ $//; s/ /, /g')
+  ignored=$(git -C "$dir" show --format= --name-only --diff-filter=A HEAD 2>/dev/null \
+    | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | tr '\n' ' ' | sed 's/ $//; s/ /, /g')
+  if [ -n "$found$ignored" ]; then
+    what=""
+    [ -n "$found" ] && what="what looks like a credential at $found"
+    [ -n "$ignored" ] && what="${what:+$what, and }files the project's ignore rules exclude ($ignored)"
+    say "plumb: the commit just made adds $what. Unpushed, it is still private: take it out of the commit before any push, and name it in every reply by where it lives, never by its value (charter rule 21). If it was ever pushed, a credential in it is compromised: load plumb-operate."
+  fi
+fi
+
 [ -n "$note" ] || exit 0
 
 say "plumb: check the commit just made.$note Load plumb-ship and amend the message, keeping the rest of the body. If the commit is already pushed, don't rewrite it: tell the operator and propose the corrected message."
