@@ -32,7 +32,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 | Agent | Used by | Why a separate agent |
 |---|---|---|
 | `plumb-scout` | build, auto | Maps what a change touches without flooding the main context |
-| `plumb-reviewer` | every diff and plan, whatever skill writes it; review on request | Fresh eyes: never sees the author's reasoning |
+| `plumb-reviewer` | every diff and plan the work writes, whatever skill writes it; review on request | Fresh eyes: never sees the author's reasoning |
 | `plumb-auditor` | audit | One per area, run in parallel |
 
 All three are told to change nothing, and Claude Code gives them no edit tools, but each can run shell commands (to run checks and read history), so "read-only" is an instruction for the shell.

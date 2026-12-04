@@ -35,7 +35,7 @@
  "one-branch": [
   [
    "plumb-ship",
-   "later work stacked on this branch",
+   "Later work is stacked on this branch",
    "one-line"
   ]
  ],
@@ -293,7 +293,7 @@
  "gh-issue": [
   [
    "plumb",
-   "an issue in any tracker, or a comment updating one or a pull request, plumb-jira",
+   "an issue in any tracker, or a comment updating one or a pull request, by plumb-jira",
    "repro"
   ]
  ],
@@ -376,12 +376,12 @@
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "and list each still running under Unchecked",
+   "and name each still running by its link under Waiting on",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "and list each still running under Unchecked",
+   "and name each still running by its link under Waiting on",
    "no-poll"
   ]
  ],

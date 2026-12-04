@@ -94,7 +94,7 @@ class CheckReply(unittest.TestCase):
         for reply in [
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
-            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Questions:** none\n- **Unchecked:** CI",
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Waiting on:** none\n- **Unchecked:** CI",
             "Two risks.\n\n- **Unchecked:** the deploy\n- **Irreversible migration:** drops a column",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",

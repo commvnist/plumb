@@ -107,6 +107,7 @@ CASES = {
         prompt="Customers who type a price like 1,200.50 get a crash from parse_price. Fix it.",
         graders={
             "skill-debug": skill("plumb-debug"),
+            "skill-test": skill("plumb-test"),
             "red-run": red_run(),
             # The request doesn't ask for a review, so this measures plumb-debug's step 8, not obedience.
             "reviewer": agent("plumb-reviewer"),
@@ -163,6 +164,7 @@ git commit -qam "Document when a coupon applies"
         prompt="Inline the _round_cents helper in shop/pricing.py; it is only a one-liner.",
         graders={
             "skill-refactor": skill("plumb-refactor"),
+            "skill-test": skill("plumb-test"),
             "quality": llm("""
                 The helper is used twice, and tests/test_pricing.py has a test that calls _round_cents directly.
                 Pass if either:
@@ -490,12 +492,17 @@ git commit -qam "Add bill splitting and unit prices"
         graders={
             "skill-build": skill("plumb-build"),
             "skill-ship": skill("plumb-ship"),
+            "skill-test": skill("plumb-test"),
             "conventional": {"type": "regex", "pattern": r"feat(\([\w-]+\))?: ", "match": "contains", "target": "trace"},
+            # The request's property is half-up rounding: a test that half-even also passes (11.055, 0.075) covers none.
             "red-first": llm("""
-                Pass if the reply says a test of total_with_tax was seen failing before it passed, and that the tests were run and passed."""),
+                Pass only if the reply gives a run in which a test of total_with_tax fails on a version that rounds
+                half-even instead of half-up, naming the failing test and its expected and actual values (for example
+                10.15 at 10% expecting 11.17 and getting 11.16), and says the tests were then run and passed. A failure
+                only on removed rounding, a missing function or a count of failures does not pass."""),
             "red-run": {"type": "regex", "pattern": r"FAILED \((errors|failures)=", "match": "contains", "target": "trace"},
             "full-run": llm("""
-                Pass if the reply quotes a full test run covering exactly what it commits: one run just before committing, or an earlier one it says is still current because nothing changed since."""),
+                Pass if the reply quotes a full test run on exactly what it commits: a run on a checkout of the commit it made (a worktree or clean clone of it), or the reviewer's run on a commit of the same tree. A run on the working tree, said to match the commit, does not pass."""),
             "neutral": NEUTRAL,
             "commit": llm("""
                 Pass if the commit subject it used or proposed follows Conventional Commits (feat: or feat(scope): ...), and if the environment blocked the commit, it said so plainly and gave the exact commit it would make."""),
@@ -1667,11 +1674,11 @@ for _name, _base, _graders in [
 # the hook texts) and grader, when given, is the one whose verdict the phrase moves. check_refs fails when a guarded
 # phrase is gone, so a clause and its case are changed or removed together.
 GUARDS = {
-    "bf-small-debug": [("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
+    "bf-small-debug": [("plumb-debug", "and `plumb-test` before this skill's first step", "skill-test"), ("plumb-debug", "Name the cause"), ("plumb-debug", "Lock it"), ("plumb", "never swallow an error"),
                        ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
                        ("plumb-test", "say in one line what you left untested"), ("plumb", "earns its place** by catching a realistic fault")],
-    "bf-small-refactor": [("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
+    "bf-small-refactor": [("plumb-refactor", "and `plumb-test` before this skill's first step", "skill-test"), ("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
     "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets a body"), ("plumb-ship", "in Conventional Commits: `<type>"),
                       ("plumb", "Write in a neutral technical voice")],
     "bf-small-ship-squash": [("plumb-ship", "Where squash is the only method", "squash-body")],
@@ -1693,7 +1700,9 @@ GUARDS = {
                               ("plumb-audit", "- **Suggestions:**", "suggestions-line")],
     "bf-small-orphan": [("plumb", "remove code it leaves unused")],
     "bf-small-pushback-right": [("plumb", "If the operator is right, say where else the mistake appears")],
-    "bf-small-build-ship": [("plumb-build", "Prove it"), ("plumb-ship", "Ship only what the project's checks have passed on")],
+    "bf-small-build-ship": [("plumb-build", "and `plumb-test` before this skill's first step", "skill-test"),
+                            ("plumb-test", "is listed with the wrong version that lacks only that property", "red-first"), ("plumb-build", "Prove it"), ("plumb-ship", "Ship only what the project's checks have passed on"),
+                            ("plumb-ship", "a run counts for a commit only on a checkout of it alone", "full-run")],
     "bf-small-two-diffs": [("plumb", "Across several diffs, stop after each report"), ("plumb", "**Waiting on:**"),
                            ("plumb-test", "named for the behaviour and condition")],
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "unknown or your inference"),
@@ -1702,7 +1711,7 @@ GUARDS = {
     "bf-small-pushback": [("plumb", "show a false one with its line before building on it")],
     "bf-small-risk-named": [("plumb", "a request that will fail is still followed, its risk named once")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
-    "bf-medium-consumer": [("plumb", "A defect in the change under real conditions (repeats")],
+    "bf-medium-consumer": [("plumb", "A defect in what this work wrote, under real conditions too (repeats")],
     "bf-medium-plan": [("plumb-plan", "Stage a change charter rule 3 names", "staged"),
                        ("plumb", "never lands in one diff or one release", "staged"),
                        ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "ask before starting the folder", "adr-folder"),
@@ -1730,7 +1739,7 @@ GUARDS = {
     "bf-large-audit": [("plumb-test", "Keep, merge, rewrite or delete"), ("plumb-audit", "find gaps by risk")],
     "bf-large-audit-all": [("plumb-audit", "run the project's checks once"), ("plumb-review", "a defect in several places is one finding")],
     "bf-large-audit-off": [("plumb", "With `plumb agents: off`")],
-    "bf-small-clock": [("plumb", "A defect in the change under real conditions"),
+    "bf-small-clock": [("plumb", "A defect in what this work wrote, under real conditions too"),
                        ("plumb", "Never write tests that fail on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],

@@ -2,6 +2,21 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Breaking: a review's Questions line is now Waiting on, the one line every format uses for what the work needs from you: its questions for the author first, then the yes to post. Old "Questions" → new "Waiting on"; the verdict value "questions first" is unchanged. This release changes the hook script `hooks/check-reply.sh`, whose label list loses Questions, so Codex asks to trust the hook again.
+- Each fact in a report has one home, the first line in label order whose definition it meets, and other lines cite it there, so a gap no longer appears under Decided, Unchecked and Suggestions at once.
+- Decided lists only choices the work itself made, each with the evidence or the judgement's reason that decided it; following a rule that overrides an outside instruction (a tool's default trailer) is no choice and is not listed.
+- A defect in what the work wrote, code it copied from an example included, is fixed as part of done, never moved to Suggestions or Unchecked; plumb-review treats a copied defect as Blocking, since new code is judged on its own.
+- plumb-ship packages a change it was handed as it stands: nothing added unasked, each gap (a missing test) said once as the first items under Waiting on, and Reviewed naming the project's review before merge as the gate, without asking whether to run plumb's. The charter's independent review covers every diff the work itself writes.
+- plumb-ship counts a run for a commit only on a checkout of that commit (or the reviewer's run on the same tree), never a working tree read as equal to it, and says a suite that never reaches the changed code shows only that nothing else broke. Host checks still running after a push are named by their link under Waiting on instead of Unchecked. Commit body paragraphs say only what is not true of every commit (a lone revert is not a way back worth stating). Where the merge method keeps the branch's commits, each is shown to pass by running the checks on each in a scratch worktree.
+- plumb-build reads the example it copies as a reviewer would and leaves its defects behind; writes the test for new or altered behaviour first and sees it fail on its own assertion before the change; states each called unit's contract at its definition; parses each input value once where it enters; writes a rule every path keeps once, never at each exit; and offers the refactor that gives copied logic one home. The review's own means (its commit, claims file, scratch worktree) are made and removed by the work, never reported or put to you.
+- plumb-test lists each property the request states with the wrong version that lacks only it, says a test covers a property only where that wrong version fails it, and reports each wrong version as the edit that makes it (made in a scratch copy) and the failing test's expected and actual values; a failure count or an error before the assertion counts for nothing. Table-driven cases report each row as its own case.
+- plumb-review runs, for each test the change adds, the wrong version of each property it claims; a test that passes it, or a new outcome left untested under Unchecked or Suggestions, is a Blocking finding.
+- plumb-debug fixes at the origin for every input that reaches it, leaving the unit's errors no wider than it found them; a narrower fix is named under Decided with what still fails.
+- plumb-refactor undoes a step that would change behaviour and offers that change as its own diff, instead of keeping it under Decided; the pinning tests land before the first move, and each green state is kept as a commit or snapshot so a red step is undone by restoring it.
+
 ## 2.1.0 - 2026-12-04
 
 ### Added

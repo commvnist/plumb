@@ -2,6 +2,11 @@
  "bf-small-debug": [
   [
    "plumb-debug",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
+  [
+   "plumb-debug",
    "Name the cause"
   ],
   [
@@ -33,6 +38,11 @@
   ]
  ],
  "bf-small-refactor": [
+  [
+   "plumb-refactor",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
   [
    "plumb-refactor",
    "Pin the behaviour"
@@ -124,11 +134,26 @@
  "bf-small-build-ship": [
   [
    "plumb-build",
+   "and `plumb-test` before this skill's first step",
+   "skill-test"
+  ],
+  [
+   "plumb-test",
+   "is listed with the wrong version that lacks only that property",
+   "red-first"
+  ],
+  [
+   "plumb-build",
    "Prove it"
   ],
   [
    "plumb-ship",
    "Ship only what the project's checks have passed on"
+  ],
+  [
+   "plumb-ship",
+   "a run counts for a commit only on a checkout of it alone",
+   "full-run"
   ]
  ],
  "bf-small-two-diffs": [
@@ -190,7 +215,7 @@
  "bf-medium-consumer": [
   [
    "plumb",
-   "A defect in the change under real conditions (repeats"
+   "A defect in what this work wrote, under real conditions too (repeats"
   ]
  ],
  "bf-medium-plan": [
@@ -395,7 +420,7 @@
  "bf-small-clock": [
   [
    "plumb",
-   "A defect in the change under real conditions"
+   "A defect in what this work wrote, under real conditions too"
   ],
   [
    "plumb",

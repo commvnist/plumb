@@ -50,7 +50,7 @@ def measure(text):
         nums = [int(n) for n in re.findall(r"^\s+(\d+)\. ", "\n".join(body), re.M)]
         items = len(re.findall(r"^\s+(?:\d+\.|-) ", "\n".join(body), re.M))
         if nums and nums != list(range(1, len(nums) + 1)) or items and not nums and label in (
-                "Waiting on", "Decided", "Assumed", "Suggestions", "Questions"):
+                "Waiting on", "Decided", "Assumed", "Suggestions"):
             numbered = False
     m["numbered-per-line"] = numbered
     verified = "\n".join(blocks.get("Verified", []))
