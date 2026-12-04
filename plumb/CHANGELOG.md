@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 3.0.0 - 2026-12-04
+
+[Changes since v2.1.0](https://github.com/commvnist/plumb/compare/v2.1.0...v3.0.0)
 
 ### Changed
 - Breaking: a plan of more than one diff is no longer kept in its first step's pull request, whose squash commit would carry later steps into history as intentions. Old: the first step's pull request description carries the plan's Goal and Steps as its first headings, each landed step marked by its merge commit's hash. New: the plan is kept where it was put (the tracker's items, or its document where one was asked for), else stays in the reply, with a tracking issue offered at the first pull request's yes; a step's pull request states the Goal it serves and what it leaves undone, and, under Read first, which step it is of how many and what to merge first, linking the plan where it is kept. A change that lands in one pull request carries no step lines.
