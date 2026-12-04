@@ -8,7 +8,6 @@ plumb-auto 7: Record what was learned
 plumb-build 2: Size it
 plumb-build 6: Try to break it
 plumb-debug 4: Measure what it already did
-plumb-debug 6: Fix at the origin
 plumb-debug 7: Clean up
 plumb-explain 1: Take scope and depth from the question
 plumb-explain 4: Give the reasons

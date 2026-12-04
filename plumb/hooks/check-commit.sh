@@ -67,7 +67,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
       [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
         || note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
       printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
-        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+        && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
       printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
         && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
       [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
@@ -84,7 +84,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
     [ -n "$posted" ] || exit 0
     note=""
     printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-      && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+      && note="$note It credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
     printf '%s\n' "$posted" | grep -Eq "$FIRST" \
       && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
     [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
@@ -142,7 +142,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
   printf '%s' "$posted" | grep -Eq -- "(--body|-b)([[:space:]]+|=)(\\\\\"\\\\\"|'')([[:space:]]|$)" \
     && note="$note The body is empty, so the post is blank; if it replaced text, restore that from the live version's history."
   printf '%s\n' "$posted" | grep -Eiq "$CREDIT" \
-    && note="$note It credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+    && note="$note It credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$posted" | grep -Eq "$FIRST" \
     && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says, unless the operator asked for or approved this wording."
   skel=$(skeleton)
@@ -210,7 +210,7 @@ not_here() {
   printf '%s' "$response" | grep -Eiq 'nothing to commit|nothing added to commit|no changes added|(^|[^[:alnum:]])(error|fatal):' && exit 0
   note=""
   printf '%s\n' "$messages" | grep -Eiq "$CREDIT" \
-    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+    && note=" Its message credits an AI tool; remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$messages" | grep -Eq "$FIRST" \
     && note="$note Its message is in the first person; reword it in a neutral technical voice, as charter rule 19 says."
   unseen="plumb: this command hands a commit to another program, where the commit check can't read it."
@@ -300,7 +300,7 @@ if [ -z "$joins$merged" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|p
   note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
 fi
 if printf '%s\n' "$body" | grep -Eiq "$CREDIT"; then
-  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, unless the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
+  note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
 fi
 # A Conventional Commits scope such as (us) names an area, not the writer.
 if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then

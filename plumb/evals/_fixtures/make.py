@@ -130,14 +130,14 @@ SHOP_V1 = {
 def shop_small(root):
     init(root)
     write(root, SHOP_V1)
-    commit(root, "Add pricing helpers and cart")
+    commit(root, "feat(pricing): add pricing helpers and cart")
     write(root, {"CONTRIBUTING.md": """
         # Contributing
 
         - Run `python3 -m unittest` before every commit.
         - Money is always `Decimal`, never float.
     """})
-    commit(root, "Add contributing notes")
+    commit(root, "docs: add contributing notes")
 
 
 # --- orders-medium: a small order service ------------------------------------

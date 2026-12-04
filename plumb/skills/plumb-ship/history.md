@@ -1,0 +1,7 @@
+# Plumb: ship, history
+
+Part of plumb-ship, read where its Review feedback and integration section says; the reply ends in its Output.
+
+History others may have fetched is rewritten only with a yes listing every commit the push removes from the remote branch, and naming what the push does to approvals already given where the host dismisses them on a push. A branch is replaced only with a lease on the remote commit read before the rewrite (`--force-with-lease=<branch>:<hash>`), after `git log <new tip>..<hash>` shows what it drops: a commit someone else pushed is integrated first, never dropped. A branch takes the base by a rebase where the host requires linear history (on GitHub, branch protection's `required_linear_history`), else by the project's method. Whenever a branch's commits change (a fix, a fold, its merge), each branch stacked on it is moved onto its new tip (`git rebase --onto <new tip> <old tip>`, or the whole stack at once with `--update-refs`), its pull request retargeted once its base merges.
+
+A conflict is resolved by reading what each side's commit meant and keeping both intents; a file a tool generates takes the base's version and is regenerated from the merged sources (plumb-build's Generated files), never merged by hand. After any integration, each name the base renamed or removed is searched for in the branch's own added lines, prose and configuration included. The resolution and that search go under Decided and Verified, and the project's checks run on the result.

@@ -58,8 +58,11 @@ class SessionStart(unittest.TestCase):
         # charter-gate.sh resets on this line where the host writes no boundary entry of its own.
         self.assertIn("The conversation was just " "compacted", out)
         with tempfile.TemporaryDirectory() as d:
-            # Outside a repository the note gives the path's form; inside one, the path itself.
-            self.assertIn("git rev-parse --git-common-dir)/plumb/, on any branch", run(False, source="compact", cwd=d))
+            # Outside a repository the note names where records live in words, never a command that fails there;
+            # inside one, the path itself.
+            out = run(False, source="compact", cwd=d)
+            self.assertIn("under plumb/ in git's common directory of the repository the work changes", out)
+            self.assertNotIn("git rev-parse", out)
             subprocess.run(["git", "init", "-q", "-b", "fix/x", d], check=True)
             self.assertIn("under .git/plumb/, on any branch, that opens", run(False, source="compact", cwd=d))
             # A detached HEAD (a bisect) names no branch, and the note still points at the records.
@@ -99,6 +102,33 @@ class SessionStart(unittest.TestCase):
             self.assertIn("record from earlier work", json.loads(run(True, cwd=d))["additionalContext"])
         with tempfile.TemporaryDirectory() as d:
             self.assertNotIn("record from earlier work", run(False, cwd=d))
+
+    def test_offers_to_resume_a_record_never_to_remove_the_folder_that_holds_others(self):
+        # The plumb folder sits in git's common directory, shared by every worktree and session: an offer to
+        # remove records was taken as removing the folder, other sessions' records with it.
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            os.makedirs(os.path.join(d, ".git", "plumb", "main"))
+            with open(os.path.join(d, ".git", "plumb", "main", "2026-12-04T05-30Z"), "w") as f:
+                f.write("Fix the parse_price crash.\n")
+            out = run(False, cwd=d)
+            self.assertIn("offer to resume it", out)
+            self.assertNotIn("resume or remove", out)
+            self.assertIn("that file alone", out)
+
+    def test_looks_in_the_repositories_below_a_session_started_outside_any(self):
+        # A host may start the session in the folder holding the checkouts, which is in no repository.
+        with tempfile.TemporaryDirectory() as d:
+            repo = os.path.join(d, "shop")
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+            os.makedirs(os.path.join(repo, ".git", "plumb", "main"))
+            with open(os.path.join(repo, ".git", "plumb", "main", "2026-12-04T05-30Z"), "w") as f:
+                f.write("Fix the parse_price crash.\n")
+            out = run(False, cwd=d)
+            self.assertIn("2026-12-04T05-30Z, branch main", out)
+            self.assertIn("  > Fix the parse_price crash.", out)
+            out = run(False, source="compact", cwd=d)
+            self.assertIn("under " + os.path.realpath(os.path.join(repo, ".git")) + "/plumb/, on any branch", out)
 
 if __name__ == "__main__":
     unittest.main()

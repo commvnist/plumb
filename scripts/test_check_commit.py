@@ -79,6 +79,12 @@ class CheckCommit(unittest.TestCase):
                 git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
                 self.assertEqual("credits an AI tool" in hook_output(self.repo, "git commit -F msg"), flagged)
 
+    def test_a_credit_note_keeps_its_removal_out_of_the_reply(self):
+        # Removing a host's credit line follows charter rule 19, so the reply reports no choice and asks
+        # nothing about it; a note that read as an offer ("unless the operator asked") was turned into one.
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
+        self.assertIn("name it in no line or question of the reply", hook_output(self.repo, "git commit -F msg"))
+
     def test_flags_first_person_wording(self):
         cases = [
             ("feat: add tax\n\nI added tax because carts need it.", True),

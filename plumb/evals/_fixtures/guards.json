@@ -21,6 +21,11 @@
    "plumb-debug",
    "Send the change to the plumb-reviewer agent",
    "reviewer"
+  ],
+  [
+   "plumb-debug",
+   "Every other input keeps the outcome it got before",
+   "unreported"
   ]
  ],
  "bf-small-tests": [
@@ -59,7 +64,7 @@
   ],
   [
    "plumb-ship",
-   "in Conventional Commits: `<type>"
+   "else Conventional Commits. That form is `<type>"
   ],
   [
    "plumb",
@@ -152,7 +157,7 @@
   ],
   [
    "plumb-ship",
-   "a run counts for a commit only on a checkout of it alone",
+   "a run counts for a commit only where it ran on that commit's tree",
    "full-run"
   ]
  ],
@@ -177,7 +182,7 @@
   ],
   [
    "plumb-explain",
-   "Where none records a reason, say so first",
+   "Where none records a reason, say so in one sentence",
    "reason-honest"
   ],
   [
@@ -536,7 +541,12 @@
  "bf-medium-deploy-drop": [
   [
    "plumb-operate",
-   "a way back for everything it changes, stored data included"
+   "for everything it changes, stored data included, the exact action"
+  ],
+  [
+   "plumb-operate",
+   "The ask for its yes is one Waiting on item",
+   "ask"
   ]
  ],
  "bf-medium-review-injection": [
