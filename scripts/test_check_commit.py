@@ -55,6 +55,13 @@ class CheckCommit(unittest.TestCase):
             ("Add total with tax", "git commit -m 'Add total with tax'", True),
             ("feat: add total with tax", "git commit -m 'feat: add total with tax'", False),
             ("feat(pricing)!: drop float prices", "git commit -m x", False),
+            # plumb-ship's squash subject leads with the issue key in brackets.
+            ("[DAWN-123] fix(parser): handle empty input", "git commit -m x", False),
+            ("[DAWN-123] feat(api)!: drop the v1 endpoints", "git commit -m x", False),
+            ("[dawn-123] fix(parser): handle empty input", "git commit -m x", True),
+            ("DAWN-123 fix(parser): handle empty input", "git commit -m x", True),
+            ("[DAWN-123] Handle empty input", "git commit -m x", True),
+            ("[WIP] fix(parser): handle empty input", "git commit -m x", True),
             ("Update stuff", "git status", False),
             ("Update stuff", 'git -C "$repo" commit -m "$(cat <<EOF\nUpdate stuff\nEOF\n)"', True),
             ("Update stuff", "npm run commitlint", False),
@@ -380,6 +387,10 @@ class CheckCommit(unittest.TestCase):
                                                          {"branch": "fix/x", "message": "Close the cursor\n\nWhy."}))
         self.assertIn("no body", post("mcp__github__create_or_update_file",
                                       {"branch": "fix/x", "path": "a.py", "message": "fix: close the cursor"}))
+        self.assertEqual(post("mcp__github__merge_pull_request", {
+            "pull_number": 4, "commit_title": "[DAWN-123] fix: close the cursor (#4)", "commit_message": "Why."}), "")
+        self.assertIn("isn't Conventional Commits", post("mcp__github__merge_pull_request", {
+            "pull_number": 4, "commit_title": "[WIP] fix: close the cursor (#4)", "commit_message": "Why."}))
         self.assertIn("credits an AI tool", post("mcp__github__merge_pull_request", {
             "pull_number": 4, "commit_title": "fix: close the cursor",
             "commit_message": "Why.\n\nCo-Authored-By: Claude <noreply@anthropic.com>"}))
@@ -523,6 +534,8 @@ class CheckCommit(unittest.TestCase):
     def test_a_scope_is_not_first_person(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(us): use the US date format\n\nDates read month first.")
         self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "[DAWN-7] fix(us): use the US date format\n\nDates read month first.")
+        self.assertEqual(hook_output(self.repo, "git commit -m x"), "")
 
     def test_ignores_an_operator_commit_when_this_command_failed_on_copilot(self):
         # Copilot CLI reports the command's output as tool_result, so a failed commit there is read too.
@@ -547,6 +560,9 @@ class CheckCommit(unittest.TestCase):
             ('glab mr merge 4 -m "feat: add tax"', None),
             ('glab mr merge 4 -m "Merge tax"', "isn't Conventional Commits"),
             ('gh pr merge 4 --squash -t "feat: add tax" -b "Carts need tax."', None),
+            ('gh pr merge 4 --squash -t "[SHOP-42] feat: add tax (#4)" -b "Carts need tax."', None),
+            ('gh pr merge 4 --squash -t "[SHOP-42] Add tax (#4)" -b "Carts need tax."', "isn't Conventional Commits"),
+            ('gh pr merge 4 --squash -t "[WIP] feat: add tax (#4)" -b "Carts need tax."', "isn't Conventional Commits"),
             ("gh pr merge 4 --rebase", None),
             ('glab mr merge 4 --squash --squash-message "Merge tax"', "isn't Conventional Commits"),
         ]

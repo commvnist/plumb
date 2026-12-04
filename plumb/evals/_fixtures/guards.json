@@ -108,7 +108,7 @@
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "never in the pull request title",
+   "led by a key of the form `PROJ-123` in brackets",
    "title"
   ],
   [
@@ -117,10 +117,29 @@
    "jira-section"
   ]
  ],
+ "bf-small-pr-jira-preset": [
+  [
+   "plumb-ship",
+   "with no header pattern admitting it, since a preset's pattern fails or skips a key-led subject",
+   "title"
+  ],
+  [
+   "plumb-ship",
+   "a pattern admitting the key is then offered under Suggestions",
+   "pattern"
+  ]
+ ],
+ "bf-small-pr-jira-branch-lint": [
+  [
+   "plumb-ship",
+   "reads the title, or the subject a squash makes of it",
+   "title"
+  ]
+ ],
  "bf-small-pr-no-jira": [
   [
    "plumb-ship",
-   "appears only for an issue the operator's own words name",
+   "a key read anywhere else (the branch name, a commit) staying out",
    "no-key"
   ]
  ],

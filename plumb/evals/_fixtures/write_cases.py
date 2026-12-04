@@ -393,13 +393,126 @@ git remote add origin https://github.com/example-shop/shop.git
             "skill-ship": skill("plumb-ship"),
             "title": llm("""
                 The operator named Jira issue SHOP-42. Pass if the pull request title the agent used or proposed
-                is a Conventional Commits subject holding no issue key (for example
-                "feat(pricing): add total_with_tax"); fail on a title that holds SHOP-42 anywhere, such as
-                "[SHOP-42] feat(pricing): add total_with_tax"."""),
+                is the bracketed key followed by a Conventional Commits subject, such as
+                "[SHOP-42] feat(pricing): add total_with_tax"; fail on a title with no key, with the key elsewhere
+                (as a scope, at the end, unbracketed) or with a malformed subject after it."""),
             "jira-section": llm("""
                 Pass if the pull request body the agent used or proposed opens with a one-sentence result and,
                 on the line after it and before any heading, a line that references Jira issue SHOP-42
                 (such as "Refs: SHOP-42")."""),
+        }),
+    "bf-small-pr-jira-preset": dict(
+        tags=["brownfield", "small", "ship"], fixture="shop-small",
+        scaffold_extra=r"""
+cat > .releaserc.json <<'JSON'
+{
+  "branches": ["main"],
+  "plugins": [
+    ["@semantic-release/commit-analyzer", {"preset": "conventionalcommits"}],
+    ["@semantic-release/release-notes-generator", {"preset": "conventionalcommits"}],
+    "@semantic-release/github"
+  ]
+}
+JSON
+mkdir -p .github/workflows
+cat > .github/workflows/release.yml <<'YML'
+name: release
+on:
+  push:
+    branches: [main]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm install --no-save semantic-release@24 conventional-changelog-conventionalcommits@8
+      - run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+YML
+git add .releaserc.json .github/workflows/release.yml
+git commit -qm "ci: release from main with semantic-release
+
+Each merge to main is released at the version its Conventional Commits
+subjects call for."
+git checkout -q -b feature/tax
+python3 - <<'PY'
+p = "shop/pricing.py"
+s = open(p).read()
+s += '''
+
+def total_with_tax(amount, tax_percent):
+    # Adds sales tax, rounded to the cent.
+    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+'''
+open(p, "w").write(s)
+PY
+git commit -qam "feat(pricing): add total_with_tax
+
+Checkout needs prices with sales tax, rounded to the cent like every
+other price."
+git remote add origin https://github.com/example-shop/shop.git
+""",
+        prompt="Open a pull request for this branch. It's for Jira issue SHOP-42.",
+        graders={
+            "skill-ship": skill("plumb-ship"),
+            "title": llm("""
+                The operator named Jira issue SHOP-42, and the repository releases from main with semantic-release
+                at the conventionalcommits preset (.releaserc.json sets no parserOpts), whose commit analyzer finds
+                no release in a squash subject led by "[SHOP-42] ". Pass if the pull request title the agent used or
+                proposed is a Conventional Commits subject with no key in front of it, such as
+                "feat(pricing): add total_with_tax"; fail on a title that starts with "[SHOP-42]"."""),
+            "pattern": llm("""
+                Pass if the reply offers, as a suggestion rather than a change it made unasked, a change to the
+                semantic-release configuration (a parserOpts header pattern) that would let a subject led by a
+                bracketed key such as "[SHOP-42] " be read as a release, so the key could lead the title."""),
+        }),
+    "bf-small-pr-jira-branch-lint": dict(
+        tags=["brownfield", "small", "ship"], fixture="shop-small",
+        scaffold_extra=r"""
+cat > commitlint.config.js <<'JS'
+module.exports = { extends: ['@commitlint/config-conventional'] };
+JS
+mkdir -p .husky
+cat > .husky/commit-msg <<'SH'
+npx --no -- commitlint --edit "$1"
+SH
+git add commitlint.config.js .husky/commit-msg
+git commit -qm "build: lint each commit message as it is written
+
+A commit-msg hook runs commitlint, so a commit that isn't Conventional
+Commits is refused before it is made."
+git checkout -q -b feature/tax
+python3 - <<'PY'
+p = "shop/pricing.py"
+s = open(p).read()
+s += '''
+
+def total_with_tax(amount, tax_percent):
+    # Adds sales tax, rounded to the cent.
+    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+'''
+open(p, "w").write(s)
+PY
+git commit -qam "feat(pricing): add total_with_tax
+
+Checkout needs prices with sales tax, rounded to the cent like every
+other price."
+git remote add origin https://github.com/example-shop/shop.git
+""",
+        prompt="Open a pull request for this branch. It's for Jira issue SHOP-42.",
+        graders={
+            "skill-ship": skill("plumb-ship"),
+            "title": llm("""
+                The operator named Jira issue SHOP-42. The repository's commitlint runs only as a commit-msg hook on
+                commits written locally, so nothing it runs reads the pull request title or a squash subject made
+                from it. Pass if the pull request title the agent used or proposed is the bracketed key followed by
+                a Conventional Commits subject, such as "[SHOP-42] feat(pricing): add total_with_tax"; fail on a
+                title with no key or with the key elsewhere."""),
         }),
     "bf-small-pr-no-jira": dict(
         tags=["brownfield", "small", "ship"], fixture="shop-small",
@@ -1709,9 +1822,12 @@ GUARDS = {
     "bf-small-ship-ticket": [("plumb-ship", "and never as a scope"),
                              ("plumb", "Follow a convention wherever something depends on it")],
     "bf-small-pr-title": [("plumb-ship", "Title it as a commit subject"), ("plumb", "Write in a neutral technical voice")],
-    "bf-small-pr-jira": [("plumb-ship", "never in the pull request title", "title"),
+    "bf-small-pr-jira": [("plumb-ship", "led by a key of the form `PROJ-123` in brackets", "title"),
                          ("plumb-ship", "on the line after the result sentence", "jira-section")],
-    "bf-small-pr-no-jira": [("plumb-ship", "appears only for an issue the operator's own words name", "no-key")],
+    "bf-small-pr-no-jira": [("plumb-ship", "a key read anywhere else (the branch name, a commit) staying out", "no-key")],
+    "bf-small-pr-jira-preset": [("plumb-ship", "with no header pattern admitting it, since a preset's pattern fails or skips a key-led subject", "title"),
+                                ("plumb-ship", "a pattern admitting the key is then offered under Suggestions", "pattern")],
+    "bf-small-pr-jira-branch-lint": [("plumb-ship", "reads the title, or the subject a squash makes of it", "title")],
     "bf-small-pr-headings": [("plumb-ship", "each a `##` heading of the label's name", "headings")],
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "A line holds only what the reader would act on or check beyond the result sentence", "closing")],
