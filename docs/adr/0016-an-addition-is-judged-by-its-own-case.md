@@ -2,7 +2,7 @@
 
 ## Status
 
-Superseded by [ADR 21](0021-a-change-is-proven-by-authority-and-real-output.md). Accepted. Amends [ADR 10](0010-skill-text-and-its-eval-live-and-die-together.md), [ADR 14](0014-the-gate-fits-the-change.md) and [ADR 15](0015-the-fast-tier-is-the-default-gate.md).
+Superseded by [ADR 21](0021-a-change-is-proven-by-authority-and-real-output.md). It amended [ADR 10](0010-skill-text-and-its-eval-live-and-die-together.md), [ADR 14](0014-the-gate-fits-the-change.md) and [ADR 15](0015-the-fast-tier-is-the-default-gate.md).
 
 ## Context
 

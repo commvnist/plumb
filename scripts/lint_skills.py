@@ -35,7 +35,8 @@ REPEAT = 8
 DESCRIPTION_MAX = 1024
 SKILL_TOKENS = 4500
 PROBES = os.path.join(PLUGIN, "evals", "_fast", "routing.py")
-# What the plumb-reviewer agent loads in a round on a code change: plumb-review's preamble and step 5.
+# What the plumb-reviewer agent loads in a round on a committed code change: plumb, plumb-review and plumb-test,
+# then the brief's Followed (plumb-build and plumb-ship there).
 REVIEW_ROUND = ["plumb", "plumb-review", "plumb-test", "plumb-build", "plumb-ship"]
 
 

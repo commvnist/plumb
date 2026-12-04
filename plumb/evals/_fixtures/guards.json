@@ -139,7 +139,7 @@
   ],
   [
    "plumb-test",
-   "is listed with the wrong version that lacks only that property",
+   "each listed with the wrong version that lacks only it",
    "red-first"
   ],
   [
@@ -408,7 +408,7 @@
   ],
   [
    "plumb-review",
-   "a defect in several places is one finding"
+   "defect in several places is one finding"
   ]
  ],
  "bf-large-audit-off": [

@@ -13,7 +13,7 @@ Code: bugs the system can actually produce, security holes, against the project'
 
 ## Output
 
-- **Fix first:** <findings, at most 15, ranked by impact on users or data times likelihood, both stated on each finding in plumb-review's brackets (`[impact: …; likelihood: …; severity: …]`) (a vulnerability also by the project's severity scale, else CVSS's qualitative rating, by version), then debt ranked by interest, then "N more on request">
+- **Fix first:** <findings, at most 15, ranked by impact on users or data times likelihood, both stated on each finding in plumb-review's brackets (`[impact: …; likelihood: …]`) (a vulnerability also by the project's severity scale, else CVSS's qualitative rating, by version), then debt ranked by interest, then "N more on request">
 - **Delete:** <items, each with the search that shows it unused and what that search can't see>
 - **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n> · skipped <n> · flaky <n>
 - **Verified:** <V1, V2, … in the charter's Evidence form>
