@@ -1,8 +1,8 @@
 """Works out plumb's next release from the commits since the last tag, and writes it into the files.
 
-The bump comes from each commit's Conventional Commits subject, after any leading Jira key such
-as `[PROJ-123] `: a `!` or a BREAKING CHANGE footer is major, feat is minor, fix and perf are
-patch. Any other commit that changes a file the plugin installs (everything under plumb/ but its
+The bump comes from each commit's Conventional Commits subject, after the leading issue key in
+brackets that plumb-ship gives a pull request title, such as `[PROJ-123] `: a `!` or a BREAKING
+CHANGE footer is major, feat is minor, fix and perf are patch. Any other commit that changes a file the plugin installs (everything under plumb/ but its
 evals and changelog) is patch, since users install from main's head; the rest release nothing. A
 `release:major|minor|patch` label on the commit's pull request overrides both; `release:none` holds back
 only a change that installs nothing. The largest bump across the commits wins. When the version in the
@@ -32,7 +32,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MANIFEST = os.path.join(ROOT, "plumb", ".claude-plugin", "plugin.json")
 CHANGELOG = os.path.join(ROOT, "plumb", "CHANGELOG.md")
-# plumb-ship keeps issue keys out of the title, but a squash subject may still lead with one left in by hand: "[PROJ-123] fix: ...".
+# plumb-ship leads a pull request title, so its squash subject, with the issue key in brackets: "[PROJ-123] fix: ... (#12)".
 SUBJECT = re.compile(r"^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w+)(\([^)]*\))?(!)?: ")
 BREAKING = re.compile(r"^BREAKING[ -]CHANGE: ", re.M)
 TYPE_BUMPS = {"feat": "minor", "fix": "patch", "perf": "patch"}

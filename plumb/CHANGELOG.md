@@ -2,6 +2,16 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Breaking: plumb-ship leads a pull request title with the issue's key in brackets again, where you name a Jira-style issue (`PROJ-123`). Old title `fix(scope): subject` → new title `[PROJ-123] fix(scope): subject`, the whole squash subject, key and the host's ` (#N)` included, within 72 characters. A squash plumb-ship makes takes the title as its subject. The key stays out of the title where something the project runs reads the title or that squash subject at a preset header pattern (a pull request title check, a commitlint, semantic-release or release-please run over the main branch), since a preset commitlint fails a key-led subject and a preset semantic-release or release-please skips its release with no error; there the reply offers the header pattern that reads past the key. A commitlint run only on commits as they are written never sees the title, so the key still leads there. The branch name (`<type>/PROJ-123-<slug>`), each commit's `Refs: PROJ-123` footer and the description's linked `Refs:` line stay. The commit hook takes a key-led subject as Conventional Commits. This release changes the hook script `hooks/check-commit.sh`, so Codex asks to trust the hook again.
+
+### Upgrade steps
+1. Where your project lints or releases from commit subjects with commitlint or semantic-release, add the pattern that reads past the key to its parser options, so key-led titles pass and release: `headerPattern: /^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w*)(?:\((.*)\))?!?: (.*)$/` and `breakingHeaderPattern: /^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w*)(?:\((.*)\))?!: (.*)$/` (commitlint: under `parserPreset.parserOpts`; semantic-release's commit analyzer and release notes generator: under `parserOpts`). Until you do, plumb keeps the key out of the title there.
+2. Automation that read the key from the branch name or the `Refs:` footer keeps working; automation that expects a title starting with a type (a pull request title check) needs the same pattern. release-please takes no pattern: keep keys out of titles there, or give each pull request a `BEGIN_COMMIT_OVERRIDE` section. On GitHub, a squash merge made in the web interface takes a one-commit pull request's commit subject, not its title, unless the repository's `squash_merge_commit_title` is `PR_TITLE`.
+3. On Codex, trust the changed hook `hooks/check-commit.sh` again in `/hooks`.
+
 ## 3.0.0 - 2026-12-04
 
 [Changes since v2.1.0](https://github.com/commvnist/plumb/compare/v2.1.0...v3.0.0)

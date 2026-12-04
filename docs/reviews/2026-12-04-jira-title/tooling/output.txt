@@ -1,0 +1,28 @@
+
+[DAWN-123] fix(parser): handle empty input (#45)
+  commitlint preset: exit 1: ✖   subject may not be empty [subject-empty]; ✖   type may not be empty [type-empty]; ✖   found 2 problems, 0 warnings
+  commitlint keyed: exit 0
+  semantic-release preset: null
+  semantic-release keyed: patch
+  release-please: not parsed, commit dropped
+
+[DAWN-123] feat(api): add search (#46)
+  commitlint preset: exit 1: ✖   subject may not be empty [subject-empty]; ✖   type may not be empty [type-empty]; ✖   found 2 problems, 0 warnings
+  commitlint keyed: exit 0
+  semantic-release preset: null
+  semantic-release keyed: minor
+  release-please: not parsed, commit dropped
+
+[DAWN-123] feat(api)!: drop the v1 endpoints (#47)
+  commitlint preset: exit 1: ✖   subject may not be empty [subject-empty]; ✖   type may not be empty [type-empty]; ✖   found 2 problems, 0 warnings
+  commitlint keyed: exit 0
+  semantic-release preset: null
+  semantic-release keyed: major
+  release-please: not parsed, commit dropped
+
+fix(parser): handle empty input (#48)
+  commitlint preset: exit 0
+  commitlint keyed: exit 0
+  semantic-release preset: patch
+  semantic-release keyed: patch
+  release-please: fix(parser)

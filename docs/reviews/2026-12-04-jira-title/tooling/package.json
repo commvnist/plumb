@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Runs a key-led squash subject through the Conventional Commits tools plumb-ship names.",
+  "dependencies": {
+    "@commitlint/cli": "19.8.1",
+    "@commitlint/config-conventional": "19.8.1",
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "conventional-changelog-conventionalcommits": "8.0.0",
+    "release-please": "17.12.0"
+  }
+}

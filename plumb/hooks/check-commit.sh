@@ -64,11 +64,11 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
         subject=""; body=$message
         note=" It gave no commit title, so the host chose one from its settings and this hook didn't read it; confirm the merge commit's subject is Conventional Commits, as plumb-ship says."
       else subject=$(printf '%s' "$message" | sed 's/\\n.*//'); body=$(printf '%s' "$message" | sed -n 's/^[^\\]*\\n//p'); fi
-      [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
+      [ -z "$subject" ] || printf '%s\n' "$subject" | grep -Eq '^(\[[A-Z][A-Z0-9_]*-[0-9]+\] )?(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
         || note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
       printf '%s\n' "$subject\\n$body" | grep -Eiq "$CREDIT" \
         && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
-      printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
+      printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^\(\[[A-Z][A-Z0-9_]*-[0-9]\{1,\}\] \)\{0,1\}[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST" \
         && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
       [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
         || note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
@@ -160,7 +160,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
       msubject=$(flagval '--subject|-t'); squash='--squash|-s'
     fi
     if [ -n "$msubject" ]; then
-      printf '%s\n' "$msubject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
+      printf '%s\n' "$msubject" | grep -Eq '^(\[[A-Z][A-Z0-9_]*-[0-9]+\] )?(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]' \
         || mnote=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
     elif printf '%s' "$skel" | grep -Eq "[[:space:]]($squash)([[:space:]]|\$)"; then
       mnote=" It gave no commit title, so the host chose one from its settings and this hook didn't read it; confirm the squash commit's subject on the shared branch is Conventional Commits, as plumb-ship says."
@@ -296,14 +296,16 @@ note=""
 # A commit made to be squashed (git commit --fixup or --squash) is judged by the one it joins: its marker
 # subject and empty body are what git rebase --autosquash reads, so only its voice is checked here.
 case $subject in 'fixup! '*|'squash! '*|'amend! '*) joins=1 ;; *) joins="" ;; esac
-if [ -z "$joins$merged" ] && ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
+# plumb-ship leads a squash subject with the issue key in brackets ("[PROJ-123] fix: ..."), so a key may lead; a local
+# commit can be that squash (git merge --squash), which this hook can't tell from a branch commit.
+if [ -z "$joins$merged" ] && ! printf '%s\n' "$subject" | grep -Eq '^(\[[A-Z][A-Z0-9_]*-[0-9]+\] )?(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\([^()]+\))?!?: [^ ]'; then
   note=" Its subject isn't Conventional Commits; fix that unless the operator, the project's rules or its history asked for another format."
 fi
 if printf '%s\n' "$body" | grep -Eiq "$CREDIT"; then
   note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 19 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
 fi
 # A Conventional Commits scope such as (us) names an area, not the writer.
-if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then
+if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^\(\[[A-Z][A-Z0-9_]*-[0-9]\{1,\}\] \)\{0,1\}[a-z]*([^)]*)//')" "$body" | grep -Eq "$FIRST"; then
   note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 19 says."
 fi
 # The author is part of the record: an identity that is a tool's, a model's or a bot's credits it (charter rule 19).

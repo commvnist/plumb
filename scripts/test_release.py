@@ -45,6 +45,7 @@ class Bump(unittest.TestCase):
             ("Merge pull request #8 from x/y", "", [], None),
             ("[SHOP-42] feat(pricing): add tax", "", [], "minor"),
             ("[SHOP-42] fix!: drop the old hook", "", [], "major"),
+            ("[DAWN-123] fix(parser): handle empty input (#80)", "", [], "patch"),
             ("[WIP] feat: half done", "", [], None),
             ("fix: small", "", ["release:minor"], "minor"),
             ("feat!: big", "", ["release:patch"], "patch"),
