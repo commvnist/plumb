@@ -32,9 +32,11 @@ agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head
 # compaction is known by Claude Code's boundary entry or by the line session-start.sh writes after one, where
 # the host reports a compaction to SessionStart (Claude Code, Codex), and only in an entry the host wrote: a
 # tool call or its result that quotes the line (reading or running the hook) is no compaction.
-# A skill is in the context when its last line is (the last one long enough to tell it apart): a read that stops part way (a host that reads a skill only
-# as far as it needs) hasn't loaded it. The line is matched up to its first character JSON escapes or that
-# isn't ASCII, since the transcript holds it JSON-encoded.
+# A skill is in the context when one transcript entry holds its title line and, after it, its last line (the
+# last one long enough to tell it apart): a read that stops part way (a host that reads a skill only as far as
+# it needs) hasn't loaded it, and neither has a search, diff or listing that prints one of its lines. Each line
+# is matched up to its first character JSON escapes or that isn't ASCII, since the transcript holds it
+# JSON-encoded. A read of the whole file (a host that loads skills by reading them) counts.
 # The first edit depends on the charter and on each skill that the opening load line of a plumb skill already
 # in the context names: a load asked for only in prose is skipped often enough that the proof it carries goes
 # with it. Each set of missing skills is held once, so work outside plumb's scope is never trapped.
@@ -42,16 +44,25 @@ skills="$(dirname "$0")/../skills"
 [ -r "$skills/plumb/SKILL.md" ] || exit 0
 marks=$(for f in "$skills"/*/SKILL.md; do
   n=${f%/SKILL.md}; n=${n##*/}
+  h=$(grep -m 1 '^# ' "$f")
   m=$(LC_ALL=C awk '{ l[NR] = $0 } END { for (i = NR; i > 0; i--) { t = l[i]
       if (match(t, /["\\]|[^ -~]/)) t = substr(t, 1, RSTART - 1)
       if (length(t) >= 40) { print substr(t, 1, 100); exit } } }' "$f")
-  [ -n "$m" ] && printf '%s\t%s\n' "$n" "$m"
+  [ -n "$m" ] && [ -n "$h" ] && printf '%s\t%s\v%s\n' "$n" "$h" "$m"
 done)
 since() {
   want="$1" LC_ALL=C awk '
     index($0, "\"subtype\":\"compact_boundary\"") || (index($0, "The conversation was just " "compacted") && !index($0, "\"tool_use\"") && !index($0, "\"tool_result\"") && !index($0, "function_call")) { delete seen; next }
     index($0, "\"isCompactSummary\":true") { next }
-    { n = split(ENVIRON["want"], w, "\n"); for (i = 1; i <= n; i++) if (w[i] != "" && index($0, w[i])) seen[i] = 1 }
+    # A wanted line is one text, or a title and the line that must follow it in the same entry ("\v" between).
+    { n = split(ENVIRON["want"], w, "\n")
+      for (i = 1; i <= n; i++) {
+        if (w[i] == "") continue
+        k = index(w[i], "\v")
+        if (!k) { if (index($0, w[i])) seen[i] = 1; continue }
+        t = index($0, substr(w[i], 1, k - 1))
+        if (t && index(substr($0, t), substr(w[i], k + 1))) seen[i] = 1
+      } }
     END { n = split(ENVIRON["want"], w, "\n"); for (i = 1; i <= n; i++) if (seen[i]) print w[i] }' "$transcript"
 }
 present=$(since "$(printf '%s\n' "$marks" | cut -f 2)")

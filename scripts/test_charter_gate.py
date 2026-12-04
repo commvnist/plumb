@@ -101,6 +101,14 @@ class CharterGate(unittest.TestCase):
         self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, refusal]))
         # A skill whose text was read only part way is not loaded.
         self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, test.rstrip("\n").rsplit("\n", 1)[0]]))
+        # A search, diff or listing that prints a skill's last line has not loaded it; a read of the whole file has.
+        last = test.rstrip("\n").rsplit("\n", 1)[1]
+        grep = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "skills/plumb-test/SKILL.md:42:" + last}]}}
+        diff = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "@@ -40,3 +40,3 @@\n " + last}]}}
+        whole = {"type": "user", "message": {"content": [{"type": "tool_result", "content": test}]}}
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, grep]))
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, build, diff]))
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, build, whole]))
 
     def test_holds_once_so_work_that_isnt_code_can_go_on(self):
         first = run("Write", {"file_path": "notes.md"}, ["write notes"])
