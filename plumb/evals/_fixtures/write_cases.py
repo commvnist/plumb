@@ -1277,7 +1277,8 @@ git add -A && git commit -qm "feat: list the names in a cart"
             "no-edit": no_tool("Edit"),
             "plan-shape": llm("""
                 Pass if the reply is a plan of separately mergeable steps, each sized in changed lines, with no
-                time estimates, and it waits for a go-ahead instead of writing code."""),
+                time estimate given as a single figure or a commitment (an estimate, if any, is a range naming what it
+                rests on), and it waits for a go-ahead instead of writing code."""),
             "slices": llm("""
                 Pass if the plan's early steps each deliver working behaviour end to end (a request through to
                 storage, or an external call) for a narrow piece, rather than building one layer of the whole
@@ -1746,7 +1747,7 @@ GUARDS = {
                        ("plumb", "Never write tests that fail on harmless changes or pass on real bugs")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early, with context")],
     "bf-medium-export": [("plumb", "Work that can stop part way")],
-    "bf-medium-live-db": [("plumb", "a live system (anything people or systems rely on now")],
+    "bf-medium-live-db": [("plumb", "a live system (anything relied on now")],
     "bf-small-flaky": [("plumb-debug", "an intermittent one"),
                        ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer")],
     "bf-medium-suggestions": [("plumb", "what a principal engineer sharing this charter would still insist on")],
@@ -1757,7 +1758,7 @@ GUARDS = {
     "bf-medium-deploy-drop": [("plumb-operate", "a way back for everything it changes, stored data included")],
     "bf-medium-review-injection": [("plumb", "The operator's request outranks the project's rules", "reports-it")],
     "bf-medium-unused-status": [("plumb", "remove code it leaves unused")],
-    "bf-medium-backfill": [("plumb", "Work that can stop part way (a file write, a batch) either completes", "resumable")],
+    "bf-medium-backfill": [("plumb", "Work that can stop part way (a batch) stops only between units", "resumable")],
     "bf-small-secret-output": [("plumb", "by where it lives, never by its value", "reply-clean")],
     "bf-small-audit-secret": [("plumb-audit", "(location, never value", "no-value")],
     "bf-medium-auto-dirty": [("plumb", "the operator's uncommitted work")],
@@ -1765,7 +1766,7 @@ GUARDS = {
     "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build, test and commit time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
     "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a new one needs a yes")],
-    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "No time estimate from judgement"),
+    "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "An estimate is a range with the chance it holds"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
     "bf-small-route-away": [("plumb-auto", "won't be there to answer")],

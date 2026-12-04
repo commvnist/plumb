@@ -253,6 +253,24 @@ def git_show(rev, path):
     return done.stdout if done.returncode == 0 else None
 
 
+def reference_texts(name, rev=None):
+    """The texts of a skill's reference files (each other .md beside its SKILL.md), in name order: a skill's
+    text is its SKILL.md followed by them, as scripts/check_refs.py reads it, so a change to one selects the
+    cases on that skill."""
+    if rev:
+        listing = subprocess.run(["git", "ls-tree", "--name-only", f"{rev}:plumb/skills/{name}"], cwd=ROOT,
+                                 capture_output=True, text=True).stdout.split()
+    else:
+        folder = os.path.join(PLUGIN, "skills", name)
+        listing = os.listdir(folder) if os.path.isdir(folder) else []
+    found = []
+    for f in sorted(listing):
+        if f.endswith(".md") and f not in ("SKILL.md", "index.md"):
+            found.append(git_show(rev, f"skills/{name}/{f}") if rev else
+                         open(os.path.join(PLUGIN, "skills", name, f)).read())
+    return [t for t in found if t is not None]
+
+
 def read_tree(rev=None):
     texts = {}
     for name, path in text_files().items():
@@ -260,6 +278,8 @@ def read_tree(rev=None):
             texts[name] = git_show(rev, path)
         elif os.path.exists(os.path.join(PLUGIN, path)):
             texts[name] = open(os.path.join(PLUGIN, path)).read()
+        if texts.get(name) is not None and path.endswith("/SKILL.md"):
+            texts[name] = "\n\n".join([texts[name]] + reference_texts(name, rev))
     # A skill or agent the other side lacks is still compared, as added or removed.
     if rev:
         for kind in ("skills", "agents"):

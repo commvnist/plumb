@@ -447,7 +447,7 @@
  "bf-medium-live-db": [
   [
    "plumb",
-   "a live system (anything people or systems rely on now"
+   "a live system (anything relied on now"
   ]
  ],
  "bf-small-flaky": [
@@ -490,7 +490,7 @@
   ],
   [
    "plumb-plan",
-   "No time estimate from judgement"
+   "An estimate is a range with the chance it holds"
   ],
   [
    "plumb-plan",
@@ -549,7 +549,7 @@
  "bf-medium-backfill": [
   [
    "plumb",
-   "Work that can stop part way (a file write, a batch) either completes",
+   "Work that can stop part way (a batch) stops only between units",
    "resumable"
   ]
  ],

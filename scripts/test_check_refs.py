@@ -34,6 +34,14 @@ class DeadLinks(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertFalse(check_refs.names_a_part(phrase, found))
 
+    def test_a_part_moved_into_a_reference_file_is_still_found_as_the_skills(self):
+        root = repo({"skills/plumb-x/SKILL.md": "# X\n\n1. **Step** read [deps.md](deps.md).\n",
+                     "skills/plumb-x/deps.md": "# X, deps\n\n**Dependencies.** Pinned.\n"})
+        path = os.path.join(root, "skills/plumb-x/SKILL.md")
+        whole = check_refs.with_references("plumb-x", path, open(path).read())
+        self.assertTrue(check_refs.names_a_part("Dependencies", check_refs.parts(whole)))
+        self.assertIn("Pinned.", whole)
+
     def test_a_link_to_a_missing_folder_is_reported(self):
         root = repo({"docs/reviews/README.md": "Samples are in [samples/](samples/).\n"})
         self.assertEqual(check_refs.dead_links(root), ["docs/reviews/README.md: [samples/](samples/) names nothing"])

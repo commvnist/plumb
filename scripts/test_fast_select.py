@@ -86,6 +86,16 @@ class Replays(unittest.TestCase):
 
 
 class Selection(unittest.TestCase):
+    def test_a_reference_file_is_read_as_part_of_its_skill(self):
+        texts = affected.read_tree()
+        skills = os.path.join(ROOT, "plumb", "skills")
+        refs = [(n, f) for n in sorted(os.listdir(skills)) for f in sorted(os.listdir(os.path.join(skills, n)))
+                if f.endswith(".md") and f not in ("SKILL.md", "index.md")]
+        self.assertTrue(refs)
+        for name, f in refs:
+            with self.subTest(ref=f"{name}/{f}"):
+                self.assertIn(open(os.path.join(skills, name, f)).read(), texts[name])
+
     def test_no_change_selects_nothing(self):
         s = affected.select(MAIN, MAIN, CASES, PROBES)
         self.assertEqual((s["guard"], s["routing"], s["full"]), ([], [], False))

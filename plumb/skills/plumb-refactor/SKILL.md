@@ -16,6 +16,8 @@ A refactor changes structure, never behaviour, and only what was pointed at. Cop
 3. **Move in small steps,** each kept only once the checks are green after it; a step that turns one red is undone and taken in smaller steps, never fixed forward. Each green state is kept so it can be returned to exactly: a commit where the operator asked for commits, else a snapshot that moves no branch, index or file (a commit written through a temporary index, as plumb-build's step 7 writes the review commit), its hash in the Record. A red step is undone by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, a file that state lacks removed), never by editing back.
 4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, by plumb-build's step 7; then **report** as Output below says.
 
+A change a tool makes (a formatter, a codemod, a rename by the language's tooling, a regeneration) is its command at the version the project pins. Its output lands as a commit holding only that output, its message giving the command, apart from the configuration that sets the tool up and from any hand edit, each its own commit. It is reviewed, whatever its size, by rerunning the command on that commit's parent and comparing the trees, identical showing it holds nothing else. A reformat of code others will blame is listed in the project's blame-ignore file where git reads one. One too large to land at once keeps the old name as an alias of the new until the last caller moves, then removes it.
+
 A test that reached into internals you moved is re-pointed at the same behaviour through the public surface, not deleted.
 
 ## Output

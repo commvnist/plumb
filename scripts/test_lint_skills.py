@@ -54,6 +54,18 @@ class Checks(unittest.TestCase):
         self.assertEqual(sizes["load plumb-b"], 2 + 3)
         self.assertEqual(sizes["load plumb-a"], 2 + len(lint.words("Load `plumb`, the charter, and `plumb-b` first: go.\n\nthree")) + 3)
 
+    def test_a_reference_file_beside_a_skill_must_be_linked_from_it(self):
+        ref = "# A, more\n\nOnly one kind of work reads this. See plumb-a.\n"
+        linked = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Read [more.md](more.md) first."),
+                  "skills/plumb-a/more.md": ref}
+        self.assertEqual(self.errors(linked), [])
+        self.assertEqual(lint.check(linked)[1]["skills/plumb-a/more.md"], len(lint.words(ref)))
+        unlinked = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A."), "skills/plumb-a/more.md": ref}
+        self.assertTrue(any("nothing loads it" in e for e in self.errors(unlinked)), self.errors(unlinked))
+        stray = {"skills/plumb-a/SKILL.md": skill("plumb-a", "A.", "Read [more.md](more.md) first."),
+                 "skills/plumb-a/more.md": ref.replace("plumb-a", "plumb-gone")}
+        self.assertTrue(any("plumb-gone" in e for e in self.errors(stray)), self.errors(stray))
+
     def test_frontmatter_name_differs_from_folder(self):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-b", "A.")})
         self.assertTrue(any("frontmatter name" in e for e in errors), errors)

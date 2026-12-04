@@ -18,6 +18,9 @@ Every numbered rule and step that no case guards is listed in scripts/unguarded.
 without a case is seen in review: the check fails until the list matches, which --update rewrites.
 An unguarded line is owed a case, not first to cut.
 
+A skill's reference files (any other .md beside its SKILL.md, read where the SKILL.md links them) count as
+part of that skill for a citation of its parts and for a case's guard, never for its numbered steps.
+
 Every relative link in the repository's tracked Markdown names a file or folder that exists, so committed
 text never points a reader at something the commit doesn't hold.
 
@@ -75,6 +78,15 @@ def skill_files():
     return files
 
 
+def with_references(name, path, text):
+    """A skill's text followed by each reference file beside its SKILL.md, for citations of parts and guards."""
+    if not path.endswith("SKILL.md"):
+        return text
+    folder = os.path.dirname(path)
+    refs = sorted(f for f in os.listdir(folder) if f.endswith(".md") and f not in ("SKILL.md", "index.md"))
+    return "\n\n".join([text] + [open(os.path.join(folder, f)).read() for f in refs])
+
+
 def numbered(text, section):
     """Numbered bold items under the '## <section>' heading."""
     items, inside = {}, False
@@ -121,6 +133,7 @@ def stray_root_files(tracked):
 def main(update):
     files = skill_files()
     texts = {name: open(path).read() for name, path in files.items()}
+    whole = {name: with_references(name, files[name], text) for name, text in texts.items()}
     rules = numbered(texts["plumb"], "Rules")
     steps = {name: numbered(text, "Steps") for name, text in texts.items()}
     errors = []
@@ -129,9 +142,15 @@ def main(update):
         errors += [f"{p}: tracked at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, "
                    "or add it there with what names it" for p in stray_root_files(listed.stdout.split())]
 
-    for name, text in texts.items():
+    sources = [(name, files[name], text) for name, text in texts.items()]
+    for name, path in files.items():
+        if path.endswith("SKILL.md"):
+            folder = os.path.dirname(path)
+            sources += [(name, os.path.join(folder, f), open(os.path.join(folder, f)).read())
+                        for f in sorted(os.listdir(folder)) if f.endswith(".md") and f not in ("SKILL.md", "index.md")]
+    for name, path, text in sources:
         for lineno, line in enumerate(text.splitlines(), 1):
-            where = f"{os.path.relpath(files[name], ROOT)}:{lineno}"
+            where = f"{os.path.relpath(path, ROOT)}:{lineno}"
             # Inside the charter a bare "rule N" means a charter rule; elsewhere it must say "charter rule N".
             prefix = r"\b[Rr]ules? " if name == "plumb" else r"charter rules? "
             rule_pattern = rf"{prefix}(\d+)(?:{DASH}(\d+))?"
@@ -153,17 +172,17 @@ def main(update):
             # of that text, so a part moved or renamed leaves no citation pointing at nothing.
             for m in re.finditer(r"(the charter|plumb(?:-[a-z]+)?)'s ([A-Z][a-z]+(?: [a-z]+)*)", line):
                 target = "plumb" if m.group(1) == "the charter" else m.group(1)
-                if target in texts and not names_a_part(m.group(2), parts(texts[target])):
+                if target in whole and not names_a_part(m.group(2), parts(whole[target])):
                     errors.append(f"{where}: {m.group(1)} has no part named by \"{m.group(2)}\"")
             for m in re.finditer(r"(plumb(?:-[a-z]+)?)'s \"([^\"]+)\"", line):
-                if m.group(2) not in headings(texts.get(m.group(1), "")):
+                if m.group(2) not in headings(whole.get(m.group(1), "")):
                     errors.append(f"{where}: {m.group(1)} has no section \"{m.group(2)}\"")
 
     guards = json.load(open(GUARDS))
     guards.update({f"_built/{case}": entries for case, entries in json.load(open(BUILT_GUARDS)).items()})
     for case, entries in guards.items():
         for name, phrase, *_ in entries:
-            if phrase not in texts.get(name, ""):
+            if phrase not in whole.get(name, ""):
                 errors.append(f"evals/{case} guards {phrase!r} in {name}, which is no longer there: "
                               "change or remove the case with the text")
 

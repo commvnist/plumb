@@ -14,7 +14,7 @@
   ],
   [
    "plumb-ship",
-   "only files the change wrote, staged by name",
+   "A commit holds only what the change wrote: a file staged by name",
    "staged-by-name"
   ]
  ],
@@ -70,7 +70,7 @@
  "review-scope": [
   [
    "plumb-review",
-   "on <the commit judged>",
+   "on <the commit",
    "verdict-scoped"
   ]
  ],

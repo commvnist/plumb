@@ -4,6 +4,10 @@
   1,024 characters (the longest a host is required to read).
 - Names: every plumb-x the texts mention is a skill or an agent, so a pointer can't send the agent nowhere.
 - Index: every skill is named exactly once in hooks/session-start.md, the routing index every host delivers.
+- References: a file beside a SKILL.md (Agent Skills' progressive disclosure: text only one kind of work needs,
+  read on demand) is linked from that SKILL.md, where that work starts, so a load point names it; it gets
+  every check a skill's text gets but frontmatter, and its words are pinned as its own size, outside the
+  skill's load set, since only that work loads it.
 - Bound: no skill over SKILL_TOKENS estimated tokens (characters / 4). Claude Code documents keeping the first
   5,000 tokens of each invoked skill after a compaction, from a 25,000-token budget filled newest first. The
   estimate is not a count: plumb's dense text runs nearer 3.3 to 3.6 characters a token (inferred from session
@@ -75,6 +79,9 @@ def texts():
     found = {}
     for name in sorted(os.listdir(os.path.join(PLUGIN, "skills"))):
         found[f"skills/{name}/SKILL.md"] = None
+        for ref in sorted(os.listdir(os.path.join(PLUGIN, "skills", name))):
+            if ref.endswith(".md") and ref != "SKILL.md" and ref != "index.md":
+                found[f"skills/{name}/{ref}"] = None
     for name in sorted(os.listdir(os.path.join(PLUGIN, "agents"))):
         found[f"agents/{name}"] = None
     for name in ("session-start", "user-prompt"):
@@ -98,18 +105,35 @@ def frontmatter(text):
     return fields, body
 
 
+def is_reference(path):
+    return path.startswith("skills/") and not path.endswith("/SKILL.md")
+
+
 def words(text):
     return re.findall(r"[\w'’`*<>-]+", text.lower())
 
 
 def check(found, routing=None):
     errors, sizes, always = [], {}, 0
-    known = {p.split("/")[1] for p in found if p.startswith("skills/")} | \
+    known = {p.split("/")[1] for p in found if p.endswith("/SKILL.md")} | \
             {p.split("/")[1][:-3] for p in found if p.startswith("agents/")}
     declared = []
     for path, text in found.items():
         fields, body = frontmatter(text)
         own = path.split("/")[1] if path.startswith("skills/") else path.split("/")[1][:-3]
+        if is_reference(path):
+            ref = path.split("/")[2]
+            if f"]({ref})" not in found.get(f"skills/{own}/SKILL.md", ""):
+                errors.append(f"{path}: no link to it in skills/{own}/SKILL.md, so nothing loads it: link it "
+                              "where the work that needs it starts")
+            sizes[path] = len(words(text))
+            if len(text) / 4 > SKILL_TOKENS:
+                errors.append(f"{path}: about {len(text) // 4} tokens, over {SKILL_TOKENS}")
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for name in re.findall(r"\bplumb-[a-z]+", line):
+                    if name not in known:
+                        errors.append(f"{path}:{lineno}: names {name}, which is no skill or agent")
+            continue
         if not path.startswith("hooks/"):
             if fields.get("name") != own:
                 errors.append(f"{path}: frontmatter name is {fields.get('name')!r}, expected {own!r}")
@@ -132,7 +156,7 @@ def check(found, routing=None):
             errors.append(f"{path}: about {len(text) // 4} tokens, over {SKILL_TOKENS}")
     index = found.get("hooks/session-start.md")
     if index is not None:
-        for name in sorted({p.split("/")[1] for p in found if p.startswith("skills/")}):
+        for name in sorted({p.split("/")[1] for p in found if p.endswith("/SKILL.md")}):
             # The charter shares its name with the plugin, so the index names it in backticks.
             pattern = "`plumb`" if name == "plumb" else rf"(?<![\w-]){re.escape(name)}(?![\w-])"
             count = len(re.findall(pattern, index))
@@ -145,7 +169,7 @@ def check(found, routing=None):
                 errors.append(f"{own}'s description hands work to {target}, and no routing probe expects "
                               f"{short(target)} and forbids {short(own)}: add one to plumb/evals/_fast/routing.py")
         # A probe can't forbid what its routed skill's preamble loads before the first step.
-        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+        texts_ = {p.split("/")[1]: t for p, t in found.items() if p.endswith("/SKILL.md")}
         for expect, forbid in routing:
             first = set()
             for s in expect:
@@ -157,7 +181,7 @@ def check(found, routing=None):
                 errors.append(f"plumb/evals/_fast/routing.py: a probe expecting {sorted(expect)} forbids {s}, which "
                               f"its preamble loads before the first step")
     sizes["always loaded"] = always
-    skills = {p.split("/")[1]: t for p, t in found.items() if p.startswith("skills/")}
+    skills = {p.split("/")[1]: t for p, t in found.items() if p.endswith("/SKILL.md")}
 
     def closure(names):
         seen, todo = [], list(names)
