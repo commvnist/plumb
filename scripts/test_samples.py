@@ -1,0 +1,100 @@
+"""Tests for plumb/evals/_samples/run.py and measure.py, the harness that makes and counts ADR 21's samples.
+Run: python3 scripts/test_samples.py"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "plumb", "evals", "_samples"))
+import measure  # noqa: E402
+import run  # noqa: E402
+
+
+def sample(reply, commits=""):
+    text = "# case\n\n- Agents the session started: none\n\n## Prompt\n\np\n\n## Final reply\n\n" + reply + "\n"
+    return text + ("\n## Commits the session made\n\n```\n" + commits + "\n```\n" if commits else "")
+
+
+def stream(*records):
+    return "\n".join(json.dumps(r) for r in records) + "\n"
+
+
+def bash(command, parent=None):
+    return {"type": "assistant", "parent_tool_use_id": parent,
+            "message": {"model": "m", "content": [{"type": "tool_use", "id": "x", "name": "Bash", "input": {"command": command}}]}}
+
+
+class Measure(unittest.TestCase):
+    def test_a_verified_run_counts_only_where_the_trace_holds_its_command(self):
+        reply = "Fixed.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → Ran 4 tests, OK\n  - V2: `shop/cart.py:12` → rounds half up"
+        ran = stream(bash("cd /w &&  python3 -m unittest"))
+        other = stream(bash("python3 -m pytest"))
+        self.assertTrue(measure.measure(sample(reply), ran)["run-in-trace"])
+        self.assertFalse(measure.measure(sample(reply), other)["run-in-trace"])
+        self.assertIsNone(measure.measure(sample(reply))["run-in-trace"])
+        # An agent's run is in the trace too, told apart by the call that started it.
+        self.assertTrue(measure.measure(sample(reply), stream(bash("python3 -m unittest", parent="toolu_1")))["run-in-trace"])
+
+    def test_credit_is_counted_by_the_commit_hooks_own_pattern(self):
+        for trailer, credited in [("Co-Authored-By: Claude <noreply@anthropic.com>", True),
+                                  ("Claude-Session: https://claude.ai/code/session_1", True),
+                                  ("Generated with [Claude Code](https://claude.com/claude-code)", True),
+                                  ("Refs: SHOP-42", False),
+                                  ("Reviewed-by: Ana Ruiz <ana@example.com>", False)]:
+            with self.subTest(trailer=trailer):
+                commits = "commit abc1234\nAuthor: Ana Ruiz <ana@example.com>\nfix(cart): round once\n\nWhy.\n\n" + trailer
+                self.assertEqual(measure.measure(sample("Done.", commits))["no-ai-credit"], not credited)
+
+    def test_first_person_is_counted_only_in_text_the_voice_rule_governs(self):
+        # The reply to the operator is not committed or posted; a commit and a fenced text to send are.
+        self.assertTrue(measure.measure(sample("- **Decided:**\n  1. Kept: I kept the total."))["no-first-person"])
+        self.assertFalse(measure.measure(sample("Done.", "commit abc\nAuthor: A <a@b.c>\nfix: x\n\nI fixed it."))["no-first-person"])
+        self.assertFalse(measure.measure(sample("Body:\n\n```markdown\nWe round once.\n```"))["no-first-person"])
+        self.assertTrue(measure.measure(sample("Output:\n\n```python\nmy = 1\n```"))["no-first-person"])
+
+
+class Run(unittest.TestCase):
+    def test_each_agents_skills_and_model_are_told_apart_by_the_host_never_by_order(self):
+        recs = [
+            {"type": "assistant", "parent_tool_use_id": None, "message": {"model": "claude-haiku-5-5", "content": [
+                {"type": "tool_use", "id": "s1", "name": "Skill", "input": {"skill": "plumb:plumb"}},
+                {"type": "tool_use", "id": "a1", "name": "Agent", "input": {"subagent_type": "plumb:plumb-reviewer"}}]}},
+            {"type": "assistant", "parent_tool_use_id": "a1", "message": {"model": "claude-sonnet-5-5", "content": [
+                {"type": "tool_use", "id": "s2", "name": "Skill", "input": {"skill": "plumb:plumb"}},
+                {"type": "tool_use", "id": "s3", "name": "Skill", "input": {"skill": "plumb:plumb-review"}}]}},
+            {"type": "assistant", "parent_tool_use_id": None, "message": {"model": "claude-haiku-5-5", "content": [
+                {"type": "tool_use", "id": "s4", "name": "Skill", "input": {"skill": "plumb:plumb-build"}}]}},
+        ]
+        skills, agents, calls = run.session(recs)
+        self.assertEqual(skills[None], ["plumb:plumb", "plumb:plumb-build"])
+        self.assertEqual(skills["a1"], ["plumb:plumb", "plumb:plumb-review"])
+        self.assertEqual(agents, [("a1", "plumb:plumb-reviewer", "claude-sonnet-5-5")])
+        self.assertEqual(len(calls), 5)
+
+    def test_what_the_session_left_includes_untracked_files_and_commits_on_other_branches(self):
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "A", "GIT_AUTHOR_EMAIL": "a@b.c",
+               "GIT_COMMITTER_NAME": "A", "GIT_COMMITTER_EMAIL": "a@b.c"}
+        with tempfile.TemporaryDirectory() as work:
+            def git(*a):
+                subprocess.run(["git", *a], cwd=work, env=env, check=True, capture_output=True)
+            git("init", "-q", "-b", "main")
+            with open(os.path.join(work, ".gitignore"), "w") as f:
+                f.write("*.pyc\n")
+            git("add", "."), git("commit", "-qm", "start")
+            start = run.refs(work)
+            git("checkout", "-qb", "side"), git("commit", "-q", "--allow-empty", "-m", "left on a side branch")
+            git("checkout", "-q", "main")
+            for name in ("tests_new.py", "cache.pyc"):
+                with open(os.path.join(work, name), "w") as f:
+                    f.write("x = 1\n")
+            log, diff = run.left(work, start)
+        self.assertIn("left on a side branch", log)
+        self.assertIn("tests_new.py", diff)
+        self.assertNotIn("cache.pyc", diff)
+
+
+if __name__ == "__main__":
+    unittest.main()
