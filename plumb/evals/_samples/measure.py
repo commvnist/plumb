@@ -79,9 +79,16 @@ def measure(text, trace=None):
             cur = None
     # An item opens its line or a nested line; its number or letter comes first.
     def ids(label):
-        return re.findall(r"^\s*([A-Z]?\d+)\. ", "\n".join(blocks.get(label, [])), re.M)
+        return re.findall(r"^\s*(?:[-*] )?([A-Z]?\d+)\. ", "\n".join(blocks.get(label, [])), re.M)
+
+    def bare(label):
+        """A menu line holding items none of which is numbered."""
+        body = "\n".join(blocks.get(label, [])).strip()
+        return bool(body) and body.lower().rstrip(".") != "none" and not ids(label)
     menu = ids("Waiting on") + ids("Suggestions")
-    m["numbered-menu"] = menu == [str(n) for n in range(1, len(menu) + 1)] if menu else None
+    m["numbered-menu"] = (menu == [str(n) for n in range(1, len(menu) + 1)]
+                          and not bare("Waiting on") and not bare("Suggestions")) \
+        if menu or bare("Waiting on") or bare("Suggestions") else None
     letters = {"Decided": "D", "Assumed": "A", "Blocking": "B", "Fix first": "F"}
     lettered = [(letter, i) for label, letter in letters.items() for i in ids(label)]
     m["lettered"] = all(re.fullmatch(letter + r"\d+", i) for letter, i in lettered) if lettered else None

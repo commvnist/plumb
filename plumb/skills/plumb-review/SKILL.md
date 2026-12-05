@@ -39,7 +39,7 @@ Asking for a review is not asking to post it: the reply gives the review complet
 
 - **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the questions under Waiting on are answered), on <the commit, or the document's revision, judged>
 - **Intent:** <your reading of what the change is for>
-- **Blocking:** <findings, or none>
+- **Blocking:** <findings as B1, B2, …, or none>
 - **Assumed:** as the charter's
 - **Verified:** as the charter's (V1, V2, …), each finding citing the run or trace that shows it
 - **Reviewed:** <only where an agent gave this verdict or the change was written in this session: the plumb-reviewer agent, which names itself and the model it runs on; or, for this session's own change with no agent, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
