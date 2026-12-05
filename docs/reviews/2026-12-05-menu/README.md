@@ -1,7 +1,7 @@
 # Before/after samples: one numbered menu ends every reply
 
-Proof, as CONTRIBUTING.md asks, for moving Waiting on beside Suggestions at the end of every reply, numbering their
-items in one run (Waiting on 1, 2; Suggestions 3, 4), and lettering every other item (D1, A1, B1, F1).
+Proof, as CONTRIBUTING.md asks, for ending every reply with one numbered menu: Waiting on moved beside Suggestions,
+then a review's and an audit's findings moved there too, all numbered in one run, and Decided and Assumed lettered.
 
 ## Authority
 
@@ -50,7 +50,9 @@ mistake; later briefs forbade posting tools.
 ## What they show
 
 `python3 plumb/evals/_samples/measure.py docs/reviews/2026-12-05-menu/samples/*/*.md` (k of n, per case, model and
-arm). Main is measured by the new rules, so its failures show only that the change moves the output:
+arm), as measure.py stood at `5d0f536`, when the menu was Waiting on and Suggestions alone; the next section
+measures every arm by the rules that ship. Main is measured by the new rules, so its failures show only that the
+change moves the output:
 
 | Case | Model | label-order main → branch | numbered-menu main → branch | lettered main → branch |
 |---|---|---|---|---|
@@ -73,6 +75,32 @@ arm). Main is measured by the new rules, so its failures show only that the chan
   those (menu; order and menu) and every main reply that breaks the new layout, and passes every Sonnet branch and
   final reply. On Claude Code that check sends a reply back once; Codex runs it once trusted; Copilot CLI's is
   untested.
+
+## Findings in the menu
+
+The operator then chose (2026-12-05) to put a review's Blocking findings and an audit's Fix first findings and
+Delete items in the menu too, after Unchecked and before Waiting on, all five lines in one run. Two more arms:
+
+| Arm | Commit | What it holds |
+|---|---|---|
+| menu | `0c6fe2f` | the five menu lines, the templates saying "numbered on from" the line above |
+| menu2 | `7fec7cd` | the templates give the run as numbers (Blocking 1, 2, so Waiting on 3), and the review example carries a Suggestion numbered 2 after Blocking 1 |
+
+The same command, measure.py as it ships (the menu is all five lines; only Decided and Assumed are lettered):
+
+| Case | Model | label-order main → menu → menu2 | numbered-menu main → menu → menu2 |
+|---|---|---|---|
+| review | Haiku | 0/2 → 1/2 → 0/2 | 0/2 → 2/2 → 2/2 |
+| review | Sonnet | 0/2 → 2/2 → 2/2 | 0/2 → 1/2 → 2/2 |
+| audit | Haiku | 0/2 → 2/2 → 2/2 | 0/2 → 0/2 → 1/2 |
+| audit | Sonnet | 0/2 → 2/2 → 2/2 | 0/2 → 1/2 → 1/2 |
+
+- On `0c6fe2f`, 3 of 4 menu slips restarted the count at Waiting on or Delete; on `7fec7cd` none did. The two left
+  there write a menu line's none as a sentence (`Delete: none. <why>`) instead of exactly `none`, which the charter's
+  Form asks for and the check holds as an unnumbered line.
+- Haiku 5.5 reviews on `7fec7cd` put Unchecked after Blocking or Suggestions (2 of 2), its place before this change.
+- `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*-menu2-r*.md` sends
+  back exactly those four (order, order, menu and trailing text, menu) and passes the other four.
 
 ## Not sampled
 
