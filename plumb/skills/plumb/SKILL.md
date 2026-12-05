@@ -49,10 +49,10 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
   - A read: `<file:line> → <what the text says>`, the line as numbered in that file alone (never `cat -n` over several files); what the code does is a run or rule 13's argument.
   - A source outside the repository: `<source, at the version or date read, by a link that lasts> → <what it says>`; a run elsewhere, or a host's state read, by its link or id.
 - **Record:** Work keeps one from its second review round, second diff or first wait on the operator, as record.md says.
-- **Numbering:** The menu's lines, Blocking to Suggestions, number new items in one run from n, 1 in a session's first menu, else one past its highest; an earlier item keeps its number and title; other items carry their line's letter. Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
+- **Numbering:** The menu's lines, Blocking to Suggestions, number new items in one run from n, one past the session's highest, else 1; an earlier item keeps its number and title: no number names two items; other items carry their line's letter. Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
 - **Text to send:** Text awaiting a yes, or that you were told to send but can't, is given whole under Waiting on, with who can read it, nested under its item, fenced in its destination's markup by a fence longer than any it holds.
 
-Every reply whose skill gives it no template ends with these lines, in this order:
+Every reply whose skill gives no template ends with these lines, in order:
 
 - **Done:** <the commit subject, and where it stops short of use (uncommitted, unpushed)>; each step taken beyond the working tree, a mistaken one and its repair too: its target, the yes it ran on and how it is undone
 - **Read first:** <the file:line where the change's logic starts and what to judge there first>
