@@ -71,7 +71,7 @@ Option 4: a session's first menu numbers its items in one run from 1; a later me
 
 ### Confirmation
 
-The charter's Numbering bullet holds the rule; `plumb/hooks/check-reply.sh` sends back a later menu that breaks it, and `scripts/test_check_reply.py` holds both a reused number and a lagging transcript; `docs/reviews/2026-12-05-ux/measure_followups.py` counts clashes per arm.
+The charter's Numbering bullet holds the rule; `plumb/hooks/check-reply.sh` sends back a later menu that breaks it, and `scripts/test_check_reply.py` holds both a reused number and a lagging transcript; `docs/reviews/2026-12-05-ux/measure_followups.py` counts clashes per arm. As under ADR 27, the same hook sends back a reply whose labelled lines are out of order, the `menu-last` grader on bf-small-report-layout checks that Waiting on follows Unchecked, and `plumb/evals/_samples/measure.py` counts `numbered-menu` and `lettered`.
 
 ## More information
 
