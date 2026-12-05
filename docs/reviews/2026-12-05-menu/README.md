@@ -27,8 +27,12 @@ Each arm is `git archive <commit> plumb`:
 | audit-template | `c02d5dc` | Fix first and Blocking templates name F1 and B1 |
 | final | `5d0f536` | the audit template numbers its Suggestions; the check holds an unnumbered menu line |
 
-The charter's text is the same from `d3bb380` on; later commits change only plumb-audit's and plumb-review's
-templates and the hook, so report and review samples were not rerun on them.
+The charter's text is the same from `d3bb380` to `5d0f536`; those later commits change only plumb-audit's and
+plumb-review's templates and the hook, so report and review samples were not rerun on them. `dfbd425` drops the
+Numbering bullet's example run (Waiting on 1, 2; Suggestions 3, 4) to stay under the charter's token cap, keeping
+the Suggestions template's `<Waiting on's last number + 1, else 1>`, and homes what stops the work under Waiting on
+in Form; no sample ran on that charter, so whether Haiku 5.5 numbers Suggestions on from Waiting on without the
+example, where the end-of-turn check does not run, is unproven.
 
 ## How they were made, and what that leaves out
 

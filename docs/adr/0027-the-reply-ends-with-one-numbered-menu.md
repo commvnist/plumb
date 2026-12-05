@@ -1,7 +1,7 @@
 ---
 status: proposed
 date: 2026-12-05
-decision-makers: commvnist
+decision-makers: pending (commvnist, on acceptance)
 ---
 
 # 27. The reply ends with one numbered menu of what the operator can order
@@ -60,4 +60,4 @@ The charter's Output section holds the order and the Numbering rule; `plumb/hook
 
 ## More information
 
-This record supersedes [ADR 18](0018-one-label-list-for-every-format.md)'s order once accepted; ADR 18's one-list-for-every-format decision stands. It is reopened if replies with the hook active still restart the menu, or if a host the hook can't reach shows the run broken often enough that one menu label is the better fit.
+This record supersedes [ADR 18](0018-one-label-list-for-every-format.md) whole once accepted, ADR 18's status then reading `superseded by ADR 27` in the same diff. What ADR 18 decided and still stands is restated here: one label list, in the charter, in one order, for every reply and pull request description; no format adds a label outside it; artifacts an outside standard shapes (issues, postmortems, decision records, changelogs) keep that standard's headings. Only the order changes: the format's head lines, then Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked (a plan's Unknowns), Waiting on, Suggestions. It is reopened if replies with the hook active still restart the menu, or if a host the hook can't reach shows the run broken often enough that one menu label is the better fit.

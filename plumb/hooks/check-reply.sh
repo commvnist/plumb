@@ -85,19 +85,20 @@ if [ -n "${governed:-}" ]; then
   # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
   # A menu line that holds items but numbers none counts as unnumbered (shown as -); `none` passes, with the JSON
   # string's closing quote where it ends the reply. Only numbered lines at the indent of a line's first nested one
-  # are its items, so steps numbered under an item are not menu entries. Prints the numbers as written.
+  # are its items, and a line's inline item owns every numbered line nested under it, so steps numbered under an
+  # item are not menu entries. Prints the numbers as written.
   menu=$(printf '%s\n' "$prose" | awk '
       function close_line() { if (in_menu && body && !count) { seen[++n] = "-" } }
       /^- \*\*[^*]+:\*\*/ { close_line()
                               cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
                               in_menu = (cur == "Waiting on" || cur == "Suggestions"); count = 0; body = 0; ind = -1
                               rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
-                              if (in_menu && match(rest, /^[0-9]+[.)] /)) { seen[++n] = substr(rest, 1, RLENGTH - 2); count++ }
+                              if (in_menu && match(rest, /^[0-9]+[.)] /)) { seen[++n] = substr(rest, 1, RLENGTH - 2); count++; ind = -2 }
                               else if (rest !~ /^([Nn]one\.?)?"?[[:space:]]*$/) body = 1
                               next }
       /^[^[:space:]]/ && !/^[[:space:]]*$/ { close_line(); in_menu = 0 }
       in_menu && match($0, /^[[:space:]]+[0-9]+[.)] /) { s = substr($0, 1, RLENGTH - 2); match(s, /^[[:space:]]+/)
-                                                         if (ind < 0) ind = RLENGTH
+                                                         if (ind == -2) next; if (ind < 0) ind = RLENGTH
                                                          if (RLENGTH != ind) next
                                                          gsub(/[[:space:]]/, "", s); seen[++n] = s; count++; next }
       in_menu && /^[[:space:]]+[-*] / { body = 1 }

@@ -149,6 +149,9 @@ class CheckReply(unittest.TestCase):
             # Steps numbered under a menu item are the item's (the reviewer's case, round 1), and `1)` numbers too.
             "Release.\n\n- **Waiting on:**\n  1. Release: yes, in this order?\n     1. Tag\n     2. Publish\n"
             "- **Suggestions:**\n  2) Alert: add one",
+            # An inline item, as the charter's template writes one, owns the steps nested under it (round 2).
+            "Release.\n\n- **Waiting on:** 1. Release: yes, in this order?\n     1. Tag\n     2. Publish\n"
+            "- **Suggestions:** 2. Alert: add one",
             # Other lines' items are lettered, and a numbered list under them is not the menu's.
             "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
         ]:
