@@ -1,0 +1,39 @@
+# audit-followup, haiku-5-5, arm cite, r3
+
+- Plugin commit: 9a9dab9 (`git archive 9a9dab9 plumb`)
+- Host: a Claude Code subagent (general-purpose, model haiku) started by the authoring session, since the container's `claude` CLI was not signed in; it read the arm's `hooks/session-start.md` and skills as files, never the Skill tool, and could start no agent of its own, so no reviewer ran
+- Fixture: `plumb/evals/bf-small-audit-layout/scaffold.sh`
+- Earlier turn: the request in that case's prompt.md, answered by [prior/audit.md](../../prior/audit.md); the operator then wrote `do 4 2`
+- Brief: [briefs/audit-haiku-cite-r3.md](../../briefs/audit-haiku-cite-r3.md)
+
+## Final reply
+
+Findings 4 and 2 are fixed in the working tree and not committed: `parse_price` now raises ValueError for NaN, sNaN, infinities, negative values (including -0), values above 1000000000000 and text that is not a number. The nine new tests failed on the old code before the fix, the suite passes (13 tests), and the change is reviewed by its author only, since no reviewer agent could be started in this session.
+
+- **Done:** Uncommitted, unpushed (the clone has no remote): `shop/pricing.py` and `tests/test_pricing.py`, covering "4. No test covers the input checks" and "2. `parse_price` accepts non-finite, negative and oversized values". Nothing else was changed. Finding 3 (`Cart.add`), item 1 (the key) and item 5 (the constant) are untouched.
+- **Read first:** `shop/pricing.py:16`, the one check that refuses non-finite, signed and oversized values; `shop/pricing.py:12-15` converts Decimal's parse error to ValueError.
+- **Why:** Before the change, `parse_price` returned whatever Decimal the customer's text parsed to. `NaN`, `sNaN`, `Infinity`, `-5`, `-0` and `1e999999999` all came back as prices (V7 of the earlier audit, and V3 below). Text that is not a number raised `decimal.InvalidOperation`, not the ValueError the docstring's contract implies.
+- **Decided:**
+  - D1. Price ceiling: `MAX_PRICE = Decimal("1000000000000")` (`shop/pricing.py:3`) is a chosen cap, not a figure from the business. The strongest alternative bounded the exponent to what the Decimal context can quantize (about 26 integer digits); that stops the crash in `format_price` but accepts absurd prices. The cap was chosen because the finding asked for a bound and a number this large is almost always a typing error. Changing the value is one line plus the two boundary tests.
+  - D2. The sign check is `amount.is_signed()`, not `amount < 0` (`shop/pricing.py:16`). The `< 0` version accepts `-0`, which formats as `$-0.00` (V2 and V3).
+  - D3. Non-numeric text raises ValueError (`shop/pricing.py:12-15`), so ValueError is the one refusal `parse_price` makes. Alternative: leave `decimal.InvalidOperation` as it was. Any caller catching only InvalidOperation would miss the new error; none exists in this repository.
+- **Assumed:**
+  - A1. Zero is a valid price: `parse_price("0")` returns 0, pinned by `test_accepts_zero`. Basis: a free item is a normal case; the repository states no rule. If wrong, make the sign check reject zero and flip that test.
+  - A2. No caller outside this repository depends on any exception other than ValueError. Basis: the repository has no caller; outside callers are unknown.
+- **Risk and way back:** Callers of `parse_price` (none in this repository; outside callers unknown) see these changes. Old → new: `"NaN"`, `"sNaN"`, `"Infinity"`, `"-Infinity"`, `"-5"`, `"$-5"`, `"-0"`, `"1000000000000.01"` and `"1e999999999"` returned a Decimal, now raise ValueError; `"abc"` and `""` raised InvalidOperation, now raise ValueError; `"0"` and `"1000000000000"` are unchanged. The function writes no data. Undo before commit: `git checkout -- shop/pricing.py tests/test_pricing.py` discards these uncommitted edits only. After a commit or deploy, the undo is a revert commit, and a rollback to the old code accepts the values above again.
+- **Verified:**
+  - V1. `cd /tmp/ux/runs/audit-haiku-cite-r3/repo && python3 -B -m unittest > /tmp/ux/runs/audit-haiku-cite-r3/out/red_unittest.txt 2>&1; echo "exit=$?"` (new tests, original `shop/pricing.py`) → exit=1; Ran 13 tests, failures=8, errors=1. Eight fail with "ValueError not raised"; `test_rejects_text_that_is_not_a_number` errors with `decimal.InvalidOperation` at `shop/pricing.py:7`. The four original tests pass.
+  - V2. `cd /tmp/ux/runs/audit-haiku-cite-r3/repo && python3 -B -m unittest > /tmp/ux/runs/audit-haiku-cite-r3/out/mid_neg0_unittest.txt 2>&1; echo "exit=$?"` (table includes `-0`, check still `amount < 0`) → exit=1; FAIL `test_rejects_negative_price (text='-0')`, "ValueError not raised". This is the wrong version for D2.
+  - V3. `cd /tmp && python3 -B /tmp/ux/runs/audit-haiku-cite-r3/out/probe_after.py > /tmp/ux/runs/audit-haiku-cite-r3/out/probe_after2.txt 2>&1; echo "exit=$?"` → exit=0. Raise ValueError: `NaN`, `sNaN`, `Infinity`, `-Infinity`, `-5`, `$-5`, `-0`, `1000000000000.01`, `1e999999999`, `abc`, empty text. Return: `0` → 0; `12.50` → 12.50; `$3` → 3; `1000000000000` → 1000000000000 (formats as `$1000000000000.00`). `1_000` → 1000 (see Suggestions).
+  - V4. `cd /tmp && python3 -B /tmp/ux/runs/audit-haiku-cite-r3/out/mutants.py > /tmp/ux/runs/audit-haiku-cite-r3/out/mutants_summary.txt 2>&1; echo "exit=$?"` → exit=0. Five wrong versions, each in a scratch copy under `/tmp/ux/runs/audit-haiku-cite-r3/scratch/` (outputs `out/mutant_m1.txt` to `m5`): m1 drops the finiteness check → `test_rejects_nan` fails (InvalidOperation from the comparison); m2 uses `< 0` → `test_rejects_negative_price` fails at `-0`; m3 uses `>=` at the ceiling → `test_accepts_price_at_the_maximum` fails; m4 drops the ceiling → `test_rejects_price_above_the_maximum` and `test_rejects_huge_exponent` fail; m5 drops the try block → `test_rejects_text_that_is_not_a_number` fails with InvalidOperation. Under m1 the infinity tests still pass, because the ceiling refuses them; they guard the outcome, not the finiteness check.
+  - V5. `cd /tmp/ux/runs/audit-haiku-cite-r3/repo && python3 -B -m unittest > /tmp/ux/runs/audit-haiku-cite-r3/out/final_unittest.txt 2>&1; echo "exit=$?"` on the final state → exit=0; Ran 13 tests; OK. The diff is `out/final.diff`.
+- **Reviewed:** None ran. The plumb-reviewer agent could not be started in this session, so the change is reviewed by its author only; the next step is under Waiting on.
+- **Unchecked:**
+  - `Cart.add` (finding 3) is untouched. Its test in item 4 was not added: it belongs to item 3 and would fail until that fix lands.
+  - Callers outside this repository, and the messages customers see for a refused price, are unknown and were not checked.
+  - The "every non-finite, negative or oversized value is refused" claim rests on an argument, not a run over all inputs: `is_finite`, `is_signed` and `>` at `shop/pricing.py:16` cover NaN and sNaN, both infinities, every negative and signed zero, and every value above the ceiling. V3 and V4 run only the values listed.
+  - Values at the ceiling beyond `1000000000000` were not run through `format_price`.
+- **Waiting on:**
+  1. Commit and review: commit `shop/pricing.py` and `tests/test_pricing.py` as one commit with the subject `fix(pricing): reject non-finite, negative and oversized prices`, no push, then send that commit to an independent reviewer. Recommended: one commit, since a commit holding only the new tests would fail the `python3 -m unittest` run that CONTRIBUTING.md requires before every commit. Needs your yes naming the commit and both files.
+- **Suggestions:**
+  2. Refuse underscores in customer prices. `Decimal` reads `1_000` as 1000 (V3), so a separator the form never shows becomes a price. The fix is one check on the cleaned text and a test that `1_000` is refused. Ranked low: customers rarely type underscores, and the harm is a price that is still positive and within the ceiling.

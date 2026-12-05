@@ -234,6 +234,18 @@ class CheckReply(unittest.TestCase):
             os.unlink(t.name)
             os.unlink(c.name)
 
+    def test_holds_a_menu_line_that_runs_several_items_together(self):
+        # The shape of Sonnet 5.5 replies in docs/reviews/2026-12-05-ux: items 2 and 3 inline in one line.
+        crowded = stop("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint: show it. 3. Ignore: add one",
+                       earlier=())
+        self.assertEqual(crowded["decision"], "block")
+        self.assertIn("this reply's Suggestions line runs several numbered items in one line", crowded["reason"])
+        for reply in ["Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Hint: show it\n  3. Ignore",
+                      # A number inside an item's text that is not the next item's is no item.
+                      "Fixed.\n\n- **Suggestions:** 1. Retry: wait 2 then 4 seconds, as step 3. names"]:
+            with self.subTest(reply=reply[-30:]):
+                self.assertIsNone(stop(reply, earlier=()))
+
     def test_names_the_order_of_only_the_lines_the_reply_used(self):
         reason = stop("The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n"
                       "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]

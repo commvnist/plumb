@@ -77,7 +77,7 @@ if [ -r "$transcript" ]; then
 else
   printf '%s\n' "$used" | grep -Eqx "$LABELS" && governed=1
 fi
-label="" order="" menu="" trailing="" unreviewed=""
+label="" order="" menu="" crowded="" trailing="" unreviewed=""
 if [ -n "${governed:-}" ]; then
   printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
   # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
@@ -94,8 +94,9 @@ if [ -n "${governed:-}" ]; then
   # item are not menu entries.
   # A later reply's menu: an item from an earlier menu of the session keeps its number and title, and a new item
   # runs on past the highest number the session used, so a number the operator sends names one item all session.
-  # Of 6 audit follow-ups at 9cf4562 answering "do 4 2", 4 offered an earlier menu's number beside a new item
-  # that held it (docs/reviews/2026-12-05-ux). The earlier menus are read from the transcript's assistant text; a
+  # Of 12 follow-ups at 3b43640 answering a menu by number, 7 named an earlier item by a number their own menu
+  # gave another item; the charter's wording alone cut that to 0 of 6 for Haiku 5.5, not for Sonnet 5.5 (3 of 6)
+  # (docs/reviews/2026-12-05-ux). The earlier menus are read from the transcript's assistant text; a
   # last entry holding this reply's own menu is this reply, written before the hook ran. Where the transcript
   # holds no assistant text in Claude Code's form (Codex), only the run is judged, from wherever it starts.
   # items_of prints each menu item as its number (- for a line holding unnumbered items), a tab and its title:
@@ -151,6 +152,15 @@ if [ -n "${governed:-}" ]; then
               else bad = 1
             }
             if (bad) { printf "%s|", (judged ? high + 1 : num[1]); for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? ", " : ""), num[i] } }')
+  # A menu line that runs several items in one line (`- **Suggestions:** 2. Hint: … 3. Ignore: …`) where Form
+  # nests each under it: a reader scanning the line's start sees one item, and the numbering above reads only that
+  # one. 4 of 96 Sonnet 5.5 replies in docs/reviews/2026-12-05-menu and -ux did so, one hiding an item 2. Held where
+  # the inline item's text holds the next number as an item's opening.
+  crowded=$(printf '%s\n' "$prose" | awk '
+      match($0, /^- \*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {
+        head = substr($0, 1, RLENGTH); k = head; sub(/^.*:\*\* /, "", k); sub(/[.)] $/, "", k)
+        if (index(substr($0, RLENGTH + 1), " " (k + 1) ". ") || index(substr($0, RLENGTH + 1), " " (k + 1) ") ")) {
+          t = head; sub(/^- \*\*/, "", t); sub(/:\*\*.*/, "", t); print t; exit } }')
   # Text after the labelled lines, which end the reply (charter, Order): a line at the margin after a blank line
   # that follows the last `- **Label:**` line. 6 of 64 replies at e055c92 and 1d16e98 closed on a recap or an offer.
   trailing=$(printf '%s\n' "$prose" | awk -v list="$LABELS" '
@@ -187,7 +197,7 @@ if [ -n "${governed:-}" ]; then
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
 # for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
-[ -n "$credit$label$order$menu$trailing$unreviewed" ] || exit 0
+[ -n "$credit$label$order$menu$crowded$trailing$unreviewed" ] || exit 0
 
 again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
@@ -201,7 +211,8 @@ if [ -n "$menu" ]; then
   [ "$start" != 1 ] && from="$start, one past the highest number this session's earlier menus used, an item from those menus keeping its number and title"
   reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; the menu's lines, Blocking, Fix first, Delete, Waiting on and Suggestions, number their new items in one sequence from $from, so a number the operator sends, as in \`do 1 3\`, names one item all session: number each line on from the last number above it."
 fi
-[ -n "$label$order$menu$trailing" ] && reason="$reason Then $again, $except."
+[ -n "$crowded" ] && reason="${reason:+$reason }plumb: this reply's $crowded line runs several numbered items in one line; the charter's Form nests each item under its line, one per line, so a reader scanning the menu sees every number."
+[ -n "$label$order$menu$crowded$trailing" ] && reason="$reason Then $again, $except."
 [ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set or the host refused the start: then quote that refusal under Verified and send the reply again with nothing else changed."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

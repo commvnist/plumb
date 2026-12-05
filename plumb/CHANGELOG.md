@@ -2,6 +2,18 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Breaking: a later reply's menu keeps each earlier item's number and title, and numbers its new items on from the highest number the session has used, so a number you send names one item for the whole session, whichever reply you read it in. Old: every reply's menu numbered from 1, so after "do 4 2" the next reply could offer a new item 3 while its own text said "do 3" for the earlier item 3 → new: the earlier item stays 3 and a new item takes the next unused number. The end-of-turn check (`hooks/check-reply.sh`) reads the session's earlier menus from the transcript and sends a later reply back once where a number names another title than it did, repeats, or where its new items skip or restart; on Codex, whose transcript it does not read, it judges only the run. Codex asks to trust the changed hook again.
+
+### Fixed
+- A menu line that runs several numbered items together in one line (`- **Suggestions:** 2. Hint: … 3. Ignore: …`), which hid every item after the first from a reader scanning the menu and from the numbering check, is sent back once by the end-of-turn check to nest each item on its own line, as the charter's Form already says.
+
+### Upgrade steps
+1. Search anything that parses plumb's replies or cites a menu number (scripts, skills of your own, instruction files) for a reading that expects each reply's menu to start at 1: `grep -rnE "Waiting on|Suggestions|Fix first|Blocking|Delete" .`, then read a later reply's numbers as session-wide: an item keeps its number, and new items continue from the session's highest.
+2. On Codex, trust the changed hook `hooks/check-reply.sh` again in `/hooks`.
+
 ## 5.0.0 - 2026-12-05
 
 [Changes since v4.0.0](https://github.com/commvnist/plumb/compare/v4.0.0...v5.0.0)
