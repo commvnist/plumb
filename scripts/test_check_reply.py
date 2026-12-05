@@ -135,6 +135,7 @@ class CheckReply(unittest.TestCase):
         ]:
             with self.subTest(reply=reply[-40:]):
                 answer = stop(reply, earlier=())
+                self.assertIsNotNone(answer)
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
                 json.dumps(answer)
@@ -145,6 +146,9 @@ class CheckReply(unittest.TestCase):
             # Parts nested under a numbered item are the item's, not items of their own.
             "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
             "- **Suggestions:** 2. Alert: add one",
+            # Steps numbered under a menu item are the item's (the reviewer's case, round 1), and `1)` numbers too.
+            "Release.\n\n- **Waiting on:**\n  1. Release: yes, in this order?\n     1. Tag\n     2. Publish\n"
+            "- **Suggestions:**\n  2) Alert: add one",
             # Other lines' items are lettered, and a numbered list under them is not the menu's.
             "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
         ]:
