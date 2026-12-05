@@ -129,6 +129,9 @@ class CheckReply(unittest.TestCase):
              "- **Suggestions:**\n  1. Hint: show the format\n  2. Locale: decide", "1, 2, 1, 2"),
             ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 3. Hint: show the format", "1, 3"),
             ("Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  2. Hint: show the format", "2"),
+            # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
+            ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
         ]:
             with self.subTest(reply=reply[-40:]):
                 answer = stop(reply, earlier=())
@@ -139,6 +142,9 @@ class CheckReply(unittest.TestCase):
             "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
             "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
             "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
+            # Parts nested under a numbered item are the item's, not items of their own.
+            "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
+            "- **Suggestions:** 2. Alert: add one",
             # Other lines' items are lettered, and a numbered list under them is not the menu's.
             "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
         ]:

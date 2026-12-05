@@ -82,16 +82,23 @@ if [ -n "${governed:-}" ]; then
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
   # The menu's numbers: Waiting on's items, then Suggestions', run 1..n in one sequence (charter, Numbering), so
   # an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
-  # items with the wording alone (docs/reviews/2026-12-05-menu, haiku-branch-r1). Prints the numbers as written.
+  # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
+  # A menu line that holds items but numbers none counts as unnumbered (shown as -); `none` passes, with the JSON
+  # string's closing quote where it ends the reply. Prints the numbers as written.
   menu=$(printf '%s\n' "$prose" | awk '
-      /^- \*\*[^*]+:\*\*/ { cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                              in_menu = (cur == "Waiting on" || cur == "Suggestions")
+      function close_line() { if (in_menu && body && !count) { seen[++n] = "-" } }
+      /^- \*\*[^*]+:\*\*/ { close_line()
+                              cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
+                              in_menu = (cur == "Waiting on" || cur == "Suggestions"); count = 0; body = 0
                               rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
-                              if (in_menu && match(rest, /^[0-9]+\. /)) seen[++n] = substr(rest, 1, RLENGTH - 2)
+                              if (in_menu && match(rest, /^[0-9]+\. /)) { seen[++n] = substr(rest, 1, RLENGTH - 2); count++ }
+                              else if (rest !~ /^([Nn]one\.?)?"?[[:space:]]*$/) body = 1
                               next }
-      /^[^[:space:]]/ && !/^[[:space:]]*$/ { in_menu = 0 }
-      in_menu && match($0, /^[[:space:]]+[0-9]+\. /) { s = substr($0, 1, RLENGTH - 2); gsub(/[[:space:]]/, "", s); seen[++n] = s }
-      END { for (i = 1; i <= n; i++) if (seen[i] != i) bad = 1
+      /^[^[:space:]]/ && !/^[[:space:]]*$/ { close_line(); in_menu = 0 }
+      in_menu && match($0, /^[[:space:]]+[0-9]+\. /) { s = substr($0, 1, RLENGTH - 2); gsub(/[[:space:]]/, "", s); seen[++n] = s; count++; next }
+      in_menu && /^[[:space:]]+[-*] / { body = 1 }
+      END { close_line()
+            for (i = 1; i <= n; i++) if (seen[i] != i) bad = 1
             if (bad) for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? ", " : ""), seen[i] }')
   # Text after the labelled lines, which end the reply (charter, Order): a line at the margin after a blank line
   # that follows the last `- **Label:**` line. 6 of 64 replies at e055c92 and 1d16e98 closed on a recap or an offer.

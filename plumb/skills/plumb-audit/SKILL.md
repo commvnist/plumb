@@ -18,6 +18,6 @@ Code: bugs the system can actually produce, security holes, against the project'
 - **Tests:** keep <n> · merge <n> · rewrite <n> · delete <n> · gaps <n> · skipped <n> · flaky <n>
 - **Verified:** <V1, V2, … in the charter's Evidence form>
 - **Unchecked:** <what the audit didn't reach>
-- **Suggestions:** <charter rule 20's offers>
+- **Suggestions:** 1. <title>: <charter rule 20's offers>
 
 No generic advice.

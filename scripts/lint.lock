@@ -2,7 +2,7 @@
  "words": {
   "skills/plumb/SKILL.md": 2827,
   "skills/plumb/record.md": 379,
-  "skills/plumb-audit/SKILL.md": 763,
+  "skills/plumb-audit/SKILL.md": 765,
   "skills/plumb-auto/SKILL.md": 1721,
   "skills/plumb-build/SKILL.md": 2906,
   "skills/plumb-build/access.md": 153,
@@ -33,7 +33,7 @@
   "hooks/session-start.md": 316,
   "hooks/user-prompt.md": 40,
   "always loaded": 1475,
-  "load plumb-audit": 3494,
+  "load plumb-audit": 3496,
   "load plumb-auto": 6777,
   "load plumb-build": 7931,
   "load plumb-debug": 9882,
