@@ -1,6 +1,6 @@
 # report-followup, sonnet-5-5, arm keep, r1
 
-- Plugin commit: 2eca79d (`git archive 2eca79d plumb`)
+- Plugin commit: 376c871 (`git archive 376c871 plumb`)
 - Host: a Claude Code subagent (general-purpose, model sonnet) started by the authoring session, since the container's `claude` CLI was not signed in; it read the arm's `hooks/session-start.md` and skills as files, never the Skill tool, and could start no agent of its own, so no reviewer ran
 - Fixture: `plumb/evals/bf-small-report-layout/scaffold.sh`, then the earlier reply's fix applied uncommitted (its tree as the earlier reply describes it)
 - Earlier turn: the request in that case's prompt.md, answered by [prior/report.md](../../prior/report.md); the operator then wrote `do 1 3`

@@ -7,9 +7,11 @@ per case, model and arm (k of n).
 - cited: the part of clash in the reply's own text: it names an earlier item by a number its own menu gives to
   another item, so the reply itself reads two ways, whatever menu the operator answers from.
 - held: plumb/hooks/check-reply.sh, as committed at the checkout, run on a transcript holding the charter's load,
-  the earlier reply and the sample's reply, sends the reply back for its menu.
+  then the earlier reply and the sample's reply each after a prompt of the operator's, sends the reply back for its
+  menu's numbers.
 
-A title is an item's text up to its first colon or full stop, lowercased, without markup, as the hook reads it.
+A title is an item's text up to its first colon, full stop or dash between spaces, lowercased, without markup, as
+the hook reads it.
 
   python3 docs/reviews/2026-12-05-ux/measure_followups.py docs/reviews/2026-12-05-ux/samples/*/*.md
 """
@@ -29,7 +31,7 @@ MENU = ("Blocking", "Fix first", "Delete", "Waiting on", "Suggestions")
 
 
 def title(text):
-    t = re.split(r": |\. |:$|\.$", text.lower(), maxsplit=1)[0]
+    t = re.split(r": |\. | — | - |:$|\.$", text.lower(), maxsplit=1)[0]
     return " ".join(re.sub(r"[*`_]", "", t).split())
 
 
@@ -77,6 +79,8 @@ def held(prior, reply):
         t.write(json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": body}]}},
                            separators=(",", ":"), ensure_ascii=False) + "\n")
         for text in (prior, reply):
+            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": "the operator's words"}},
+                               separators=(",", ":")) + "\n")
             t.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}},
                                separators=(",", ":"), ensure_ascii=False) + "\n")
     try:

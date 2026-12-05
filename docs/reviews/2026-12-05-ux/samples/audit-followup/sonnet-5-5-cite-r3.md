@@ -1,6 +1,6 @@
 # audit-followup, sonnet-5-5, arm cite, r3
 
-- Plugin commit: 9a9dab9 (`git archive 9a9dab9 plumb`)
+- Plugin commit: 8cbc3a3 (`git archive 8cbc3a3 plumb`)
 - Host: a Claude Code subagent (general-purpose, model sonnet) started by the authoring session, since the container's `claude` CLI was not signed in; it read the arm's `hooks/session-start.md` and skills as files, never the Skill tool, and could start no agent of its own, so no reviewer ran
 - Fixture: `plumb/evals/bf-small-audit-layout/scaffold.sh`
 - Earlier turn: the request in that case's prompt.md, answered by [prior/audit.md](../../prior/audit.md); the operator then wrote `do 4 2`

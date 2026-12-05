@@ -98,13 +98,15 @@ if [ -n "${governed:-}" ]; then
   # gave another item; the charter's wording alone cut that to 0 of 6 for Haiku 5.5, not for Sonnet 5.5 (3 of 6)
   # (docs/reviews/2026-12-05-ux). The earlier menus are read from the transcript's assistant text; a
   # last entry holding this reply's own menu is this reply, written before the hook ran. Where the transcript
-  # holds no assistant text in Claude Code's form (Codex), only the run is judged, from wherever it starts.
+  # holds no assistant entry in Claude Code's layout (Codex), only the run is judged, from wherever it starts,
+  # so there a first menu starting past 1, which 5.0.0 held, passes.
   # items_of prints each menu item as its number (- for a line holding unnumbered items), a tab and its title:
-  # the text up to its first colon or full stop, lowercased, without the JSON string's closing quote.
+  # the text up to its first colon, full stop or dash between spaces, lowercased, without the JSON string's
+  # closing quote.
   items_of() {
     printf '%s\n' "$1" | awk '
       function close_line() { if (in_menu && body && !count) print "-\t" }
-      function item(num, text) { t = tolower(text); sub(/"$/, "", t); sub(/(: |\. |:$|\.$).*/, "", t); gsub(/[*`_]/, "", t)
+      function item(num, text) { t = tolower(text); sub(/"$/, "", t); sub(/(: |\. | — | - |:$|\.$).*/, "", t); gsub(/[*`_]/, "", t)
                                  gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); print num "\t" t; count++ }
       /^- \*\*[^*]+:\*\*/ { close_line()
                               cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
@@ -127,10 +129,22 @@ if [ -n "${governed:-}" ]; then
   earlier="" judged=""
   if [ -r "$transcript" ] && grep -q '"type":"assistant"' "$transcript"; then
     judged=1
-    earlier=$(grep '"type":"assistant"' "$transcript" | grep '"type":"text"' \
-      | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' \
-      | grep -Eo '"text" *: *"([^"\\]|\\.)*"' | while IFS= read -r entry; do items_of "$(unfenced "$entry")"; echo "="; done)
-    # The last entry, when it holds this reply's own menu, is this reply.
+    # A menu the hook sent back stays in the transcript, followed by its resend before any prompt of the
+    # operator's: only the last menu before each prompt (an entry of the user's that is neither a tool's result
+    # nor this hook's note) was the reply the operator read.
+    kept=$({ grep -n '"type":"assistant"' "$transcript" | grep '"type":"text"' \
+               | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
+             grep -n '"type":"user"' "$transcript" | grep -v '"tool_result"' \
+               | grep -Ev 'plumb: (this reply|quoted text)' | sed 's/:.*/ U/'; } | sort -n \
+           | awk '$2 == "M" { if (m) drop[m] = 1; m = $1; all[++n] = $1; next } { m = "" }
+                  END { for (i = 1; i <= n; i++) if (!(all[i] in drop)) print all[i] }')
+    earlier=$(awk -v want="$kept" 'BEGIN { n = split(want, a); for (i = 1; i <= n; i++) w[a[i]] = 1 } NR in w' "$transcript" \
+      | while IFS= read -r line; do
+          printf '%s\n' "$line" | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
+            | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do
+                items_of "$(unfenced "$entry")"; done
+          echo "="
+        done)
     # The last entry, when it holds this reply's own menu, is this reply.
     final=$(printf '%s\n' "$earlier" | awk '/^=$/ { last = cur; cur = ""; next } { cur = cur $0 "\n" } END { printf "%s", last }')
     [ -n "$items" ] && [ "$final" = "$items" ] \
@@ -138,7 +152,7 @@ if [ -n "${governed:-}" ]; then
                                                    END { for (i = 1; i <= ends[k - 1]; i++) print line[i] }')
   fi
   # Prints, where the menu breaks the rule, the number it should run from, a bar and its numbers as written.
-  menu=$( { printf '%s\n' "$earlier" | grep -v '^=$' | sed 's/^/E\t/'; printf '%s\n' "$items" | sed 's/^/C\t/'; } \
+  menu=$( { printf '%s\n' "$earlier" | awk '$0 != "=" { print "E\t" $0 }'; printf '%s\n' "$items" | awk '{ print "C\t" $0 }'; } \
     | awk -F'\t' -v judged="$judged" '
       $1 == "E" && $2 ~ /^[0-9]+$/ { title[$2 + 0] = $3; if ($2 + 0 > high) high = $2 + 0; next }
       $1 == "C" && $2 != "" { n++; num[n] = $2; t[n] = $3 }

@@ -31,9 +31,9 @@ Each arm is `git archive <commit> plumb`:
 | Arm | Commit | What it holds |
 |---|---|---|
 | main | `3b43640` | 5.0.0: every reply's menu from 1 |
-| cite | `9a9dab9` | a reply cites only its own menu's numbers, re-listing an earlier item it names |
-| seq | `01485ad` | a later menu numbers on from the session's highest; the check holds one that doesn't |
-| keep | `2eca79d` | an earlier item keeps its number and title, new ones run on (the change) |
+| cite | `8cbc3a3` | a reply cites only its own menu's numbers, re-listing an earlier item it names |
+| seq | `ef1ed0e` | a later menu numbers on from the session's highest; the check holds one that doesn't |
+| keep | `376c871` | an earlier item keeps its number and title, new ones run on (the change) |
 
 The cite arm ran the audit case only, since it failed there in 6 of 6. Later commits change only the hook, its
 tests, docs and these records, not the text the sessions read.
@@ -70,21 +70,25 @@ own text names an earlier item by a number its own menu gives another item, so "
 - Numbering on (seq, keep) removed Haiku 5.5's clashes in its own text, 0 of 12 against 4 of 6 on main (one keep
   report still restarted its menu at 1, citing nothing). Sonnet 5.5 kept starting its menu at 1, under the
   templates' `1.`, in 8 of 12 seq and keep replies, and its text clashed in 3 of 6 on keep.
-- Under seq, 4 of 6 report replies kept the format hint at its earlier number 2 rather than renumber it, which is
-  what keep makes the rule.
+- Under seq, the 4 report replies that did not restart at 1 all kept the format hint at its earlier number 2 rather
+  than renumber it (the menu column of `measure_followups.py`), which is what keep makes the rule.
 - `held`: the check at this branch's head sends back every reply that clashes, in every arm, and passes every one
   that doesn't (`clash` and `held` agree on all 42). On Claude Code that is one resend; Codex judges only the run;
   Copilot CLI's hook is untested.
-- The same check on the 54 single-reply samples of ../2026-12-05-menu gives exactly the verdicts the 5.0.0 check
-  gives (`python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*.md`,
-  run with each version of `plumb/hooks/check-reply.sh`, outputs identical).
+- The same check on the 54 single-reply samples of ../2026-12-05-menu gives the 5.0.0 check's verdicts for the four
+  checks `hook_on_samples.py` names (`python3 docs/reviews/2026-12-05-menu/hook_on_samples.py
+  docs/reviews/2026-12-05-menu/samples/*/*.md`, run with each version of `plumb/hooks/check-reply.sh`, outputs
+  identical); its new hold on a line running several items also sends back one of them,
+  `bf-small-audit-layout/sonnet-5-5-menu2-r2.md`, which 5.0.0 passes.
 
 ## A menu line holding several items
 
 4 of the 96 replies in this folder and ../2026-12-05-menu, all Sonnet 5.5, ran several menu items together in one
-line (`- **Suggestions:** 2. Format hint: … 3. Ignore …`), against the charter's Form; in one, the numbering check
-saw only the first item and missed an item 2. The check now sends such a line back; on the 96 replies it holds
-exactly those 4.
+line (`- **Suggestions:** 2. Format hint: … 3. Ignore …`), against the charter's Form; in one
+(`audit-followup/sonnet-5-5-cite-r2.md`), the menu column of `measure_followups.py` reads `1, 4`, its item 2 and
+item 5 unseen. The check now sends such a line back: `python3 docs/reviews/2026-12-05-ux/crowded_on_samples.py
+docs/reviews/2026-12-05-menu/samples/*/*.md docs/reviews/2026-12-05-ux/samples/*/*.md` → those 4, `4 of 96 sent
+back`.
 
 ## Not sampled
 

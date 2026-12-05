@@ -23,6 +23,7 @@ decision-makers: commvnist
 2. Each reply's menu from 1, and its text cites only its own menu's numbers, re-listing an earlier item it names.
 3. Each later menu numbered on from the highest number the session has used, an earlier item renumbered.
 4. As option 3, but an earlier item keeps its number and title wherever it stands; only new items run on.
+5. Each reply's menu from 1, as ADR 27, and the end-of-turn check sends back a reply whose text cites a number its own menu gives an item of another title.
 
 ## Pros and cons of the options
 
@@ -34,12 +35,12 @@ decision-makers: commvnist
 ### 2. Cite only the reply's own numbers
 
 - Good, because each menu stays 1..n.
-- Bad, because it did not hold: 6 of 6 audit follow-ups on this wording still named earlier items by their old numbers (`9a9dab9`), one beside a new item 1 that said "`do 3` orders it".
+- Bad, because it did not hold: 6 of 6 audit follow-ups on this wording still named earlier items by their old numbers (`8cbc3a3`), one beside a new item 1 that said "`do 3` orders it".
 
 ### 3. Number on from the session's highest
 
 - Good, because no number repeats in a session, and each menu is one run, as easy to check as ADR 27's.
-- Bad, because an item offered again gets a second number, and models keep an item's first one: in 6 report follow-ups none numbered on; 4 kept the offered format hint at 2 (`01485ad`).
+- Bad, because an item offered again gets a second number, and models keep an item's first one: in 6 report follow-ups none numbered on; 4 kept the offered format hint at 2 (`ef1ed0e`).
 
 ### 4. Earlier items keep their numbers, new ones run on
 
@@ -47,15 +48,24 @@ decision-makers: commvnist
 - Good, because no reply's text can cite an earlier number that its own menu gives to another item.
 - Bad, because a menu may read out of numeric order (Waiting on 4, Suggestions 2), its rank kept by position.
 - Bad, because the end-of-turn check must read earlier menus from the transcript and compare titles, which a host whose transcript it can't read (Codex) leaves to prose.
+- Bad, because numbers grow all session and leave gaps where items were done, and after a compaction only the end-of-turn check still reads the earlier titles.
+- Bad, because by how often a later menu gives an earlier number to another item, it did no better than option 3 in the samples (6 of 12 against 3 of 12, Sonnet 5.5 restarting at 1 in most of them); by how often the reply's own text clashes, the two tie (3 of 12 each).
+
+### 5. Menus from 1, citations checked
+
+- Good, because every menu stays 1..n, short and in rank order, with no state across replies.
+- Good, because it holds the failure measured: the reply's text naming an earlier item by a number its menu gives another.
+- Bad, because it rests on reading free prose for citations ("item 3", "do 3", "finding 3"), which a regular expression gets wrong both ways ("step 3", "test 3"), where option 4 reads only the menu's own lines.
+- Bad, because a number the operator kept from an earlier reply still names another item after the next one; option 4 keeps it.
 
 ## Decision outcome
 
-Option 4: a session's first menu numbers its items in one run from 1; a later menu keeps each earlier item's number and title, and numbers each new item on past the highest number the session has used. It meets the first driver where options 1 and 2 failed in samples, and fits the numbering models already reach for, where option 3 fought it. The end-of-turn check holds a later menu whose number names another title than it did, repeats, or whose new items skip or restart.
+Option 4: a session's first menu numbers its items in one run from 1; a later menu keeps each earlier item's number and title, and numbers each new item on past the highest number the session has used. It meets the first driver where options 1 and 2 failed in samples, fits the numbering models already reach for, where option 3 fought it, and keeps a number valid whichever reply the operator read it in, which option 5 does not. Option 5 stays the fallback if the check's reading of titles proves brittle in use. The end-of-turn check holds a later menu whose number names another title than it did, repeats, or whose new items skip or restart.
 
 ### Consequences
 
 - Good: a number names one item all session; the follow-up to "do 4 2" can say "item 3 is still open" and mean it.
-- Bad: on Codex the check judges only the run, so a later menu restarting at 1 passes there; with prose alone Sonnet 5.5's text still clashed in 3 of 6 samples, against 0 of 6 for Haiku 5.5.
+- Bad: where the transcript holds no assistant entry in Claude Code's layout (Codex), the check judges only that the numbers run on without a gap or repeat, so a later menu restarting at 1 passes there, and so does a first menu starting past 1, which 5.0.0 sent back; with prose alone Sonnet 5.5's text still clashed in 3 of 6 samples, against 0 of 6 for Haiku 5.5.
 - Bad: a parser that reads each reply's menu from 1 must read later numbers as session-wide, a breaking change under [ADR 22](0022-plumbs-public-api-for-versioning.md).
 
 ### Confirmation
@@ -64,4 +74,4 @@ The charter's Numbering bullet holds the rule; `plumb/hooks/check-reply.sh` send
 
 ## More information
 
-ADR 27 stands for a single reply's menu; this record adds how later replies number theirs. It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.
+ADR 27 stands for a single reply's menu; this record adds how later replies number theirs, and on acceptance ADR 27's status line names it (`accepted; later menus numbered by ADR 28`). It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.
