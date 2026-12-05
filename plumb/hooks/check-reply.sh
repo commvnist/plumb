@@ -83,7 +83,8 @@ if [ -n "${governed:-}" ]; then
   # The menu's numbers: the items of Blocking, Fix first, Delete, Waiting on and Suggestions run 1..n in one
   # sequence (charter, Numbering), so an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
   # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
-  # A menu line that holds items but numbers none counts as unnumbered (shown as -); `none` passes, with the JSON
+  # A menu line that holds items but numbers none counts as unnumbered (shown as -); a line opening `none` holds no
+  # items, whatever follows to say why (4 of 6 Sonnet 5.5 audits wrote `Delete: none. <the searches>`), with the JSON
   # string's closing quote where it ends the reply. Only numbered lines at the indent of a line's first nested one
   # are its items, and a line's inline item owns every numbered line nested under it, so steps numbered under an
   # item are not menu entries. Prints the numbers as written.
@@ -91,17 +92,18 @@ if [ -n "${governed:-}" ]; then
       function close_line() { if (in_menu && body && !count) { seen[++n] = "-" } }
       /^- \*\*[^*]+:\*\*/ { close_line()
                               cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                              in_menu = (cur ~ /^(Blocking|Fix first|Delete|Waiting on|Suggestions)$/); count = 0; body = 0; ind = -1
+                              in_menu = (cur ~ /^(Blocking|Fix first|Delete|Waiting on|Suggestions)$/); count = 0; body = 0; none = 0; ind = -1
                               rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
                               if (in_menu && match(rest, /^[0-9]+[.)] /)) { seen[++n] = substr(rest, 1, RLENGTH - 2); count++; ind = -2 }
-                              else if (rest !~ /^([Nn]one\.?)?"?[[:space:]]*$/) body = 1
+                              else if (rest ~ /^[Nn]one([^[:alnum:]]|$)/) none = 1
+                              else if (rest !~ /^"?[[:space:]]*$/) body = 1
                               next }
       /^[^[:space:]]/ && !/^[[:space:]]*$/ { close_line(); in_menu = 0 }
-      in_menu && match($0, /^[[:space:]]+[0-9]+[.)] /) { s = substr($0, 1, RLENGTH - 2); match(s, /^[[:space:]]+/)
+      in_menu && match($0, /^[[:space:]]+([-*] )?[0-9]+[.)] /) { s = substr($0, 1, RLENGTH - 2); match(s, /^[[:space:]]+/)
                                                          if (ind == -2) next; if (ind < 0) ind = RLENGTH
                                                          if (RLENGTH != ind) next
-                                                         gsub(/[[:space:]]/, "", s); seen[++n] = s; count++; next }
-      in_menu && /^[[:space:]]+[-*] / { body = 1 }
+                                                         gsub(/[-*[:space:]]/, "", s); seen[++n] = s; count++; next }
+      in_menu && !none && /^[[:space:]]+[-*] / { body = 1 }
       END { close_line()
             for (i = 1; i <= n; i++) if (seen[i] != i) bad = 1
             if (bad) for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? ", " : ""), seen[i] }')

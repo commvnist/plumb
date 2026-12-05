@@ -84,7 +84,7 @@ def measure(text, trace=None):
     def bare(label):
         """A menu line holding items none of which is numbered."""
         body = "\n".join(blocks.get(label, [])).strip()
-        return bool(body) and body.lower().rstrip(".") != "none" and not ids(label)
+        return bool(body) and not re.match(r"none\b", body.lower()) and not ids(label)
     menu_lines = ("Blocking", "Fix first", "Delete", "Waiting on", "Suggestions")
     menu = [i for label in menu_lines for i in ids(label)]
     unnumbered = any(bare(label) for label in menu_lines)

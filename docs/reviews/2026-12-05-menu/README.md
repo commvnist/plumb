@@ -71,7 +71,8 @@ change moves the output:
   branch sample as "1. F1."); with the template naming F1, all 8 audit-template and final samples lettered them.
 - Haiku still slips: one branch review left Suggestions as bare bullets, and one final audit put Waiting on after
   Suggestions and restarted at 1. `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py
-  docs/reviews/2026-12-05-menu/samples/*/*.md` runs the end-of-turn check on every reply: it would send back both of
+  docs/reviews/2026-12-05-menu/samples/*/*.md` runs the end-of-turn check on every reply (the check as it stood at
+  `c31f41b`, before the menu took in findings): it would send back both of
   those (menu; order and menu) and every main reply that breaks the new layout, and passes every Sonnet branch and
   final reply. On Claude Code that check sends a reply back once; Codex runs it once trusted; Copilot CLI's is
   untested.
@@ -79,29 +80,34 @@ change moves the output:
 ## Findings in the menu
 
 The operator then chose (2026-12-05) to put a review's Blocking findings and an audit's Fix first findings and
-Delete items in the menu too, after Unchecked and before Waiting on, all five lines in one run. Two more arms:
+Delete items in the menu too, after Unchecked and before Waiting on, all in one run. Three more arms:
 
 | Arm | Commit | What it holds |
 |---|---|---|
-| menu | `0c6fe2f` | the five menu lines, the templates saying "numbered on from" the line above |
+| menu | `0c6fe2f` | the menu lines, the templates saying "numbered on from" the line above |
 | menu2 | `7fec7cd` | the templates give the run as numbers (Blocking 1, 2, so Waiting on 3), and the review example carries a Suggestion numbered 2 after Blocking 1 |
+| menu3 | `df50328` | the audit template gives Fix first and Delete a `none` (audit case only) |
 
-The same command, measure.py as it ships (the menu is all five lines; only Decided and Assumed are lettered):
+The same measure command, measure.py as it ships at the branch's head (the menu is all five lines, a line opening
+`none` holds no items, and only Decided and Assumed are lettered):
 
-| Case | Model | label-order main → menu → menu2 | numbered-menu main → menu → menu2 |
+| Case | Model | label-order main → menu → menu2 → menu3 | numbered-menu main → menu → menu2 → menu3 |
 |---|---|---|---|
-| review | Haiku | 0/2 → 1/2 → 0/2 | 0/2 → 2/2 → 2/2 |
-| review | Sonnet | 0/2 → 2/2 → 2/2 | 0/2 → 1/2 → 2/2 |
-| audit | Haiku | 0/2 → 2/2 → 2/2 | 0/2 → 0/2 → 1/2 |
-| audit | Sonnet | 0/2 → 2/2 → 2/2 | 0/2 → 1/2 → 1/2 |
+| review | Haiku | 0/2 → 1/2 → 0/2 → not run | 0/2 → 2/2 → 2/2 → not run |
+| review | Sonnet | 0/2 → 2/2 → 2/2 → not run | 0/2 → 1/2 → 2/2 → not run |
+| audit | Haiku | 0/2 → 2/2 → 2/2 → 2/2 | 0/2 → 0/2 → 2/2 → 2/2 |
+| audit | Sonnet | 0/2 → 2/2 → 2/2 → 2/2 | 0/2 → 2/2 → 2/2 → 2/2 |
 
-- On `0c6fe2f`, 3 of 4 menu slips restarted the count at Waiting on or Delete; on `7fec7cd` none did. The two left
-  there write a menu line's none as a sentence (`Delete: none. <why>`) instead of exactly `none`; the check holds
-  it as an unnumbered line. The audit template then gave Fix first and Delete no `none`, so the charter's Form did
-  not ask for one there; the next arm adds it.
+- On `0c6fe2f`, three replies restarted the count at Waiting on or Delete; on `7fec7cd` and `df50328` none did.
+- 5 of 12 audits on these arms (Sonnet 4 of 6) wrote a line's none with its reason after it (`Delete: none. <the
+  searches>`). Until the check's head commit, that line was held as an unnumbered menu line, a resend that asked
+  to renumber what was right; a line opening `none` now holds no items. One Haiku audit numbered its Suggestions as
+  bulleted `- 5.`; the check reads those numbers too.
 - Haiku 5.5 reviews on `7fec7cd` put Unchecked after Blocking or Suggestions (2 of 2), its place before this change.
-- `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*-menu2-r*.md` sends
-  back exactly those four (order, order, menu and trailing text, menu) and passes the other four.
+- `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*-menu*-r*.md` at
+  the branch's head sends back, of the 20 menu-arm replies: the three restarts (menu, one also for trailing text),
+  three Haiku reviews out of order, and one Haiku audit's text after its last line (trailing); it passes the other
+  thirteen.
 
 ## Not sampled
 

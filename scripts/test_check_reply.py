@@ -152,6 +152,11 @@ class CheckReply(unittest.TestCase):
             "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n"
             "- **Suggestions:** 4. Scan: add one",
             "Changes.\n\n- **Blocking:** none\n- **Waiting on:** 1. Intent: is 15% meant?\n- **Suggestions:** 2. Name",
+            # A numbered item may also carry a bullet (the Haiku 5.5 audit at 7fec7cd, menu2 r2).
+            "Audited.\n\n- **Fix first:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
+            # A line opening none holds no items, its reason after it (the Sonnet 5.5 audits at df50328).
+            "Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** none. Searches: `grep -rn charge .` finds two callers\n"
+            "  - the search can't see other repositories\n- **Suggestions:** 2. Scan",
             # Parts nested under a numbered item are the item's, not items of their own.
             "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
             "- **Suggestions:** 2. Alert: add one",
