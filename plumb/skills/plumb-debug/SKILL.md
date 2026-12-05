@@ -38,11 +38,11 @@ A reply in this form, every rule above holding in it:
 A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; every valid date parses as before.
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
-- **Waiting on:** none
 - **Why:** importer/dates.py:17 rolled an overflowing day into the next month (V1), since 4e1c0d2a9b7f (V3)
 - **Verified:**
   - V1: `python3 -m unittest > /tmp/w/out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
   - V2: `mkdir -p /tmp/w && cp -r . /tmp/w/m1 && cd /tmp/w/m1 && sed -i 's/day <= last/day <= last + 1/' importer/dates.py && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"; grep -E '^(FAIL|AssertionError)' out.txt` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V3: `git bisect log` → first bad commit 4e1c0d2a9b7f
 - **Reviewed:** plumb-reviewer on Sonnet 5.5: approve, on the uncommitted change (review commit 5d6e7f8)
+- **Waiting on:** none
 </example>

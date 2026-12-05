@@ -101,21 +101,77 @@ class CheckReply(unittest.TestCase):
         for reply in [
             "Fixed it.\n\n- **Waiting on:** none\n- **Why:** totals drifted\n- **Verified:** V1\n- **Done:** fix(cart): round",
             "The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n- **Decided:** 1. Scope: the cart",
+            # Waiting on above the lines it now follows, where it stood before 5.0.0: the menu of what the
+            # operator may order ends the reply.
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Why:** totals drifted",
+            # A review's Blocking where it stood before 5.0.0, above the evidence: it is in the menu now.
+            "Request changes.\n\n- **Verdict:** request changes\n- **Blocking:** 1. Cap untested\n- **Verified:** V1",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply, earlier=())
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn("out of the charter's order", answer["reason"])
         for reply in [
-            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Verified:** V1\n- **Waiting on:** none\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
-            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Waiting on:** none\n- **Unchecked:** CI",
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Unchecked:** CI\n- **Blocking:** none\n- **Waiting on:** none",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
             # Lines quoted for sending are the text's own order, not the reply's.
             "PR body:\n\n```markdown\n- **Verified:** V1\n- **Done:** x\n```\n\n- **Done:** drafted\n- **Waiting on:** 1. Yes to open it",
         ]:
             with self.subTest(reply=reply[:40]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_holds_a_menu_whose_numbers_restart_or_skip(self):
+        # The shape of the Haiku 5.5 reply at the branch's first wording (docs/reviews/2026-12-05-menu,
+        # haiku-branch-r1): Suggestions restarted at 1 under a Waiting on of two items.
+        for reply, shown in [
+            ("Fixed.\n\n- **Unchecked:** the form\n- **Waiting on:**\n  1. Commit: yes?\n  2. Review: start one?\n"
+             "- **Suggestions:**\n  1. Hint: show the format\n  2. Locale: decide", "1, 2, 1, 2"),
+            ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 3. Hint: show the format", "1, 3"),
+            ("Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  2. Hint: show the format", "2"),
+            # A review's findings and an audit's are menu items too (5.0.0): Waiting on goes on from Blocking.
+            ("Changes.\n\n- **Verified:** V1\n- **Blocking:**\n  1. Cap untested\n  2. Log leak\n"
+             "- **Waiting on:** 1. Intent: is 15% meant?", "1, 2, 1"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:**\n  1. charge()", "1, 1"),
+            # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
+            ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
+            # A word that only starts with none is an item, not an empty line.
+            ("Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
+        ]:
+            with self.subTest(reply=reply[-40:]):
+                answer = stop(reply, earlier=())
+                self.assertIsNotNone(answer)
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
+                json.dumps(answer)
+        for reply in [
+            "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
+            "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
+            "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
+            "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n"
+            "- **Suggestions:** 4. Scan: add one",
+            "Changes.\n\n- **Blocking:** none\n- **Waiting on:** 1. Intent: is 15% meant?\n- **Suggestions:** 2. Name",
+            # A numbered item may also carry a bullet (the Haiku 5.5 audit at 7fec7cd, menu2 r2).
+            "Audited.\n\n- **Fix first:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
+            # A line opening none holds no items, its reason after it (the Sonnet 5.5 audits at df50328).
+            "Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** none. Searches: `grep -rn charge .` finds two callers\n"
+            "  - the search can't see other repositories\n- **Suggestions:** 2. Scan",
+            # Parts nested under a numbered item are the item's, not items of their own.
+            "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
+            "- **Suggestions:** 2. Alert: add one",
+            # Steps numbered under a menu item are the item's (the reviewer's case, round 1), and `1)` numbers too.
+            "Release.\n\n- **Waiting on:**\n  1. Release: yes, in this order?\n     1. Tag\n     2. Publish\n"
+            "- **Suggestions:**\n  2) Alert: add one",
+            # An inline item, as the charter's template writes one, owns the steps nested under it (round 2).
+            "Release.\n\n- **Waiting on:** 1. Release: yes, in this order?\n     1. Tag\n     2. Publish\n"
+            "- **Suggestions:** 2. Alert: add one",
+            # Other lines' items are lettered, and a numbered list under them is not the menu's.
+            "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
+        ]:
+            with self.subTest(reply=reply[-40:]):
                 self.assertIsNone(stop(reply, earlier=()))
 
     def test_names_the_order_of_only_the_lines_the_reply_used(self):
@@ -188,8 +244,9 @@ class CheckReply(unittest.TestCase):
                 self.assertIn("goes on after its labelled lines", answer["reason"])
         for reply in [
             # Nested items, a lazy continuation, an indented paragraph and quoted text all belong to their line.
-            "Fixed.\n\n- **Waiting on:**\n  1. Push: yes to push?\n\n     ```\n     git push\n     ```\n\n"
-            "  Asked once.\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
+            "Fixed.\n\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests\n- **Waiting on:**\n  1. Push: yes to push?\n\n"
+            "     ```\n     git push\n     ```\n\n  Asked once.",
+            "Fixed.\n\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
             "No report here, only prose.\n\nA second paragraph.",
         ]:
             with self.subTest(reply=reply[-30:]):

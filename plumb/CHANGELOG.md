@@ -2,6 +2,16 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Breaking: every reply ends with the menu of what you can order. A review's Blocking findings and an audit's Fix first findings and Delete items move from the top of the reply to its end, followed by Waiting on (moved from before Why) and Suggestions, and the items of all five lines are numbered in one run from 1, so a reply of "do 1 3" names each item once. Old order: head lines (Verdict, Intent, Blocking; Fix first, Delete, Tests), Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions → new: head lines (Verdict, Intent; Tests), Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Blocking, Fix first, Delete, Waiting on, Suggestions. Old numbering, each line from 1 → new: a review's Blocking 1, 2, Waiting on 3, Suggestions 4; an audit's Fix first 1, 2, Delete 3, Suggestions 4; a report's Waiting on 1, 2, Suggestions 3. A pull request description's headings are unchanged. The end-of-turn check (`hooks/check-reply.sh`) sends a reply back once where it puts these lines above the ones they now follow, or numbers the menu other than in one run from 1; Codex asks to trust the changed hook again.
+- Breaking: a choice or assumption carries its line's letter, so a bare number always means a menu item. Old "Decided 2", "Assumed 1" → new D2, A1; a plan's Decided `<n>.` → `D<n>.`. Letters already in use are unchanged (O1, S1, T1, V1).
+
+### Upgrade steps
+1. Search your instruction files and anything that parses plumb's replies (CLAUDE.md, AGENTS.md, `.github/copilot-instructions.md`, scripts, skills of your own) for what this release changes: `grep -rnE "Blocking|Fix first|Delete|Waiting on|Suggestions|Decided [0-9]|Assumed [0-9]" .`, then rewrite each by the Breaking entries above: anything that finds Blocking, Fix first, Delete or Waiting on by its place finds it after Unchecked; a citation of Decided n or Assumed n becomes Dn or An; anything that reads a menu line's numbers from 1 reads them on from the last number above it.
+2. On Codex, trust the changed hook `hooks/check-reply.sh` again in `/hooks`.
+
 ## 4.0.0 - 2026-12-04
 
 [Changes since v3.0.0](https://github.com/commvnist/plumb/compare/v3.0.0...v4.0.0)

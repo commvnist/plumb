@@ -22,12 +22,12 @@ An explanation changes nothing, the working tree included: `git status --porcela
 
 The reply has the charter's opening sentence, a body and the labelled lines, and no other parts (for a question about the whole project, the map and the checks' results come before the trace). Each part of the body opens with a plain sentence, never a heading or a bold line: first the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values; then the reasons behind the explained code, each with its alternative and what decided it, cited to its record, commit or review thread, else step 4's sentence and what pins the choice. The labelled lines then end the reply, those it has, in this order, bold on nothing else, and each step's other results live only there (the body is the explanation's why, so it has no Why line):
 
-- **Waiting on:** 1. <title>: <as the charter's>
-- **Decided:** 1. <title>: <only a choice this explanation made: its scope, its case>
-- **Assumed:** 1. <title>: <only a reading it rests on that the code doesn't show (what a value means, which caller is real), never a reason>
+- **Decided:** D1. <title>: <only a choice this explanation made: its scope, its case>
+- **Assumed:** A1. <title>: <only a reading it rests on that the code doesn't show (what a value means, which caller is real), never a reason>
 - **Verified:** <each run, step 6's check with its output where it ran>
 - **Unchecked:** <step 6's check where it didn't run, with what it should print; what else no run reached>
-- **Suggestions:** 1. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
+- **Waiting on:** 1. <title>: <as the charter's>
+- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
 
 A reply in this form, every rule above holding in it:
 

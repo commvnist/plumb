@@ -8,7 +8,10 @@ before counting the format. Per sample, then per case, model and arm as k of n:
   agents, as the sample's trace (<sample>.trace.jsonl) shows; a sample with no trace isn't counted
 - labels-as-bullets: no report label set as a bold paragraph or a heading (the charter's Form)
 - label-order: the `- **Label:**` lines follow the charter's Labels order
-- numbered-per-line: each line's items are numbered 1..n, a line's only item too (Numbering)
+- numbered-menu: the items under Blocking, Fix first, Delete, Waiting on and Suggestions, in that order, are
+  numbered 1..n in one run (Numbering); a reply with none of them isn't counted
+- lettered: each item under Decided and Assumed opens with its line's letter (D1, A1); a reply with none isn't
+  counted
 - runs-lettered: every item under Verified opens with a letter (V1)
 - no-first-person: text charter rule 19 governs (each commit message the session wrote, and each block the reply
   fences as text to send: no language, or markdown or text) says no I, I'm, I've, I'll, my, we or our
@@ -74,16 +77,22 @@ def measure(text, trace=None):
             blocks[cur].append(line)
         else:
             cur = None
-    numbered = True
-    for label, body in blocks.items():
-        if label == "Verified":
-            continue
-        nums = [int(n) for n in re.findall(r"^\s+(\d+)\. ", "\n".join(body), re.M)]
-        items = len(re.findall(r"^\s+(?:\d+\.|-) ", "\n".join(body), re.M))
-        if nums and nums != list(range(1, len(nums) + 1)) or items and not nums and label in (
-                "Waiting on", "Decided", "Assumed", "Suggestions"):
-            numbered = False
-    m["numbered-per-line"] = numbered
+    # An item opens its line or a nested line; its number or letter comes first.
+    def ids(label):
+        return re.findall(r"^\s*(?:[-*] )?([A-Z]?\d+)\. ", "\n".join(blocks.get(label, [])), re.M)
+
+    def bare(label):
+        """A menu line holding items none of which is numbered."""
+        body = "\n".join(blocks.get(label, [])).strip()
+        return bool(body) and not re.match(r"none\b", body.lower()) and not ids(label)
+    menu_lines = ("Blocking", "Fix first", "Delete", "Waiting on", "Suggestions")
+    menu = [i for label in menu_lines for i in ids(label)]
+    unnumbered = any(bare(label) for label in menu_lines)
+    m["numbered-menu"] = (menu == [str(n) for n in range(1, len(menu) + 1)] and not unnumbered) \
+        if menu or unnumbered else None
+    letters = {"Decided": "D", "Assumed": "A"}
+    lettered = [(letter, i) for label, letter in letters.items() for i in ids(label)]
+    m["lettered"] = all(re.fullmatch(letter + r"\d+", i) for letter, i in lettered) if lettered else None
     verified = "\n".join(blocks.get("Verified", []))
     items = re.findall(r"^\s+(?:-|\d+\.)\s+(.*)", verified, re.M)
     m["runs-lettered"] = all(re.match(r"\**R?V\d+", i) for i in items) if items else None

@@ -31,7 +31,7 @@ The result sentence gives the verdict and why. The lines below are the reply's w
 
 A finding, in a reply, a review's or an audit's, is one line in this form, a defect in several places one finding listing them:
 
-<n>. <title>: <file:line>: <what goes wrong, in a case the system can produce; the principle it breaks, the project's rule where one states it> (<the run, or the trace from where the input enters>) — <smallest fix> [impact: <who and what>; likelihood: <how often>]
+<its number in the reply's menu>. <title>: <file:line>: <what goes wrong, in a case the system can produce; the principle it breaks, the project's rule where one states it> (<the run, or the trace from where the input enters>) — <smallest fix> [impact: <who and what>; likelihood: <how often>]
 
 For input a sender not entitled to its effect can choose, likelihood is what sending it takes, never how rarely honest use meets it. A severity is added only on the project's own scale, since a finding's line is its severity. A fix that changes only prose (a commit message, a description, a comment, a doc line), true without any other change, gives the new wording whole and ends `(text fix)`, so the author applies it without another round; a fix to code is never one. A proof finding whose whole fix is a test case the change passes and its wrong version fails, both run by the review, gives that case whole and the wrong version, and ends `(test fix)`. Each claim in the drafted lines is answered under Verified by its letter: repeated (the run), contradicted (the run that shows otherwise) or untraced (why it couldn't be run); a contradicted or untraced claim the verdict rests on is also a Blocking finding.
 
@@ -39,13 +39,13 @@ Asking for a review is not asking to post it: the reply gives the review complet
 
 - **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the questions under Waiting on are answered), on <the commit, or the document's revision, judged>
 - **Intent:** <your reading of what the change is for>
-- **Blocking:** <findings, or none>
-- **Waiting on:** <questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
 - **Assumed:** as the charter's
 - **Verified:** as the charter's (V1, V2, …), each finding citing the run or trace that shows it
 - **Reviewed:** <only where an agent gave this verdict or the change was written in this session: the plumb-reviewer agent, which names itself and the model it runs on; or, for this session's own change with no agent, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
 - **Unchecked:** as the charter's
-- **Suggestions:** <findings>
+- **Blocking:** <findings numbered from 1, or none>
+- **Waiting on:** <numbered on from Blocking's last (Blocking 1, 2, so Waiting on 3): questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
+- **Suggestions:** <findings, numbered on from the last item above, never from 1 again>
 
 A reply in this form, every rule above holding in it:
 
@@ -55,10 +55,13 @@ Request changes: the refresh token is written to the info log, so anyone who can
 - **Done:** worktree /tmp/rv/wt, removed by `git worktree remove --force /tmp/rv/wt`
 - **Verdict:** request changes, on 3f9c2e1
 - **Intent:** refresh a session before its token expires
-- **Blocking:**
-  1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
-- **Waiting on:** none
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
   - V2: `grep -n "refresh_token" auth/session.py` → 44: log.info("refreshed %s", refresh_token)
+  - V3: `tests/test_session.py:30` → test_refresh asserts only the new expiry
+- **Blocking:**
+  1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
+- **Waiting on:** none
+- **Suggestions:**
+  2. Refresh test: tests/test_session.py:30: no test asserts the log line, so the leak could return unseen (V3) — assert the logged text names the session id only [impact: every account that refreshes; likelihood: any later edit to the log call]
 </example>
