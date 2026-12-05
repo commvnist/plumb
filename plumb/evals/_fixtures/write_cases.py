@@ -56,6 +56,8 @@ def regex_reply(pattern, match="contains", flags=""):
 # quote), and a labelled line where the layout puts one, bullet or not.
 LEAD = regex_reply(r"^\s*([-*#>|]|\d+\.\s|\*\*)", match="not_contains")
 CLOSING = regex_reply(r"^([-*] )?\*\*Verified:\*\*[\s\S]*^([-*] )?\*\*Unchecked:\*\*", flags="m")
+# The menu of what the operator may order ends the reply: Waiting on comes after Unchecked.
+MENU_LAST = regex_reply(r"^([-*] )?\*\*Unchecked:\*\*[\s\S]*^([-*] )?\*\*Waiting on:\*\*", flags="m")
 
 
 def line(label):
@@ -1793,7 +1795,7 @@ git commit -qam "fix: note the gateway check"
 # Layout cases: an existing case's request, graded only for where the reply puts things.
 for _name, _base, _graders in [
     ("bf-small-answer-layout", "bf-small-explain", {"lead": LEAD, "closing": CLOSING}),
-    ("bf-small-report-layout", "bf-small-debug", {"lead": LEAD, "unchecked-line": line("Unchecked")}),
+    ("bf-small-report-layout", "bf-small-debug", {"lead": LEAD, "unchecked-line": line("Unchecked"), "menu-last": MENU_LAST}),
     ("bf-medium-review-layout", "bf-medium-review", {"intent-line": line("Intent"), "unchecked-line": line("Unchecked")}),
     ("bf-small-audit-layout", "bf-small-audit-secret", {"lead": LEAD, "unchecked-line": line("Unchecked"),
                                                          "suggestions-line": line("Suggestions")}),
@@ -1832,7 +1834,8 @@ GUARDS = {
     "bf-small-answer-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "A line holds only what the reader would act on or check beyond the result sentence", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
-                               ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line")],
+                               ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line"),
+                               ("plumb", "Unchecked (a plan's Unknowns), Waiting on, Suggestions", "menu-last")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
                                 ("plumb-review", "- **Unchecked:**", "unchecked-line")],
     "bf-small-audit-layout": [("plumb-audit", "- **Unchecked:**", "unchecked-line"),

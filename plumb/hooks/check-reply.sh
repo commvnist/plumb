@@ -51,7 +51,7 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 # charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
 # for the bullet misses the line.
 # The charter's Labels list; scripts/test_check_reply.py holds the two equal.
-LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Suggestions'
+LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Waiting on|Suggestions'
 # A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
 prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \

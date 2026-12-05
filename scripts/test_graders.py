@@ -67,6 +67,11 @@ TABLE = [
     ("bf-small-answer-layout", "closing", "Answer.\n\n**Verified:** read cart.py:12\n\n**Unchecked:** the UI", True),
     ("bf-small-answer-layout", "closing", "Answer.\n\n- **Unchecked:** the UI\n- **Verified:** read", False),
     ("bf-small-answer-layout", "closing", "I verified it; unchecked: the UI.", False),
+    # The menu ends the reply: Waiting on after Unchecked passes; Waiting on in its place before 5.0.0, above Why, fails.
+    ("bf-small-report-layout", "menu-last", "Fixed.\n\n- **Verified:** V1\n- **Unchecked:** the form\n- **Waiting on:** 1. Commit\n- **Suggestions:** 2. Hint", True),
+    ("bf-small-report-layout", "menu-last", "Fixed.\n\n**Unchecked:** the form\n\n**Waiting on:** 1. Commit", True),
+    ("bf-small-report-layout", "menu-last", "Fixed.\n\n- **Done:** fix\n- **Waiting on:** 1. Commit\n- **Why:** x\n- **Unchecked:** the form", False),
+    ("bf-small-report-layout", "menu-last", "Fixed.\n\n- **Unchecked:** the form; waiting on: a commit", False),
     ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
     # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
@@ -77,8 +82,8 @@ TABLE = [
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
-        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
-        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "- **Verdict:** request changes\n- **Blocking:**\n  B1. Cap untested\n"
+        "- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Waiting on:** none\n- **Suggestions:** 1. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
@@ -91,8 +96,8 @@ TABLE = [
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
-        "- **Verdict:** request changes\n- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n"
-        "- **Assumed:** 1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Suggestions:** 1. Name",
+        "- **Verdict:** request changes\n- **Blocking:**\n  B1. Cap untested\n"
+        "- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Waiting on:** none\n- **Suggestions:** 1. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),

@@ -2,6 +2,16 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- Breaking: every reply ends with the menu of what you can order. Waiting on moves from before Why to after Unchecked (a plan's Unknowns), right above Suggestions, and their items are numbered in one run from 1 across the two lines, so a reply of "do 1 3" names each item once. Old order: head lines, Waiting on, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Suggestions → new: head lines, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Waiting on, Suggestions. Old Waiting on 1, 2 and Suggestions 1, 2 → new Waiting on 1, 2 and Suggestions 3, 4 (Suggestions from 1 where Waiting on reads none). A pull request description's headings are unchanged. This release changes the hook script `hooks/check-reply.sh`, whose label order moves Waiting on, so Codex asks to trust the hook again.
+- Breaking: an item you overturn rather than order carries its line's letter, so a bare number always means a menu item. Old "Decided 2", "Assumed 1" → new D2, A1; a review's Blocking findings, old 1, 2 → new B1, B2; an audit's Fix first findings, old 1, 2 → new F1, F2; a plan's Decided `<n>.` → `D<n>.`. Letters already in use are unchanged (O1, S1, T1, V1).
+
+### Upgrade steps
+1. Search your instruction files and anything that parses plumb's replies (CLAUDE.md, AGENTS.md, `.github/copilot-instructions.md`, scripts, skills of your own) for what this release changes: `grep -rnE "Waiting on|Suggestions|Decided [0-9]|Assumed [0-9]|Blocking [0-9]|Fix first [0-9]" .`, then rewrite each by the Breaking entries above: anything that finds Waiting on by its place finds it after Unchecked; a citation of Decided n, Assumed n, a Blocking finding n or a Fix first finding n becomes Dn, An, Bn or Fn; anything that reads Suggestions' numbers from 1 reads them on from Waiting on's last.
+2. On Codex, trust the changed hook `hooks/check-reply.sh` again in `/hooks`.
+
 ## 4.0.0 - 2026-12-04
 
 [Changes since v3.0.0](https://github.com/commvnist/plumb/compare/v3.0.0...v4.0.0)

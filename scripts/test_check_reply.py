@@ -101,15 +101,18 @@ class CheckReply(unittest.TestCase):
         for reply in [
             "Fixed it.\n\n- **Waiting on:** none\n- **Why:** totals drifted\n- **Verified:** V1\n- **Done:** fix(cart): round",
             "The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n- **Decided:** 1. Scope: the cart",
+            # Waiting on above the lines it now follows, where it stood before 5.0.0: the menu of what the
+            # operator may order ends the reply.
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Why:** totals drifted",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply, earlier=())
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn("out of the charter's order", answer["reason"])
         for reply in [
-            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Verified:** V1\n- **Suggestions:** 1. More",
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Verified:** V1\n- **Waiting on:** none\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
-            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Waiting on:** none\n- **Unchecked:** CI",
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Unchecked:** CI\n- **Waiting on:** none",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
             # Lines quoted for sending are the text's own order, not the reply's.
@@ -188,8 +191,9 @@ class CheckReply(unittest.TestCase):
                 self.assertIn("goes on after its labelled lines", answer["reason"])
         for reply in [
             # Nested items, a lazy continuation, an indented paragraph and quoted text all belong to their line.
-            "Fixed.\n\n- **Waiting on:**\n  1. Push: yes to push?\n\n     ```\n     git push\n     ```\n\n"
-            "  Asked once.\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
+            "Fixed.\n\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests\n- **Waiting on:**\n  1. Push: yes to push?\n\n"
+            "     ```\n     git push\n     ```\n\n  Asked once.",
+            "Fixed.\n\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests",
             "No report here, only prose.\n\nA second paragraph.",
         ]:
             with self.subTest(reply=reply[-30:]):
