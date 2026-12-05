@@ -19,13 +19,16 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None):
+         charter=True, calls=(), cwd=None, env=None):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
         if charter:
             t.write(charter_load())
         for text in list(earlier) + [last_reply]:
+            # Each reply answers a prompt of the operator's, as in a session.
+            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": "go on"}},
+                               separators=(",", ":")) + "\n")
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
         for name, given in list(calls) + [("Bash", {"command": "git status"})]:
@@ -34,7 +37,8 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
     try:
         payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
                    **({"cwd": cwd} if cwd else {})}
-        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True,
+                             env=env).stdout
         return json.loads(out) if out.strip() else None
     finally:
         os.unlink(t.name)
@@ -172,6 +176,134 @@ class CheckReply(unittest.TestCase):
             "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
         ]:
             with self.subTest(reply=reply[-40:]):
+                self.assertIsNone(stop(reply, earlier=()))
+
+    def test_holds_a_later_menu_that_reuses_an_earlier_menus_numbers(self):
+        # Audit follow-ups at 9cf4562 answering "do 4 2" offered "do 3" beside a new item 3
+        # (docs/reviews/2026-12-05-ux): a later menu numbers on from the highest an earlier one used.
+        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan",
+                   "Reading the cart now.")
+        for reply, shown, start in [
+            ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Cart: fix it", "1, 2", "5"),
+            ("Fixed.\n\n- **Waiting on:** 4. Commit: yes?\n- **Suggestions:** 5. Cart", "4, 5", "5"),
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=earlier)
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
+                self.assertIn(f"in one sequence from {start}, one past the highest", answer["reason"])
+        for reply, shown in [
+            # An earlier number on an item it did not name before.
+            ("Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  3. Cart: fix it", "5, 3"),
+            # A new item placed before a carried one keeps the run: 6 is not the next new number.
+            ("Fixed.\n\n- **Waiting on:** 6. Commit\n- **Suggestions:**\n  2. Price: refuse NaN", "6, 2"),
+            ("Fixed.\n\n- **Waiting on:** 5. Commit\n- **Suggestions:**\n  5. Cart", "5, 5"),
+            # An earlier item listed twice.
+            ("Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  4. Scan: add one\n  4. Scan: again", "4, 4"),
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=earlier)
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
+        for reply in ["Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  6. Cart: fix it",
+                      # An earlier item keeps its number and title, wherever it now stands.
+                      "Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  4. Scan: add one\n  6. Cart",
+                      "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  - 4. **Scan**: add one\n  - 1. Key. Rotate it",
+                      "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  4. Scan — add a CI job",
+                      "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 5. Cart: fix it",
+                      "Fixed.\n\n- **Unchecked:** the form"]:
+            with self.subTest(reply=reply[-30:]):
+                self.assertIsNone(stop(reply, earlier=earlier))
+
+    def test_reads_earlier_menus_under_an_awk_that_refuses_a_multiline_v_value(self):
+        # macOS's /usr/bin/awk (onetrue-awk) exits 2 on a -v value holding a newline (tran.c, qstring); a hook
+        # that passed the session's earlier menus that way read none and held every correct follow-up.
+        real = subprocess.run(["sh", "-c", "command -v awk"], capture_output=True, text=True, check=True).stdout.strip()
+        shim_dir = tempfile.mkdtemp()
+        shim = os.path.join(shim_dir, "awk")
+        with open(shim, "w") as f:
+            f.write("#!/bin/sh\nprev=\nfor a in \"$@\"; do\n"
+                    "  if [ \"$prev\" = -v ]; then case $a in *\"\n\"*) echo 'awk: newline in string' >&2; exit 2;; esac; fi\n"
+                    "  prev=$a\ndone\nexec " + real + " \"$@\"\n")
+        os.chmod(shim, 0o755)
+        env = dict(os.environ, PATH=shim_dir + os.pathsep + os.environ["PATH"])
+        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
+                   "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint")
+        try:
+            self.assertIsNone(stop("Committed.\n\n- **Suggestions:**\n  6. Docs", earlier=earlier, env=env))
+            self.assertEqual(stop("Committed.\n\n- **Suggestions:**\n  1. Docs", earlier=earlier, env=env)["decision"],
+                             "block")
+        finally:
+            os.unlink(shim)
+            os.rmdir(shim_dir)
+
+    def test_reads_past_a_menu_the_hook_sent_back(self):
+        # A held reply stays in the transcript, its resend after it with no prompt between: only the resend was
+        # the reply the operator read, so the next reply keeps its numbers, not the held one's.
+        entries = [("user", "audit it"),
+                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan"),
+                   ("user", "do 2"),
+                   ("assistant", "Fixed.\n\n- **Waiting on:** 1. Commit\n- **Suggestions:**\n  2. Hint"),
+                   ("user", "plumb: this reply numbers what the operator may order as 1, 2; ..."),
+                   ("assistant", "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint"),
+                   ("user", "do 4")]
+        # Text the host adds between the two, such as a skill the resend loaded, is no prompt of the operator's.
+        skill = ("meta", "Base directory for this skill: plumb-ship")
+        def answer(reply, entries=entries):
+            with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+                t.write(charter_load())
+                for role, text in entries + [("assistant", reply)]:
+                    content = [{"type": "text", "text": text}] if role == "assistant" else text
+                    entry = {"type": "user" if role == "meta" else role, **({"isMeta": True} if role == "meta" else {}),
+                             "message": {"role": "user" if role == "meta" else role, "content": content}}
+                    t.write(json.dumps(entry, separators=(",", ":"), ensure_ascii=False) + "\n")
+            try:
+                out = subprocess.run(["sh", HOOK], input=json.dumps({"hook_event_name": "Stop", "transcript_path": t.name}),
+                                     capture_output=True, text=True, check=True).stdout
+                return json.loads(out) if out.strip() else None
+            finally:
+                os.unlink(t.name)
+        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
+        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
+                                 entries[:5] + [skill] + entries[5:]))
+        self.assertEqual(answer("Committed.\n\n- **Suggestions:**\n  1. Commit\n  2. Hint")["decision"], "block")
+
+    def test_numbers_on_from_the_earlier_menu_while_the_transcript_lags(self):
+        # Claude Code may write the reply to the transcript after the hook runs, so the last menu there is an
+        # earlier reply's; where no transcript entry has the assistant form (Codex), only the run is judged.
+        earlier = "Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Hint\n  3. Locale"
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+            t.write(charter_load())
+            t.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": earlier}]}},
+                               separators=(",", ":")) + "\n")
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as c:
+            c.write(charter_load().replace('"type":"user"', '"type":"response_item"'))
+        try:
+            def answer(path, reply):
+                payload = {"hook_event_name": "Stop", "transcript_path": path, "last_assistant_message": reply}
+                out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                     check=True).stdout
+                return json.loads(out) if out.strip() else None
+            restarted = "Committed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  1. Hint\n  2. Locale"
+            continued = "Committed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  4. Hint\n  5. Locale"
+            self.assertEqual(answer(t.name, restarted)["decision"], "block")
+            self.assertIsNone(answer(t.name, continued))
+            self.assertIsNone(answer(c.name, continued))
+            self.assertEqual(answer(c.name, continued.replace("5. Locale", "7. Locale"))["decision"], "block")
+        finally:
+            os.unlink(t.name)
+            os.unlink(c.name)
+
+    def test_holds_a_menu_line_that_runs_several_items_together(self):
+        # The shape of Sonnet 5.5 replies in docs/reviews/2026-12-05-ux: items 2 and 3 inline in one line.
+        crowded = stop("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint: show it. 3. Ignore: add one",
+                       earlier=())
+        self.assertEqual(crowded["decision"], "block")
+        self.assertIn("this reply's Suggestions line runs several numbered items in one line", crowded["reason"])
+        for reply in ["Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Hint: show it\n  3. Ignore",
+                      # A number inside an item's text that is not the next item's is no item.
+                      "Fixed.\n\n- **Suggestions:** 1. Retry: wait 2 then 4 seconds, as step 3. names"]:
+            with self.subTest(reply=reply[-30:]):
                 self.assertIsNone(stop(reply, earlier=()))
 
     def test_names_the_order_of_only_the_lines_the_reply_used(self):
