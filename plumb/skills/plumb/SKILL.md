@@ -42,17 +42,17 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
 - **Order:** First a plain, unlabelled sentence giving the result (what is now true, anything stopped short or unconfirmed); then a body only where the work needs one, for what no label holds, each part opened by a plain sentence; then the labelled lines, which end the reply.
 - **Labels:** A reply or pull request description uses only its template's labels, in this order: Done, Read first, Goal, Steps, Verdict, Intent, Tests, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked (a plan's Unknowns), Blocking, Fix first, Delete, Waiting on, Suggestions.
 - **Other artifacts:** An artifact keeps the parts its skill sets, in its order, each under a heading in its destination's markup, an empty optional part left out.
-- **Form:** Each labelled line is a bullet starting `- **Label:**`, and bold marks nothing else; a line holding several items nests each under it. Each fact has one home, the first line in label order whose definition it meets (what stops the work is Waiting on's), cited there by any other line. Plain words, never a plumb rule's number or skill name; code blocks only for code, output, text to send. A line holds only what the reader would act on or check beyond the result sentence, never a project default, a rule followed or a step not asked for; with nothing to say, a line whose template gives a none reads exactly `none`.
+- **Form:** Each labelled line is a bullet starting `- **Label:**`, and bold marks nothing else; a line holding several items nests each under it. Each fact has one home, the first line in label order whose definition it meets (what stops the work is Waiting on's). Plain words, never a plumb rule's number or skill name; code blocks only for code, output, text to send. A line holds only what the reader would act on or check beyond the result sentence, never a project default, a rule followed or a step not asked for; with nothing to say, a line whose template gives a none reads exactly `none`.
 - **Evidence:** Verified items take these forms; every run made for a claim is reported; a result no given command remakes goes under Unchecked.
   - A run (a search or a probe too): `<command> → <result>`, the command whole, pasteable from the repository root; the result in the run's own words (exit status, counts, skips), read from its whole output saved to a file, the status printed apart (`<command> > <file> 2>&1; echo "exit=$?"`), never through a pipe on the run.
   - A run on another state (a wrong version, an old commit): the command, script or exact replacement that makes it, whole, then the run, and what its result depends on (a seed, data, the environment).
   - A read: `<file:line> → <what the text says>`, the line as numbered in that file alone (never `cat -n` over several files); what the code does is a run or rule 13's argument.
   - A source outside the repository: `<source, at the version or date read, by a link that lasts> → <what it says>`; a run elsewhere, or a host's state read, by its link or id.
 - **Record:** Work keeps one from its second review round, second diff or first wait on the operator, as record.md says.
-- **Numbering:** The menu's lines, Blocking to Suggestions, number their items in one run from 1; other items carry their line's letter (D1, A1, O1, S1, V1). Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
+- **Numbering:** The menu's lines, Blocking to Suggestions, number their items in one run from 1; other items carry their line's letter. Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred). A reply cites only its own menu's numbers, re-listing an earlier item it names, since `do 3 1` orders the last menu's.
 - **Text to send:** Text awaiting a yes, or that you were told to send but can't, is given whole under Waiting on, with who can read it, nested under its item, fenced in its destination's markup by a fence longer than any it holds.
 
-Every reply whose skill gives it no template ends with these lines, in this order:
+Every reply whose skill gives it no template ends with these lines, in order:
 
 - **Done:** <the commit subject, and where it stops short of use (uncommitted, unpushed)>; each step taken beyond the working tree, a mistaken one and its repair too: its target, the yes it ran on and how it is undone
 - **Read first:** <the file:line where the change's logic starts and what to judge there first>
@@ -64,7 +64,7 @@ Every reply whose skill gives it no template ends with these lines, in this orde
 - **Reviewed:** <the independent review, as plumb-build's step 7 reports it, else why none ran>
 - **Unchecked:** <what the change touches that nothing run exercised>
 - **Waiting on:** 1. <title>: <only what the work stopped for, its next step first: the step shown whole as a yes needs it, or the question; the answer recommended and why> (or none)
-- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <what the reader may take or leave, ranked, unapplied, each with the failure it prevents: a review's non-blocking findings, else what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
+- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <what the reader may take or leave, ranked, each with the failure it prevents: what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
 
 A choice expensive to reverse, by what will come to depend on it (stored data, callers, others' work), is plumb-plan's, with its record, which later work reads first and departs from only by a superseding record.
 

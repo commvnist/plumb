@@ -1,6 +1,6 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2826,
+  "skills/plumb/SKILL.md": 2830,
   "skills/plumb/record.md": 379,
   "skills/plumb-audit/SKILL.md": 798,
   "skills/plumb-auto/SKILL.md": 1721,
@@ -33,20 +33,20 @@
   "hooks/session-start.md": 316,
   "hooks/user-prompt.md": 40,
   "always loaded": 1475,
-  "load plumb-audit": 3528,
-  "load plumb-auto": 6776,
-  "load plumb-build": 7930,
-  "load plumb-debug": 9881,
-  "load plumb-docs": 4189,
-  "load plumb-explain": 3645,
-  "load plumb-jira": 4930,
-  "load plumb-operate": 5121,
-  "load plumb-plan": 5373,
-  "load plumb-refactor": 5730,
-  "load plumb-review": 7742,
-  "load plumb-ship": 5524,
-  "load plumb-test": 5118,
-  "load reviewer round": 13292
+  "load plumb-audit": 3532,
+  "load plumb-auto": 6780,
+  "load plumb-build": 7934,
+  "load plumb-debug": 9885,
+  "load plumb-docs": 4193,
+  "load plumb-explain": 3649,
+  "load plumb-jira": 4934,
+  "load plumb-operate": 5125,
+  "load plumb-plan": 5377,
+  "load plumb-refactor": 5734,
+  "load plumb-review": 7746,
+  "load plumb-ship": 5528,
+  "load plumb-test": 5122,
+  "load reviewer round": 13296
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
