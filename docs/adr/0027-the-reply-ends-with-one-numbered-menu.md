@@ -50,7 +50,7 @@ decision-makers: pending (commvnist, on acceptance)
 - Good, because a review's or audit's findings are what the operator most often orders done, so "do 1 4" can order a fix and a suggestion together, and every actionable item sits at the end, as asked.
 - Good, because the line still says what kind each item is: a finding that blocks the merge, an audit's fix, something to delete, a wait, an offer.
 - Bad, because a review's Blocking findings, its main content, now follow the evidence instead of opening the reply; the result sentence still gives the verdict and why.
-- Bad, because the run crosses up to five lines, more places for a small model to restart; the end-of-turn check holds each.
+- Bad, because the run crosses up to three lines in one reply (a review's Blocking, Waiting on and Suggestions; an audit's Fix first, Delete and Suggestions), more places for a small model to restart; the end-of-turn check holds each.
 
 ## Decision outcome
 

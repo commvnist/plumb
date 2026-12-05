@@ -96,8 +96,9 @@ The same command, measure.py as it ships (the menu is all five lines; only Decid
 | audit | Sonnet | 0/2 → 2/2 → 2/2 | 0/2 → 1/2 → 1/2 |
 
 - On `0c6fe2f`, 3 of 4 menu slips restarted the count at Waiting on or Delete; on `7fec7cd` none did. The two left
-  there write a menu line's none as a sentence (`Delete: none. <why>`) instead of exactly `none`, which the charter's
-  Form asks for and the check holds as an unnumbered line.
+  there write a menu line's none as a sentence (`Delete: none. <why>`) instead of exactly `none`; the check holds
+  it as an unnumbered line. The audit template then gave Fix first and Delete no `none`, so the charter's Form did
+  not ask for one there; the next arm adds it.
 - Haiku 5.5 reviews on `7fec7cd` put Unchecked after Blocking or Suggestions (2 of 2), its place before this change.
 - `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*-menu2-r*.md` sends
   back exactly those four (order, order, menu and trailing text, menu) and passes the other four.

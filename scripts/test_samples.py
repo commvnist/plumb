@@ -28,6 +28,12 @@ def bash(command, parent=None):
 
 
 class Measure(unittest.TestCase):
+    def test_numbered_menu_runs_across_findings_waits_and_suggestions(self):
+        ok = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan"
+        restart = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:** 1. charge()\n- **Suggestions:** 2. Scan"
+        blk = "Changes.\n\n- **Unchecked:** CI\n- **Blocking:**\n  1. Cap\n- **Waiting on:** 1. Intent\n- **Suggestions:** 2. Name"
+        self.assertEqual([measure.measure(sample(x))["numbered-menu"] for x in (ok, restart, blk)], [True, False, False])
+
     def test_a_verified_run_counts_only_where_the_trace_holds_its_command(self):
         reply = "Fixed.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → Ran 4 tests, OK\n  - V2: `shop/cart.py:12` → rounds half up"
         ran = stream(bash("cd /w &&  python3 -m unittest"))

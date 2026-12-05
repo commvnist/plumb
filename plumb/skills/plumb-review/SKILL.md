@@ -58,9 +58,10 @@ Request changes: the refresh token is written to the info log, so anyone who can
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
   - V2: `grep -n "refresh_token" auth/session.py` → 44: log.info("refreshed %s", refresh_token)
+  - V3: `tests/test_session.py:30` → test_refresh asserts only the new expiry
 - **Blocking:**
   1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
 - **Waiting on:** none
 - **Suggestions:**
-  2. Refresh test: tests/test_session.py:30: no test asserts the log line, so the leak could return unseen — assert the logged text names the session id only [impact: every account that refreshes; likelihood: any later edit to the log call]
+  2. Refresh test: tests/test_session.py:30: no test asserts the log line, so the leak could return unseen (V3) — assert the logged text names the session id only [impact: every account that refreshes; likelihood: any later edit to the log call]
 </example>
