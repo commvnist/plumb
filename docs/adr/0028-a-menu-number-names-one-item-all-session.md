@@ -46,6 +46,7 @@ decision-makers: commvnist
 
 - Good, because it matches what models do unprompted (option 3's samples), and an item's number is its name for the session: "do 3" in any reply orders the same item.
 - Good, because no reply's text can cite an earlier number that its own menu gives to another item.
+- Good, because stated with its reason (no number names two items), no Haiku 5.5 follow-up's own text named two items by one number (0 of 6 at `376c871` and at `03e5d97`); a wording without the reason (`36b150b`) did so in 3 of 3 audit follow-ups.
 - Bad, because a menu may read out of numeric order (Waiting on 4, Suggestions 2), its rank kept by position.
 - Bad, because the end-of-turn check must read earlier menus from the transcript and compare titles, which a host whose transcript it can't read (Codex) leaves to prose.
 - Bad, because numbers grow all session and leave gaps where items were done, and after a compaction only the end-of-turn check still reads the earlier titles.

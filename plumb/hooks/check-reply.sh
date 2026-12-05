@@ -168,7 +168,7 @@ if [ -n "${governed:-}" ]; then
             if (bad) { printf "%s|", (judged ? high + 1 : num[1]); for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? ", " : ""), num[i] } }')
   # A menu line that runs several items in one line (`- **Suggestions:** 2. Hint: … 3. Ignore: …`) where Form
   # nests each under it: a reader scanning the line's start sees one item, and the numbering above reads only that
-  # one. 4 of 96 Sonnet 5.5 replies in docs/reviews/2026-12-05-menu and -ux did so, one hiding an item 2. Held where
+  # one. 4 of 144 replies in docs/reviews/2026-12-05-menu and -ux did so, all Sonnet 5.5, one hiding an item 2. Held where
   # the inline item's text holds the next number as an item's opening.
   crowded=$(printf '%s\n' "$prose" | awk '
       match($0, /^- \*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {

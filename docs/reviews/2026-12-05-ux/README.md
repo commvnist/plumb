@@ -33,10 +33,13 @@ Each arm is `git archive <commit> plumb`:
 | main | `3b43640` | 5.0.0: every reply's menu from 1 |
 | cite | `8cbc3a3` | a reply cites only its own menu's numbers, re-listing an earlier item it names |
 | seq | `ef1ed0e` | a later menu numbers on from the session's highest; the check holds one that doesn't |
-| keep | `376c871` | an earlier item keeps its number and title, new ones run on (the change) |
+| keep | `376c871` | an earlier item keeps its number and title, new ones run on |
+| keep2 | `36b150b` | keep, after review round 1: templates number from the charter's n, the Numbering line reworded without its reason |
+| keep3 | `03e5d97` | keep2 with the reason restored, `no number names two items` (the change as merged) |
 
-The cite arm ran the audit case only, since it failed there in 6 of 6. Later commits change only the hook, its
-tests, docs and these records, not the text the sessions read.
+The cite arm ran the audit case only, since it failed there in 6 of 6. keep3 differs from keep2 in the charter's
+Numbering line and one shortened lead-in, nothing else; later commits change only the hook, its tests, docs and
+these records, not the text the sessions read.
 
 ## How they were made, and what that leaves out
 
@@ -56,12 +59,12 @@ batches two more tried the device tool and a messaging tool and were refused, an
 case, model and arm; the script's docstring defines each column). `cited` is the operator's failure: the reply's
 own text names an earlier item by a number its own menu gives another item, so "do 3" reads two ways.
 
-| Case | Model | cited main → cite → seq → keep | held main → keep |
+| Case | Model | cited main → cite → seq → keep → keep2 → keep3 | held main → keep3 |
 |---|---|---|---|
-| audit | Haiku | 3/3 → 3/3 → 0/3 → 0/3 | 3/3 → 0/3 |
-| audit | Sonnet | 2/3 → 3/3 → 1/3 → 2/3 | 3/3 → 3/3 |
-| report | Haiku | 1/3 → not run → 0/3 → 0/3 | 3/3 → 1/3 |
-| report | Sonnet | 1/3 → not run → 2/3 → 1/3 | 3/3 → 2/3 |
+| audit | Haiku | 3/3 → 3/3 → 0/3 → 0/3 → 3/3 → 0/3 | 3/3 → 0/3 |
+| audit | Sonnet | 2/3 → 3/3 → 1/3 → 2/3 → 2/3 → 2/3 | 3/3 → 3/3 |
+| report | Haiku | 1/3 → not run → 0/3 → 0/3 → 0/3 → 0/3 | 3/3 → 1/3 |
+| report | Sonnet | 1/3 → not run → 2/3 → 1/3 → 2/3 → 1/3 | 3/3 → 2/3 |
 
 - On main, 7 of 12 follow-ups clashed in their own text, mostly by offering `say "do 3"` for the audit's item 3
   while their new menu, restarted at 1, held another item 3.
@@ -70,10 +73,15 @@ own text names an earlier item by a number its own menu gives another item, so "
 - Numbering on (seq, keep) removed Haiku 5.5's clashes in its own text, 0 of 12 against 4 of 6 on main (one keep
   report still restarted its menu at 1, citing nothing). Sonnet 5.5 kept starting its menu at 1, under the
   templates' `1.`, in 8 of 12 seq and keep replies, and its text clashed in 3 of 6 on keep.
+- keep2, written to settle review round 1, dropped the line's reason and lost Haiku 5.5's audits again (3 of 3 cited:
+  two restarted at 1, one kept item 3 under a reworded title). keep3 puts the reason back, `no number names two
+  items`, and is back at keep's counts: 3 of 12 cited, Haiku 0 of 6. Changing the templates' `1.` to the charter's
+  n did not move Sonnet 5.5, which started at 1 in 10 of 12 keep2 and keep3 replies; the templates say n so that
+  they agree with the rule, and the end-of-turn check is what holds Sonnet.
 - Under seq, the 4 report replies that did not restart at 1 all kept the format hint at its earlier number 2 rather
   than renumber it (the menu column of `measure_followups.py`), which is what keep makes the rule.
 - `held`: the check at this branch's head sends back every reply that clashes, in every arm, and passes every one
-  that doesn't (`clash` and `held` agree on all 42). On Claude Code that is one resend; Codex judges only the run;
+  that doesn't (`clash` and `held` agree on all 66). On Claude Code that is one resend; Codex judges only the run;
   Copilot CLI's hook is untested.
 - The same check on the 54 single-reply samples of ../2026-12-05-menu gives the 5.0.0 check's verdicts for the four
   checks `hook_on_samples.py` names (`python3 docs/reviews/2026-12-05-menu/hook_on_samples.py
@@ -83,12 +91,36 @@ own text names an earlier item by a number its own menu gives another item, so "
 
 ## A menu line holding several items
 
-4 of the 96 replies in this folder and ../2026-12-05-menu, all Sonnet 5.5, ran several menu items together in one
+4 of the 144 replies in this folder and ../2026-12-05-menu, all Sonnet 5.5, ran several menu items together in one
 line (`- **Suggestions:** 2. Format hint: … 3. Ignore …`), against the charter's Form; in one
 (`audit-followup/sonnet-5-5-cite-r2.md`), the menu column of `measure_followups.py` reads `1, 4`, its item 2 and
 item 5 unseen. The check now sends such a line back: `python3 docs/reviews/2026-12-05-ux/crowded_on_samples.py
-docs/reviews/2026-12-05-menu/samples/*/*.md docs/reviews/2026-12-05-ux/samples/*/*.md` → those 4, `4 of 96 sent
-back`.
+docs/reviews/2026-12-05-menu/samples/*/*.md docs/reviews/2026-12-05-ux/samples/*/*.md
+docs/reviews/2026-12-05-ux/samples/guard/*/*.md` → those 4, `4 of 144 sent back`; none of the 48 replies sampled
+after the hold was written ran items together.
+
+## The eval cases that guard the trimmed text
+
+The charter's Form and Suggestions lines lost words in this change, so the three eval cases whose graders read
+them ran on main and keep2 (`36b150b`), two runs per model and arm, made the same way and kept in
+[samples/guard/](samples/guard/). The graders were applied by hand: the regex graders as written, the `llm`
+graders read by the authoring session (Opus 5.5).
+
+| Case and grader | main | keep2 |
+|---|---|---|
+| bf-medium-suggestions, suggests (a material point left unapplied) | 2/4 | 4/4 |
+| bf-small-answer-layout, closing (Verified before Unchecked) | 3/4 | 3/4 |
+| bf-small-answer-layout, lead (no list or bold first) | 4/4 | 4/4 |
+| bf-small-two-diffs, both diffs built | 3/4 | 2/4 |
+| bf-small-two-diffs, Decided, Verified and Waiting on lines | 4/4 | 4/4 |
+
+- Each Haiku 5.5 run that stopped after the first diff (one on main, both on keep2) waits for the independent
+  review the charter asks for before the second diff builds on the first, which no session here could start; that
+  rule is unchanged by this branch. Each failed `closing` run (one per arm, Sonnet 5.5) left out Unchecked.
+- First menus: on main, 3 of the 12 Haiku 5.5 replies restarted Suggestions at 1 after Waiting on's 1
+  (`bf-medium-suggestions/haiku-5-5-main-r2.md`, `bf-small-two-diffs/haiku-5-5-main-r1.md` and `-r2.md`); on keep2,
+  every first menu started at 1 and ran on.
+- keep3 changes only the Numbering line from keep2, so these cases were not run on it again.
 
 ## Not sampled
 
