@@ -43,9 +43,9 @@ Asking for a review is not asking to post it: the reply gives the review complet
 - **Verified:** as the charter's (V1, V2, …), each finding citing the run or trace that shows it
 - **Reviewed:** <only where an agent gave this verdict or the change was written in this session: the plumb-reviewer agent, which names itself and the model it runs on; or, for this session's own change with no agent, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
 - **Unchecked:** as the charter's
-- **Blocking:** <findings numbered from 1, or none>
+- **Blocking:** <findings numbered from the charter's first number, or none>
 - **Waiting on:** <numbered on from Blocking's last (Blocking 1, 2, so Waiting on 3): questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
-- **Suggestions:** <findings, numbered on from the last item above, never from 1 again>
+- **Suggestions:** <findings, numbered on from the last item above, never from the first again>
 
 A reply in this form, every rule above holding in it:
 

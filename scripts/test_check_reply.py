@@ -174,6 +174,52 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[-40:]):
                 self.assertIsNone(stop(reply, earlier=()))
 
+    def test_holds_a_later_menu_that_reuses_an_earlier_menus_numbers(self):
+        # Audit follow-ups at 9cf4562 answering "do 4 2" offered "do 3" beside a new item 3
+        # (docs/reviews/2026-12-05-ux): a later menu numbers on from the highest an earlier one used.
+        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan",
+                   "Reading the cart now.")
+        for reply, shown, start in [
+            ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Cart: fix it", "1, 2", "5"),
+            ("Fixed.\n\n- **Waiting on:** 4. Commit: yes?\n- **Suggestions:** 5. Cart", "4, 5", "5"),
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=earlier)
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
+                self.assertIn(f"in one sequence from {start}, one past the highest", answer["reason"])
+        for reply in ["Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  6. Cart: fix it",
+                      "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 5. Cart: fix it",
+                      "Fixed.\n\n- **Unchecked:** the form"]:
+            with self.subTest(reply=reply[-30:]):
+                self.assertIsNone(stop(reply, earlier=earlier))
+
+    def test_numbers_on_from_the_earlier_menu_while_the_transcript_lags(self):
+        # Claude Code may write the reply to the transcript after the hook runs, so the last menu there is an
+        # earlier reply's; where no transcript entry has the assistant form (Codex), only the run is judged.
+        earlier = "Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Hint\n  3. Locale"
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
+            t.write(charter_load())
+            t.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": earlier}]}},
+                               separators=(",", ":")) + "\n")
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as c:
+            c.write(charter_load().replace('"type":"user"', '"type":"response_item"'))
+        try:
+            def answer(path, reply):
+                payload = {"hook_event_name": "Stop", "transcript_path": path, "last_assistant_message": reply}
+                out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True,
+                                     check=True).stdout
+                return json.loads(out) if out.strip() else None
+            restarted = "Committed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  1. Hint\n  2. Locale"
+            continued = "Committed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  4. Hint\n  5. Locale"
+            self.assertEqual(answer(t.name, restarted)["decision"], "block")
+            self.assertIsNone(answer(t.name, continued))
+            self.assertIsNone(answer(c.name, continued))
+            self.assertEqual(answer(c.name, continued.replace("5. Locale", "7. Locale"))["decision"], "block")
+        finally:
+            os.unlink(t.name)
+            os.unlink(c.name)
+
     def test_names_the_order_of_only_the_lines_the_reply_used(self):
         reason = stop("The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n"
                       "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]

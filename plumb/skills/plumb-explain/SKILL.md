@@ -26,8 +26,8 @@ The reply has the charter's opening sentence, a body and the labelled lines, and
 - **Assumed:** A1. <title>: <only a reading it rests on that the code doesn't show (what a value means, which caller is real), never a reason>
 - **Verified:** <each run, step 6's check with its output where it ran>
 - **Unchecked:** <step 6's check where it didn't run, with what it should print; what else no run reached>
-- **Waiting on:** 1. <title>: <as the charter's>
-- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
+- **Waiting on:** <first number>. <title>: <as the charter's>
+- **Suggestions:** <Waiting on's last number + 1, else the first number>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
 
 A reply in this form, every rule above holding in it:
 
