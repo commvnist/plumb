@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 6.0.0 - 2026-12-05
+
+[Changes since v5.0.0](https://github.com/commvnist/plumb/compare/v5.0.0...v6.0.0)
 
 ### Changed
 - Breaking: a later reply's menu keeps each earlier item's number and title, and numbers its new items on from the highest number the session has used, so a number you send names one item for the whole session, whichever reply you read it in. The templates write a menu's first number as n: 1 in a session's first menu, else one past its highest. Old: every reply's menu numbered from 1, so after "do 4 2" the next reply could offer a new item 3 while its own text said "do 3" for the earlier item 3 → new: the earlier item stays 3 and a new item takes the next unused number. The end-of-turn check (`hooks/check-reply.sh`) reads the session's earlier menus from the transcript and sends a later reply back once where a number names another title than it did, repeats, or where its new items skip or restart; where the transcript holds no assistant entry in Claude Code's layout (Codex), it checks only that the menu's numbers run on without a gap or repeat, from wherever they start, so there a first reply whose menu starts past 1, which 5.0.0 sent back, now passes; Copilot CLI gives the check neither the reply nor a transcript, so there no check runs and the numbering rests on the charter's text alone (untested). A reply the check sent back is not counted as an earlier menu; its resend is. An item's title is its text up to the first colon, full stop or dash between spaces. Codex asks to trust the changed hook again.
