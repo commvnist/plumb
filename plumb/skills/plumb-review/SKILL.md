@@ -44,8 +44,8 @@ Asking for a review is not asking to post it: the reply gives the review complet
 - **Reviewed:** <only where an agent gave this verdict or the change was written in this session: the plumb-reviewer agent, which names itself and the model it runs on; or, for this session's own change with no agent, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
 - **Unchecked:** as the charter's
 - **Blocking:** <findings numbered from 1, or none>
-- **Waiting on:** <numbered on from Blocking's last: questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
-- **Suggestions:** <findings, numbered on from the last item above>
+- **Waiting on:** <numbered on from Blocking's last (Blocking 1, 2, so Waiting on 3): questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
+- **Suggestions:** <findings, numbered on from the last item above, never from 1 again>
 
 A reply in this form, every rule above holding in it:
 
@@ -61,4 +61,6 @@ Request changes: the refresh token is written to the info log, so anyone who can
 - **Blocking:**
   1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
 - **Waiting on:** none
+- **Suggestions:**
+  2. Refresh test: tests/test_session.py:30: no test asserts the log line, so the leak could return unseen — assert the logged text names the session id only [impact: every account that refreshes; likelihood: any later edit to the log call]
 </example>
