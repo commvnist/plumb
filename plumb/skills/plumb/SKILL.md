@@ -49,10 +49,10 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
   - A read: `<file:line> → <what the text says>`, the line as numbered in that file alone (never `cat -n` over several files); what the code does is a run or rule 13's argument.
   - A source outside the repository: `<source, at the version or date read, by a link that lasts> → <what it says>`; a run elsewhere, or a host's state read, by its link or id.
 - **Record:** Work keeps one from its second review round, second diff or first wait on the operator, as record.md says.
-- **Numbering:** The menu's lines, Blocking to Suggestions, number their items in one run from the first number, 1 or one past an earlier menu's highest, so a number names one item all session; other items carry their line's letter. Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
+- **Numbering:** The menu's lines, Blocking to Suggestions, number their items in one run from 1; later, an earlier item keeps its number and title, a new one runs on past the session's highest, so no number names two items; other items carry their line's letter. Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
 - **Text to send:** Text awaiting a yes, or that you were told to send but can't, is given whole under Waiting on, with who can read it, nested under its item, fenced in its destination's markup by a fence longer than any it holds.
 
-Every reply whose skill gives it no template ends with these lines, in order:
+Every reply whose skill gives no template ends with these lines, in order:
 
 - **Done:** <the commit subject, and where it stops short of use (uncommitted, unpushed)>; each step taken beyond the working tree, a mistaken one and its repair too: its target, the yes it ran on and how it is undone
 - **Read first:** <the file:line where the change's logic starts and what to judge there first>
@@ -63,8 +63,8 @@ Every reply whose skill gives it no template ends with these lines, in order:
 - **Verified:** <each run lettered V1, V2, … in Evidence's form>
 - **Reviewed:** <the independent review, as plumb-build's step 7 reports it, else why none ran>
 - **Unchecked:** <what the change touches that nothing run exercised>
-- **Waiting on:** <first number>. <title>: <only what the work stopped for, its next step first: the step shown whole as a yes needs it, or the question; the answer recommended and why> (or none)
-- **Suggestions:** <Waiting on's last number + 1, else the first number>. <title>: <what the reader may take or leave, ranked, each with the failure it prevents: what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
+- **Waiting on:** 1. <title>: <only what the work stopped for, its next step first: the step shown whole as a yes needs it, or the question; the answer recommended and why> (or none)
+- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <what the reader may take or leave, ranked, each with the failure it prevents: what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
 
 A choice expensive to reverse, by what will come to depend on it (stored data, callers, others' work), is plumb-plan's, with its record, which later work reads first and departs from only by a superseding record.
 

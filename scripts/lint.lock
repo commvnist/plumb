@@ -1,8 +1,8 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2829,
+  "skills/plumb/SKILL.md": 2831,
   "skills/plumb/record.md": 379,
-  "skills/plumb-audit/SKILL.md": 802,
+  "skills/plumb-audit/SKILL.md": 798,
   "skills/plumb-auto/SKILL.md": 1721,
   "skills/plumb-build/SKILL.md": 2906,
   "skills/plumb-build/access.md": 153,
@@ -13,7 +13,7 @@
   "skills/plumb-build/migrations.md": 201,
   "skills/plumb-debug/SKILL.md": 2002,
   "skills/plumb-docs/SKILL.md": 1480,
-  "skills/plumb-explain/SKILL.md": 919,
+  "skills/plumb-explain/SKILL.md": 916,
   "skills/plumb-jira/SKILL.md": 2215,
   "skills/plumb-operate/SKILL.md": 2426,
   "skills/plumb-operate/alerts.md": 446,
@@ -22,7 +22,7 @@
   "skills/plumb-operate/runbooks.md": 421,
   "skills/plumb-plan/SKILL.md": 2672,
   "skills/plumb-refactor/SKILL.md": 645,
-  "skills/plumb-review/SKILL.md": 2680,
+  "skills/plumb-review/SKILL.md": 2676,
   "skills/plumb-ship/SKILL.md": 2802,
   "skills/plumb-ship/history.md": 727,
   "skills/plumb-ship/releases.md": 702,
@@ -33,31 +33,27 @@
   "hooks/session-start.md": 316,
   "hooks/user-prompt.md": 40,
   "always loaded": 1475,
-  "load plumb-audit": 3535,
-  "load plumb-auto": 6779,
-  "load plumb-build": 7933,
-  "load plumb-debug": 9884,
-  "load plumb-docs": 4192,
-  "load plumb-explain": 3651,
-  "load plumb-jira": 4933,
-  "load plumb-operate": 5124,
-  "load plumb-plan": 5376,
-  "load plumb-refactor": 5733,
-  "load plumb-review": 7749,
-  "load plumb-ship": 5527,
-  "load plumb-test": 5121,
-  "load reviewer round": 13299
+  "load plumb-audit": 3533,
+  "load plumb-auto": 6781,
+  "load plumb-build": 7935,
+  "load plumb-debug": 9886,
+  "load plumb-docs": 4194,
+  "load plumb-explain": 3650,
+  "load plumb-jira": 4935,
+  "load plumb-operate": 5126,
+  "load plumb-plan": 5378,
+  "load plumb-refactor": 5735,
+  "load plumb-review": 7747,
+  "load plumb-ship": 5529,
+  "load plumb-test": 5123,
+  "load reviewer round": 13297
  },
  "repeats": {
-  "** <findings numbered from the charter's first number": [
-   "skills/plumb-audit/SKILL.md",
-   "skills/plumb-review/SKILL.md"
-  ],
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [
    "skills/plumb-debug/SKILL.md",
    "skills/plumb-refactor/SKILL.md"
   ],
-  "- **suggestions ** <waiting on's last number 1 else the first number> <title>": [
+  "- **suggestions ** <waiting on's last number 1 else 1> <title>": [
    "skills/plumb-explain/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
@@ -201,7 +197,7 @@
    "skills/plumb-ship/SKILL.md",
    "skills/plumb-test/SKILL.md"
   ],
-  "on from the last item above never from the first again>": [
+  "on from the last item above never from 1 again>": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-review/SKILL.md"
   ],

@@ -188,7 +188,21 @@ class CheckReply(unittest.TestCase):
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
                 self.assertIn(f"in one sequence from {start}, one past the highest", answer["reason"])
+        for reply, shown in [
+            # An earlier number on an item it did not name before.
+            ("Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  3. Cart: fix it", "5, 3"),
+            # A new item placed before a carried one keeps the run: 6 is not the next new number.
+            ("Fixed.\n\n- **Waiting on:** 6. Commit\n- **Suggestions:**\n  2. Price: refuse NaN", "6, 2"),
+            ("Fixed.\n\n- **Waiting on:** 5. Commit\n- **Suggestions:**\n  5. Cart", "5, 5"),
+        ]:
+            with self.subTest(reply=reply[-30:]):
+                answer = stop(reply, earlier=earlier)
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
         for reply in ["Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  6. Cart: fix it",
+                      # An earlier item keeps its number and title, wherever it now stands.
+                      "Fixed.\n\n- **Waiting on:** 5. Commit: yes?\n- **Suggestions:**\n  4. Scan: add one\n  6. Cart",
+                      "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  - 4. **Scan**: add one\n  - 1. Key. Rotate it",
                       "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 5. Cart: fix it",
                       "Fixed.\n\n- **Unchecked:** the form"]:
             with self.subTest(reply=reply[-30:]):
