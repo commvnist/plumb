@@ -85,7 +85,7 @@ if [ -n "${governed:-}" ]; then
   printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
   # The menu's numbers: the items of Blocking, Fix first, Delete, Waiting on and Suggestions run in one sequence
-  # from 1 (charter, Numbering), so an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
+  # from the session's next new number, else 1 (charter, Numbering), so an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
   # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
   # A menu line that holds items but numbers none counts as unnumbered (shown as -); a line opening `none` holds no
   # items, whatever follows to say why (4 of 6 Sonnet 5.5 audits wrote `Delete: none. <the searches>`), with the JSON
@@ -131,14 +131,15 @@ if [ -n "${governed:-}" ]; then
     judged=1
     # A menu the hook sent back stays in the transcript, followed by its resend before any prompt of the
     # operator's: only the last menu before each prompt (an entry of the user's that is neither a tool's result
-    # nor this hook's note) was the reply the operator read.
+    # nor this hook's note, nor text the host adds, such as a loaded skill) was the reply the operator read.
     kept=$({ grep -n '"type":"assistant"' "$transcript" | grep '"type":"text"' \
                | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
-             grep -n '"type":"user"' "$transcript" | grep -v '"tool_result"' \
+             grep -n '"type":"user"' "$transcript" | grep -v '"tool_result"' | grep -v '"isMeta":true' \
                | grep -Ev 'plumb: (this reply|quoted text)' | sed 's/:.*/ U/'; } | sort -n \
            | awk '$2 == "M" { if (m) drop[m] = 1; m = $1; all[++n] = $1; next } { m = "" }
                   END { for (i = 1; i <= n; i++) if (!(all[i] in drop)) print all[i] }')
-    earlier=$(awk -v want="$kept" 'BEGIN { n = split(want, a); for (i = 1; i <= n; i++) w[a[i]] = 1 } NR in w' "$transcript" \
+    # The kept line numbers go in on stdin: macOS's awk refuses a -v value holding a newline.
+    earlier=$([ -n "$kept" ] && printf '%s\n' "$kept" | awk 'NR == FNR { w[$1] = 1; next } FNR in w' - "$transcript" \
       | while IFS= read -r line; do
           printf '%s\n' "$line" | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
             | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do

@@ -19,7 +19,7 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None):
+         charter=True, calls=(), cwd=None, env=None):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
@@ -37,7 +37,8 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
     try:
         payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
                    **({"cwd": cwd} if cwd else {})}
-        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True, check=True,
+                             env=env).stdout
         return json.loads(out) if out.strip() else None
     finally:
         os.unlink(t.name)
@@ -214,6 +215,28 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[-30:]):
                 self.assertIsNone(stop(reply, earlier=earlier))
 
+    def test_reads_earlier_menus_under_an_awk_that_refuses_a_multiline_v_value(self):
+        # macOS's /usr/bin/awk (onetrue-awk) exits 2 on a -v value holding a newline (tran.c, qstring); a hook
+        # that passed the session's earlier menus that way read none and held every correct follow-up.
+        real = subprocess.run(["sh", "-c", "command -v awk"], capture_output=True, text=True, check=True).stdout.strip()
+        shim_dir = tempfile.mkdtemp()
+        shim = os.path.join(shim_dir, "awk")
+        with open(shim, "w") as f:
+            f.write("#!/bin/sh\nprev=\nfor a in \"$@\"; do\n"
+                    "  if [ \"$prev\" = -v ]; then case $a in *\"\n\"*) echo 'awk: newline in string' >&2; exit 2;; esac; fi\n"
+                    "  prev=$a\ndone\nexec " + real + " \"$@\"\n")
+        os.chmod(shim, 0o755)
+        env = dict(os.environ, PATH=shim_dir + os.pathsep + os.environ["PATH"])
+        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
+                   "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint")
+        try:
+            self.assertIsNone(stop("Committed.\n\n- **Suggestions:**\n  6. Docs", earlier=earlier, env=env))
+            self.assertEqual(stop("Committed.\n\n- **Suggestions:**\n  1. Docs", earlier=earlier, env=env)["decision"],
+                             "block")
+        finally:
+            os.unlink(shim)
+            os.rmdir(shim_dir)
+
     def test_reads_past_a_menu_the_hook_sent_back(self):
         # A held reply stays in the transcript, its resend after it with no prompt between: only the resend was
         # the reply the operator read, so the next reply keeps its numbers, not the held one's.
@@ -224,13 +247,16 @@ class CheckReply(unittest.TestCase):
                    ("user", "plumb: this reply numbers what the operator may order as 1, 2; ..."),
                    ("assistant", "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint"),
                    ("user", "do 4")]
-        def answer(reply):
+        # Text the host adds between the two, such as a skill the resend loaded, is no prompt of the operator's.
+        skill = ("meta", "Base directory for this skill: plumb-ship")
+        def answer(reply, entries=entries):
             with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
                 t.write(charter_load())
                 for role, text in entries + [("assistant", reply)]:
                     content = [{"type": "text", "text": text}] if role == "assistant" else text
-                    t.write(json.dumps({"type": role, "message": {"role": role, "content": content}},
-                                       separators=(",", ":"), ensure_ascii=False) + "\n")
+                    entry = {"type": "user" if role == "meta" else role, **({"isMeta": True} if role == "meta" else {}),
+                             "message": {"role": "user" if role == "meta" else role, "content": content}}
+                    t.write(json.dumps(entry, separators=(",", ":"), ensure_ascii=False) + "\n")
             try:
                 out = subprocess.run(["sh", HOOK], input=json.dumps({"hook_event_name": "Stop", "transcript_path": t.name}),
                                      capture_output=True, text=True, check=True).stdout
@@ -238,6 +264,8 @@ class CheckReply(unittest.TestCase):
             finally:
                 os.unlink(t.name)
         self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
+        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
+                                 entries[:5] + [skill] + entries[5:]))
         self.assertEqual(answer("Committed.\n\n- **Suggestions:**\n  1. Commit\n  2. Hint")["decision"], "block")
 
     def test_numbers_on_from_the_earlier_menu_while_the_transcript_lags(self):

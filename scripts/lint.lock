@@ -2,7 +2,7 @@
  "words": {
   "skills/plumb/SKILL.md": 2829,
   "skills/plumb/record.md": 379,
-  "skills/plumb-audit/SKILL.md": 800,
+  "skills/plumb-audit/SKILL.md": 802,
   "skills/plumb-auto/SKILL.md": 1721,
   "skills/plumb-build/SKILL.md": 2906,
   "skills/plumb-build/access.md": 153,
@@ -22,7 +22,7 @@
   "skills/plumb-operate/runbooks.md": 421,
   "skills/plumb-plan/SKILL.md": 2672,
   "skills/plumb-refactor/SKILL.md": 645,
-  "skills/plumb-review/SKILL.md": 2679,
+  "skills/plumb-review/SKILL.md": 2681,
   "skills/plumb-ship/SKILL.md": 2802,
   "skills/plumb-ship/history.md": 727,
   "skills/plumb-ship/releases.md": 702,
@@ -33,7 +33,7 @@
   "hooks/session-start.md": 316,
   "hooks/user-prompt.md": 40,
   "always loaded": 1475,
-  "load plumb-audit": 3533,
+  "load plumb-audit": 3535,
   "load plumb-auto": 6779,
   "load plumb-build": 7933,
   "load plumb-debug": 9884,
@@ -43,10 +43,10 @@
   "load plumb-operate": 5124,
   "load plumb-plan": 5376,
   "load plumb-refactor": 5733,
-  "load plumb-review": 7748,
+  "load plumb-review": 7750,
   "load plumb-ship": 5527,
   "load plumb-test": 5121,
-  "load reviewer round": 13298
+  "load reviewer round": 13300
  },
  "repeats": {
   "**send the change to the plumb-reviewer agent** before reporting whatever its size by plumb-build's step 7 then **report** as output": [

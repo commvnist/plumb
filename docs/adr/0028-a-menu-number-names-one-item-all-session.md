@@ -66,7 +66,7 @@ Option 4: a session's first menu numbers its items in one run from 1; a later me
 ### Consequences
 
 - Good: a number names one item all session; the follow-up to "do 4 2" can say "item 3 is still open" and mean it.
-- Bad: where the transcript holds no assistant entry in Claude Code's layout (Codex), the check judges only that the numbers run on without a gap or repeat, so a later menu restarting at 1 passes there, and so does a first menu starting past 1, which 5.0.0 sent back; with prose alone Sonnet 5.5's text still clashed in 3 of 6 samples, against 0 of 6 for Haiku 5.5.
+- Bad: where the transcript holds no assistant entry in Claude Code's layout (Codex), the check judges only that the numbers run on without a gap or repeat, so a later menu restarting at 1 passes there, and so does a first menu starting past 1, which 5.0.0 sent back; with prose alone Sonnet 5.5's text still clashed in 3 of 6 samples, against 0 of 6 for Haiku 5.5. Copilot CLI gives the check no transcript, so there the rule rests on the charter's text alone.
 - Bad: a parser that reads each reply's menu from 1 must read later numbers as session-wide, a breaking change under [ADR 22](0022-plumbs-public-api-for-versioning.md).
 
 ### Confirmation
@@ -75,4 +75,4 @@ The charter's Numbering bullet holds the rule; `plumb/hooks/check-reply.sh` send
 
 ## More information
 
-ADR 27 stands for a single reply's menu; this record adds how later replies number theirs, and on acceptance ADR 27's status line names it (`accepted; later menus numbered by ADR 28`). It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.
+This record supersedes [ADR 27](0027-the-reply-ends-with-one-numbered-menu.md) whole, since it changes ADR 27's numbering and what its check confirms; on acceptance ADR 27's status reads `superseded by ADR 28`. What ADR 27 decided and still stands is restated here: one label list, in the charter, in one order, for every reply and pull request description (the format's head lines Done, Read first, Goal, Steps, Verdict, Intent, Tests, then Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, a plan's Unknowns in its place, then Blocking, Fix first, Delete, Waiting on, Suggestions); no format adds a label outside it; artifacts an outside standard shapes keep that standard's headings; the menu is the lines from Blocking to Suggestions, last in the reply, numbered in one run, a review's and an audit's findings in it; Decided and Assumed items are lettered (D1, A1), as are other lines' items. It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.

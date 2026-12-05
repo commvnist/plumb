@@ -17,7 +17,7 @@ Code: bugs the system can actually produce, security holes, against the project'
 - **Verified:** <V1, V2, … in the charter's Evidence form>
 - **Unchecked:** <what the audit didn't reach>
 - **Fix first:** <findings numbered from the charter's n, at most 15, ranked by impact on users or data times likelihood, both stated on each finding in plumb-review's brackets (`[impact: …; likelihood: …]`) (a vulnerability also by the project's severity scale, else CVSS's qualitative rating, by version), then debt ranked by interest, then "N more on request", or none>
-- **Delete:** <items numbered on from Fix first's last (Fix first 1, 2, so Delete 3), each with the search that shows it unused and what that search can't see, or none, the searches that found nothing under Verified>
+- **Delete:** <items numbered on from Fix first's last new number (Fix first 1, 2, so Delete 3), each with the search that shows it unused and what that search can't see, or none, the searches that found nothing under Verified>
 - **Suggestions:** <numbered on from the last item above, never from n again>. <title>: <charter rule 20's offers>
 
 No generic advice.

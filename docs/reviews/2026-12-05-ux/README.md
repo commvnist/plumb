@@ -103,8 +103,10 @@ after the hold was written ran items together.
 
 The charter's Form and Suggestions lines lost words in this change, so the three eval cases whose graders read
 them ran on main and keep2 (`36b150b`), two runs per model and arm, made the same way and kept in
-[samples/guard/](samples/guard/). The graders were applied by hand: the regex graders as written, the `llm`
-graders read by the authoring session (Opus 5.5).
+[samples/guard/](samples/guard/). `python3 docs/reviews/2026-12-05-ux/grade_guard.py` remakes the two
+bf-small-answer-layout rows from the replies. The other rows were read by hand: the `llm` graders by the authoring
+session (Opus 5.5), not an independent judge, so they are unchecked; `both diffs built` from each reply's Done
+line and the sessions' working trees, which, like the tool traces, were not kept.
 
 | Case and grader | main | keep2 |
 |---|---|---|
