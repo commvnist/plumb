@@ -49,7 +49,7 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
   - A read: `<file:line> → <what the text says>`, the line as numbered in that file alone (never `cat -n` over several files); what the code does is a run or rule 13's argument.
   - A source outside the repository: `<source, at the version or date read, by a link that lasts> → <what it says>`; a run elsewhere, or a host's state read, by its link or id.
 - **Record:** Work keeps one from its second review round, second diff or first wait on the operator, as record.md says.
-- **Numbering:** Waiting on's items, then Suggestions', are numbered in one run from 1, so "do 1 3" names each once; every other item carries its line's letter (D1, A1, B1, F1, V1; a plan's O1, S1) and is cited by it. Each item the operator may answer opens with a title any record repeats; any other line's claim cites its run's letter or its read's file:line, else is marked (inferred).
+- **Numbering:** Waiting on's items, then Suggestions', are numbered in one run from 1 (Waiting on 1, 2; Suggestions 3, 4); every other item carries its line's letter (D1, A1, B1, F1, O1, S1, V1). Each item the operator may answer opens with a title any record repeats; any other line's claim cites its run's letter or its read's file:line, else is marked (inferred).
 - **Text to send:** Text awaiting a yes, or that you were told to send but can't, is given whole under Waiting on, with who can read it, nested under its item, fenced in its destination's markup by a fence longer than any it holds.
 
 Every reply whose skill gives it no template ends with these lines, in this order:
@@ -64,7 +64,7 @@ Every reply whose skill gives it no template ends with these lines, in this orde
 - **Reviewed:** <the independent review, as plumb-build's step 7 reports it, else why none ran>
 - **Unchecked:** <what the change touches that nothing run exercised>
 - **Waiting on:** 1. <title>: <only what the work stopped for, its next step first: the step shown whole as a yes needs it, or the question; the answer recommended and why> (or none)
-- **Suggestions:** <n, on from Waiting on>. <title>: <what the reader may take or leave, ranked, unapplied, each with the failure it prevents: a review's non-blocking findings, else what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
+- **Suggestions:** <Waiting on's last number + 1, else 1>. <title>: <what the reader may take or leave, ranked, unapplied, each with the failure it prevents: a review's non-blocking findings, else what a principal engineer sharing this charter would still insist on beyond the diff, and rule 20's offers>
 
 A choice expensive to reverse, by what will come to depend on it (stored data, callers, others' work), is plumb-plan's, with its record, which later work reads first and departs from only by a superseding record.
 

@@ -121,6 +121,30 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 self.assertIsNone(stop(reply, earlier=()))
 
+    def test_holds_a_menu_whose_numbers_restart_or_skip(self):
+        # The shape of the Haiku 5.5 reply at the branch's first wording (docs/reviews/2026-12-05-menu,
+        # haiku-branch-r1): Suggestions restarted at 1 under a Waiting on of two items.
+        for reply, shown in [
+            ("Fixed.\n\n- **Unchecked:** the form\n- **Waiting on:**\n  1. Commit: yes?\n  2. Review: start one?\n"
+             "- **Suggestions:**\n  1. Hint: show the format\n  2. Locale: decide", "1, 2, 1, 2"),
+            ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 3. Hint: show the format", "1, 3"),
+            ("Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  2. Hint: show the format", "2"),
+        ]:
+            with self.subTest(reply=reply[-40:]):
+                answer = stop(reply, earlier=())
+                self.assertEqual(answer["decision"], "block")
+                self.assertIn(f"numbers what the operator may order as {shown};", answer["reason"])
+                json.dumps(answer)
+        for reply in [
+            "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
+            "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
+            "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
+            # Other lines' items are lettered, and a numbered list under them is not the menu's.
+            "Fixed.\n\n- **Decided:**\n  1. Scope: the cart\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 2. Hint",
+        ]:
+            with self.subTest(reply=reply[-40:]):
+                self.assertIsNone(stop(reply, earlier=()))
+
     def test_names_the_order_of_only_the_lines_the_reply_used(self):
         reason = stop("The coupon applies after rounding.\n\n- **Verified:** V1: `pytest` → 3 passed\n"
                       "- **Decided:** 1. Scope: the cart\n- **Unchecked:** CI", earlier=())["reason"]
