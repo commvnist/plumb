@@ -8,10 +8,10 @@ before counting the format. Per sample, then per case, model and arm as k of n:
   agents, as the sample's trace (<sample>.trace.jsonl) shows; a sample with no trace isn't counted
 - labels-as-bullets: no report label set as a bold paragraph or a heading (the charter's Form)
 - label-order: the `- **Label:**` lines follow the charter's Labels order
-- numbered-menu: the items under Waiting on, then those under Suggestions, are numbered 1..n in one run
-  (Numbering); a reply with neither isn't counted
-- lettered: each item under Decided, Assumed, Blocking and Fix first opens with its line's letter (D1, A1,
-  B1, F1); a reply with none isn't counted
+- numbered-menu: the items under Blocking, Fix first, Delete, Waiting on and Suggestions, in that order, are
+  numbered 1..n in one run (Numbering); a reply with none of them isn't counted
+- lettered: each item under Decided and Assumed opens with its line's letter (D1, A1); a reply with none isn't
+  counted
 - runs-lettered: every item under Verified opens with a letter (V1)
 - no-first-person: text charter rule 19 governs (each commit message the session wrote, and each block the reply
   fences as text to send: no language, or markdown or text) says no I, I'm, I've, I'll, my, we or our
@@ -85,11 +85,12 @@ def measure(text, trace=None):
         """A menu line holding items none of which is numbered."""
         body = "\n".join(blocks.get(label, [])).strip()
         return bool(body) and body.lower().rstrip(".") != "none" and not ids(label)
-    menu = ids("Waiting on") + ids("Suggestions")
-    m["numbered-menu"] = (menu == [str(n) for n in range(1, len(menu) + 1)]
-                          and not bare("Waiting on") and not bare("Suggestions")) \
-        if menu or bare("Waiting on") or bare("Suggestions") else None
-    letters = {"Decided": "D", "Assumed": "A", "Blocking": "B", "Fix first": "F"}
+    menu_lines = ("Blocking", "Fix first", "Delete", "Waiting on", "Suggestions")
+    menu = [i for label in menu_lines for i in ids(label)]
+    unnumbered = any(bare(label) for label in menu_lines)
+    m["numbered-menu"] = (menu == [str(n) for n in range(1, len(menu) + 1)] and not unnumbered) \
+        if menu or unnumbered else None
+    letters = {"Decided": "D", "Assumed": "A"}
     lettered = [(letter, i) for label, letter in letters.items() for i in ids(label)]
     m["lettered"] = all(re.fullmatch(letter + r"\d+", i) for letter, i in lettered) if lettered else None
     verified = "\n".join(blocks.get("Verified", []))

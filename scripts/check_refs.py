@@ -217,6 +217,8 @@ def main(update):
     labels = re.search(r"\*\*Labels:\*\*.*?(Why.*?Suggestions)\.", texts["plumb"])
     if labels:
         order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
+        # A review's and an audit's menu lines are named in one plain bullet of the key, as the head lines are.
+        order = [x for x in order if x not in ("Blocking", "Fix first", "Delete")]
         shown = re.findall(r"^- \*\*([^:*]+):\*\* ", texts["README"].split("A report for a small change")[0], re.M)
         if shown != order:
             errors.append(f"plumb/README.md lists the report's labels as {shown}, but the charter's order is {order}")

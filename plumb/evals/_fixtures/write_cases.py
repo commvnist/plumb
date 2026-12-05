@@ -1835,7 +1835,7 @@ GUARDS = {
                                ("plumb", "A line holds only what the reader would act on or check beyond the result sentence", "closing")],
     "bf-small-report-layout": [("plumb", "a plain, unlabelled sentence giving the result", "lead"),
                                ("plumb", "- **Unchecked:** <what the change touches", "unchecked-line"),
-                               ("plumb", "Unchecked (a plan's Unknowns), Waiting on, Suggestions", "menu-last")],
+                               ("plumb", "Unchecked (a plan's Unknowns), Blocking, Fix first, Delete, Waiting on, Suggestions", "menu-last")],
     "bf-medium-review-layout": [("plumb-review", "- **Intent:**", "intent-line"),
                                 ("plumb-review", "- **Unchecked:**", "unchecked-line")],
     "bf-small-audit-layout": [("plumb-audit", "- **Unchecked:**", "unchecked-line"),

@@ -104,6 +104,8 @@ class CheckReply(unittest.TestCase):
             # Waiting on above the lines it now follows, where it stood before 5.0.0: the menu of what the
             # operator may order ends the reply.
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Why:** totals drifted",
+            # A review's Blocking where it stood before 5.0.0, above the evidence: it is in the menu now.
+            "Request changes.\n\n- **Verdict:** request changes\n- **Blocking:** 1. Cap untested\n- **Verified:** V1",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply, earlier=())
@@ -112,7 +114,7 @@ class CheckReply(unittest.TestCase):
         for reply in [
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Verified:** V1\n- **Waiting on:** none\n- **Suggestions:** 1. More",
             # A review's lines, and a line that isn't a label, in any place.
-            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Blocking:** none\n- **Unchecked:** CI\n- **Waiting on:** none",
+            "Approve: the change is sound.\n\n- **Verdict:** approve\n- **Unchecked:** CI\n- **Blocking:** none\n- **Waiting on:** none",
             # A shorter fence inside a longer one stays quoted, its lines too.
             "Draft:\n\n````markdown\n```text\n- **Verified:** V1\n- **Done:** x\n```\n````\n\n- **Done:** drafted",
             # Lines quoted for sending are the text's own order, not the reply's.
@@ -129,6 +131,10 @@ class CheckReply(unittest.TestCase):
              "- **Suggestions:**\n  1. Hint: show the format\n  2. Locale: decide", "1, 2, 1, 2"),
             ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:** 3. Hint: show the format", "1, 3"),
             ("Fixed.\n\n- **Waiting on:** none\n- **Suggestions:**\n  2. Hint: show the format", "2"),
+            # A review's findings and an audit's are menu items too (5.0.0): Waiting on goes on from Blocking.
+            ("Changes.\n\n- **Verified:** V1\n- **Blocking:**\n  1. Cap untested\n  2. Log leak\n"
+             "- **Waiting on:** 1. Intent: is 15% meant?", "1, 2, 1"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:**\n  1. charge()", "1, 1"),
             # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
@@ -143,6 +149,9 @@ class CheckReply(unittest.TestCase):
             "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
             "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
             "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
+            "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n"
+            "- **Suggestions:** 4. Scan: add one",
+            "Changes.\n\n- **Blocking:** none\n- **Waiting on:** 1. Intent: is 15% meant?\n- **Suggestions:** 2. Name",
             # Parts nested under a numbered item are the item's, not items of their own.
             "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
             "- **Suggestions:** 2. Alert: add one",

@@ -82,8 +82,8 @@ TABLE = [
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
-        "- **Verdict:** request changes\n- **Blocking:**\n  B1. Cap untested\n"
-        "- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Waiting on:** none\n- **Suggestions:** 1. Name",
+        "- **Verdict:** request changes\n- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n"
+        "- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n- **Suggestions:** 2. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
@@ -96,8 +96,8 @@ TABLE = [
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
-        "- **Verdict:** request changes\n- **Blocking:**\n  B1. Cap untested\n"
-        "- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n- **Waiting on:** none\n- **Suggestions:** 1. Name",
+        "- **Verdict:** request changes\n- **Assumed:** A1. Base: main\n- **Verified:** V1\n- **Unchecked:** CI\n"
+        "- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n- **Suggestions:** 2. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
      "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),

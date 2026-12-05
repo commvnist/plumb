@@ -51,7 +51,7 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 # charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
 # for the bullet misses the line.
 # The charter's Labels list; scripts/test_check_reply.py holds the two equal.
-LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Blocking|Fix first|Delete|Tests|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Waiting on|Suggestions'
+LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Tests|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Blocking|Fix first|Delete|Waiting on|Suggestions'
 # A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
 prose=$(printf '%s\n' "$reply" | awk '{ gsub(/\\n/, "\n"); print }' \
@@ -80,8 +80,8 @@ if [ -n "${governed:-}" ]; then
   # stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
   printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
-  # The menu's numbers: Waiting on's items, then Suggestions', run 1..n in one sequence (charter, Numbering), so
-  # an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
+  # The menu's numbers: the items of Blocking, Fix first, Delete, Waiting on and Suggestions run 1..n in one
+  # sequence (charter, Numbering), so an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
   # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
   # A menu line that holds items but numbers none counts as unnumbered (shown as -); `none` passes, with the JSON
   # string's closing quote where it ends the reply. Only numbered lines at the indent of a line's first nested one
@@ -91,7 +91,7 @@ if [ -n "${governed:-}" ]; then
       function close_line() { if (in_menu && body && !count) { seen[++n] = "-" } }
       /^- \*\*[^*]+:\*\*/ { close_line()
                               cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                              in_menu = (cur == "Waiting on" || cur == "Suggestions"); count = 0; body = 0; ind = -1
+                              in_menu = (cur ~ /^(Blocking|Fix first|Delete|Waiting on|Suggestions)$/); count = 0; body = 0; ind = -1
                               rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
                               if (in_menu && match(rest, /^[0-9]+[.)] /)) { seen[++n] = substr(rest, 1, RLENGTH - 2); count++; ind = -2 }
                               else if (rest !~ /^([Nn]one\.?)?"?[[:space:]]*$/) body = 1
@@ -149,7 +149,7 @@ reason=""
 [ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, and bold marks nothing else."
 [ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order; a skimming operator finds each line by where it stands, so they go in this order: $(printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i } ($0 in at) && !seen[$0]++ { u[at[$0]] = $0 } END { for (i = 1; i <= n; i++) if (i in u) printf "%s%s", (k++ ? ", " : ""), u[i] }')."
 [ -n "$trailing" ] && reason="${reason:+$reason }plumb: this reply goes on after its labelled lines, which end it, from \`$trailing\`: move that text under the line it belongs to (an offer or ask under Waiting on), or drop it where it repeats a line."
-[ -n "$menu" ] && reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; Waiting on's items, then Suggestions', run in one sequence from 1 (Waiting on 1, 2; Suggestions 3, 4), so a reply of \`do 1 3\` names one item each: number Suggestions on from Waiting on's last."
+[ -n "$menu" ] && reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; the menu's lines, Blocking, Fix first, Delete, Waiting on and Suggestions, run in one sequence from 1 (Waiting on 1, 2; Suggestions 3, 4), so a reply of \`do 1 3\` names one item each: number each line on from the last number above it."
 [ -n "$label$order$menu$trailing" ] && reason="$reason Then $again, $except."
 [ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set or the host refused the start: then quote that refusal under Verified and send the reply again with nothing else changed."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."

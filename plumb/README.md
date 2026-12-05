@@ -50,7 +50,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
 
 Every reply has one layout: a plain sentence with the result, then the body where the work needs one, then labelled lines that end the reply, in this order:
 
-- the format's head lines: Done (what now exists; anything left is in the opening sentence) and Read first (where to start reading); a plan's Goal and Steps; a review's Verdict, Intent and Blocking; an audit's Fix first, Delete and Tests
+- the format's head lines: Done (what now exists; anything left is in the opening sentence) and Read first (where to start reading); a plan's Goal and Steps; a review's Verdict and Intent; an audit's Tests
 - **Why:** what is wrong or missing without the change
 - **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
@@ -58,6 +58,7 @@ Every reply has one layout: a plain sentence with the result, then the body wher
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
 - **Reviewed:** who reviewed the work independently, on the state you find, what each finding came to, or why no one did (agents off, or none could start)
 - **Unchecked:** what nothing that ran exercised
+- a review's Blocking findings; an audit's Fix first findings and Delete items
 - **Waiting on:** only what the work stopped for, the next step first, each step shown whole with the answer recommended and why, and any text to be posted in full under it
 - **Suggestions:** ranked, yours to take or leave
 
@@ -65,7 +66,7 @@ A line holds only what you would act on or check beyond the opening sentence, ne
 
 Work that reaches a second review round, a second diff or a wait on you keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed; `plumb_records/` under the system's temporary directory where the host refuses writes there), even when the work changes a repository elsewhere, which the file names. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed when the work ends.
 
-An answer, explanation or diagnosis changes nothing, so it has no Done, Read first, Risk and way back or Reviewed to write, and every pull request description uses the same labels as headings, Reviewed aside. The last two lines are the menu of what you can order: Waiting on's items and then Suggestions' are numbered in one run from 1, so "do 1 3" names each once. Every other item carries its line's letter (D1 a choice, A1 an assumption, B1 a blocking finding, F1 an audit's fix-first finding, V1 a run; O1, S1 and T1 a plan's outcomes and steps and an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
+An answer, explanation or diagnosis changes nothing, so it has no Done, Read first, Risk and way back or Reviewed to write, and every pull request description uses the same labels as headings, Reviewed aside. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; O1, S1 and T1 a plan's outcomes and steps and an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 

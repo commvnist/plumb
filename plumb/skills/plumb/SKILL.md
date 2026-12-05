@@ -40,7 +40,7 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
 ## Output
 
 - **Order:** First a plain, unlabelled sentence giving the result (what is now true, anything stopped short or unconfirmed); then a body only where the work needs one, for what no label holds, each part opened by a plain sentence; then the labelled lines, which end the reply.
-- **Labels:** A reply or pull request description uses only its template's labels, in this order: Done, Read first, Goal, Steps, Verdict, Intent, Blocking, Fix first, Delete, Tests, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked (a plan's Unknowns), Waiting on, Suggestions.
+- **Labels:** A reply or pull request description uses only its template's labels, in this order: Done, Read first, Goal, Steps, Verdict, Intent, Tests, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked (a plan's Unknowns), Blocking, Fix first, Delete, Waiting on, Suggestions.
 - **Other artifacts:** An artifact keeps the parts its skill sets, in its order, each under a heading in its destination's markup, an empty optional part left out.
 - **Form:** Each labelled line is a bullet starting `- **Label:**`, and bold marks nothing else; a line holding several items nests each under it. Each fact has one home, the first line in label order whose definition it meets (what stops the work is Waiting on's), cited there by any other line. Plain words, never a plumb rule's number or skill name; code blocks only for code, output, text to send. A line holds only what the reader would act on or check beyond the result sentence, never a project default, a rule followed or a step not asked for; with nothing to say, a line whose template gives a none reads exactly `none`.
 - **Evidence:** Verified items take these forms; every run made for a claim is reported; a result no given command remakes goes under Unchecked.
@@ -49,7 +49,7 @@ A defect in what this work wrote, under real conditions too (repeats, concurrenc
   - A read: `<file:line> → <what the text says>`, the line as numbered in that file alone (never `cat -n` over several files); what the code does is a run or rule 13's argument.
   - A source outside the repository: `<source, at the version or date read, by a link that lasts> → <what it says>`; a run elsewhere, or a host's state read, by its link or id.
 - **Record:** Work keeps one from its second review round, second diff or first wait on the operator, as record.md says.
-- **Numbering:** Waiting on's items, then Suggestions', run in one numbering from 1; other items carry their line's letter (D1, A1, B1, F1, O1, S1, V1). Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
+- **Numbering:** The menu's lines, Blocking to Suggestions, number their items in one run from 1; other items carry their line's letter (D1, A1, O1, S1, V1). Each item the operator may answer opens with a title any record repeats; another line's claim cites its run's letter or its read's file:line, else is marked (inferred).
 - **Text to send:** Text awaiting a yes, or that you were told to send but can't, is given whole under Waiting on, with who can read it, nested under its item, fenced in its destination's markup by a fence longer than any it holds.
 
 Every reply whose skill gives it no template ends with these lines, in this order:
