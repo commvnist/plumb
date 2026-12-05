@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
 decision-makers: commvnist
 ---
@@ -75,4 +75,4 @@ The charter's Numbering bullet holds the rule; `plumb/hooks/check-reply.sh` send
 
 ## More information
 
-This record supersedes [ADR 27](0027-the-reply-ends-with-one-numbered-menu.md) whole, since it changes ADR 27's numbering and what its check confirms; on acceptance ADR 27's status reads `superseded by ADR 28`. What ADR 27 decided and still stands is restated here: one label list, in the charter, in one order, for every reply and pull request description (the format's head lines Done, Read first, Goal, Steps, Verdict, Intent, Tests, then Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, a plan's Unknowns in its place, then Blocking, Fix first, Delete, Waiting on, Suggestions); no format adds a label outside it; artifacts an outside standard shapes keep that standard's headings; the menu is the lines from Blocking to Suggestions, last in the reply, numbered in one run, a review's and an audit's findings in it; Decided and Assumed items are lettered (D1, A1), as are other lines' items. It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.
+This record supersedes [ADR 27](0027-the-reply-ends-with-one-numbered-menu.md) whole, since it changes ADR 27's numbering and what its check confirms; ADR 27's status reads `superseded by ADR 28`. What ADR 27 decided and still stands is restated here: one label list, in the charter, in one order, for every reply and pull request description (the format's head lines Done, Read first, Goal, Steps, Verdict, Intent, Tests, then Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, a plan's Unknowns in its place, then Blocking, Fix first, Delete, Waiting on, Suggestions); no format adds a label outside it; artifacts an outside standard shapes keep that standard's headings; the menu is the lines from Blocking to Suggestions, last in the reply, numbered in one run, a review's and an audit's findings in it; Decided and Assumed items are lettered (D1, A1), as are other lines' items. It is reopened if replies with the hook active still clash, or if a host that hides the transcript from the check shows clashes often enough to need the rule restated in its instruction file.
