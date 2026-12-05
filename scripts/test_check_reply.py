@@ -138,6 +138,8 @@ class CheckReply(unittest.TestCase):
             # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
+            # A word that only starts with none is an item, not an empty line.
+            ("Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
         ]:
             with self.subTest(reply=reply[-40:]):
                 answer = stop(reply, earlier=())

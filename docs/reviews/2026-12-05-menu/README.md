@@ -101,7 +101,9 @@ The same measure command, measure.py as it ships at the branch's head (the menu 
 - On `0c6fe2f`, three replies restarted the count at Waiting on or Delete; on `7fec7cd` and `df50328` none did.
 - 5 of 12 audits on these arms (Sonnet 4 of 6) wrote a line's none with its reason after it (`Delete: none. <the
   searches>`). Until the check's head commit, that line was held as an unnumbered menu line, a resend that asked
-  to renumber what was right; a line opening `none` now holds no items. One Haiku audit numbered its Suggestions as
+  to renumber what was right; a line opening `none` now holds no items. The
+  audit template's `or none` (`df50328`) left Sonnet's shape unchanged (2 of 2 still gave the reason after it); the
+  check's reading is what settles it. One Haiku audit numbered its Suggestions as
   bulleted `- 5.`; the check reads those numbers too.
 - Haiku 5.5 reviews on `7fec7cd` put Unchecked after Blocking or Suggestions (2 of 2), its place before this change.
 - `python3 docs/reviews/2026-12-05-menu/hook_on_samples.py docs/reviews/2026-12-05-menu/samples/*/*-menu*-r*.md` at

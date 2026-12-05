@@ -28,6 +28,11 @@ def bash(command, parent=None):
 
 
 class Measure(unittest.TestCase):
+    def test_a_menu_line_opening_none_holds_no_items(self):
+        reason = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:** 1. Key\n- **Delete:** none. `grep -rn charge .` finds no caller\n- **Suggestions:** 2. Scan"
+        word = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:** 1. Key\n- **Delete:** nonexistent() is unused\n- **Suggestions:** 2. Scan"
+        self.assertEqual([measure.measure(sample(x))["numbered-menu"] for x in (reason, word)], [True, False])
+
     def test_numbered_menu_runs_across_findings_waits_and_suggestions(self):
         ok = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan"
         restart = "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:** 1. charge()\n- **Suggestions:** 2. Scan"
