@@ -21,15 +21,17 @@ if [ -z "$gitdir" ]; then
   done)
 fi
 # Where a host refuses writes under git's directory, a record goes in the operator's own state directory instead
-# (record.md), in a folder named for the repository's folder: each "<root> <git dir>" pair to search.
+# (record.md), in a folder named for the repository's folder: each "<root><tab><git dir>" pair to search, split at
+# a tab since a folder's name may hold a space.
 statedir=${XDG_STATE_HOME:-$HOME/.local/state}
+tab=$(printf '\t')
 roots=$(printf '%s\n' "$gitdirs" | while IFS= read -r g; do
   [ -n "$g" ] || continue
-  printf '%s %s\n' "$g/plumb" "$g"
+  printf '%s\t%s\n' "$g/plumb" "$g"
   for n in "$(cd "$g/.." 2>/dev/null && pwd)" "$(cd "$g/.." 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"; do
-    [ -n "$n" ] && printf '%s %s\n' "${statedir%/}/plumb/records/${n##*/}" "$g"
+    [ -n "$n" ] && printf '%s\t%s\n' "${statedir%/}/plumb/records/${n##*/}" "$g"
   done
-done | awk '!seen[$1]++')
+done | awk -F '\t' '!seen[$1]++')
 # A record's opening lines reach the agent as context and its log as evidence, so a folder is read only where no
 # one else could have written it: a real directory, not a link, owned by the operator, with nothing in it (a branch
 # folder, a record) writable by a group or other user. find does not follow links below it, and a file another user
@@ -49,7 +51,7 @@ own() {
 if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
   # Any branch: HEAD may be detached (a bisect) or on another branch than the one the work is committed on.
   if [ -n "$gitdirs" ]; then
-    where=$(printf '%s\n' "$roots" | awk '{ printf "%s%s/", (NR > 1 ? " or " : ""), $1 }')
+    where=$(printf '%s\n' "$roots" | awk -F '\t' '{ printf "%s%s/", (NR > 1 ? " or " : ""), $1 }')
   else
     where="plumb/ in git's common directory of the repository the work changes (none holds this directory)"
   fi
@@ -63,10 +65,10 @@ fi
 # clear, Copilot's new): a resumed, forked or compacted session carries its own. Their opening lines are
 # quoted as data, so no session writes to or reports from another's.
 if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compact|resume|fork)"'; then
-  skipped=$(printf '%s\n' "$roots" | while read -r r g; do
+  skipped=$(printf '%s\n' "$roots" | while IFS=$tab read -r r g; do
     { [ -e "$r" ] || [ -L "$r" ]; } && ! own "$r" && printf '%s\n' "$r"
   done | plain)
-  list=$(printf '%s\n' "$roots" | while read -r r g; do
+  list=$(printf '%s\n' "$roots" | while IFS=$tab read -r r g; do
     own "$r" || continue
     find "$r" -type f ! -name '*.claims' -exec ls -t {} + 2>/dev/null | head -n 5 | while IFS= read -r f; do
       b=${f#"$r/"}; b=${b%/*}

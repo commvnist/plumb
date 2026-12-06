@@ -1,9 +1,14 @@
 """Tests for plumb/skills/plumb-build/review-state.sh. Run: python3 scripts/test_review_state.py"""
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
+
+import hooktest
+
+hooktest.isolate()
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "plumb", "skills", "plumb-build",
                       "review-state.sh")
@@ -17,6 +22,11 @@ def git(repo, *args):
 
 def fields(out):
     return dict(line.split(": ", 1) for line in out.strip().splitlines())
+
+
+def patch_on(judge):
+    # "patch <file> on <commit>": the file's path may hold a space, as TMPDIR may.
+    return re.fullmatch(r"patch (.+) on ([0-9a-f]+)", judge).groups()
 
 
 class ReviewState(unittest.TestCase):
@@ -137,7 +147,7 @@ class ReviewState(unittest.TestCase):
     def test_gives_the_changes_patch_on_head_where_git_cant_write(self):
         hunk = self.write_shared_file()
         judge = self.sandboxed(lambda env: fields(self.run_script("--hunks", hunk, "change.py", "new.py", env=env))["Judge"])
-        _, patch, _, base = judge.split(" ")
+        patch, base = patch_on(judge)
         self.assertEqual(base, git(self.repo, "rev-parse", "HEAD").strip())
         with open(patch) as f:
             text = f.read()
@@ -158,7 +168,7 @@ class ReviewState(unittest.TestCase):
         def run(env):
             return subprocess.run(["sh", SCRIPT, "new.txt", "../change.py"], cwd=sub, env=env, capture_output=True,
                                   text=True, check=True).stdout
-        _, patch, _, base = fields(self.sandboxed(run))["Judge"].split(" ")
+        patch, base = patch_on(fields(self.sandboxed(run))["Judge"])
         with tempfile.TemporaryDirectory() as tree:
             archive = subprocess.run(["git", "archive", base], cwd=self.repo, capture_output=True, check=True).stdout
             subprocess.run(["tar", "-x", "-C", tree], input=archive, check=True)

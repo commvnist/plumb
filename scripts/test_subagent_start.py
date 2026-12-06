@@ -5,6 +5,10 @@ import os
 import subprocess
 import unittest
 
+import hooktest
+
+hooktest.isolate()
+
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "subagent-start.sh")
 
 

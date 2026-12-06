@@ -293,7 +293,7 @@ case $(printf '%s' "$input" | grep -o '"tool_name" *: *"[^"]*"' | head -n 1) in
     fi
     # Cheap first: only a command whose text names git and a commit or push is read word by word, and only one
     # the reader finds a git commit or push in (or a push it can't read) counts.
-    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([[:space:]]|\\|"|$)' || exit 0
+    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([^[:alnum:]_-]|$)' || exit 0
     targets=$(printf '%s\n' "$command" | unescape | LC_ALL=C awk -v mode=targets "$WORDS")
     printf '%s\n' "$targets" | grep -Eq '^(commit	commit|push	|\?	)' || exit 0 ;;
   *'"Edit"' | *'"Write"' | *'"MultiEdit"' | *'"NotebookEdit"' | *'"apply_patch"') ;;
@@ -335,7 +335,7 @@ state() {
       one = s; if (match(one, /"type":"tool_use","id":"/)) one = substr(one, 1, RSTART - 1)
       name = grab(one, "name")
       holds[u] = name == "Edit" || name == "Write" || name == "MultiEdit" || name == "NotebookEdit" || name == "apply_patch" \
-        || (name == "Bash" && one ~ /git[^"]*(commit|push)/) }
+        || (name == "Bash" && one ~ /git([^"\\]|\\.)*(commit|push)/) }
     if (held != "" && turn != "" && turn != held) read = 1
     next }
   index($0, "\"tool_result\"") && index($0, ENVIRON["want"]) {
@@ -351,7 +351,9 @@ CREDIT='(^|\\n)[[:space:]]*(co-authored-by|generated-by|assisted-by|[a-z]+-sessi
 if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -q '^commit	commit$'; then
   text=$(printf '%s\n' "$command" | unescape)
   cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
-  files=$(printf '%s\n' "$text" | grep -Eo -- '(-F|--file)[= ]*[^ ;&|<>]+' | sed -E 's/^(-F|--file)[= ]*//' | grep -v '^-$')
+  # A quoted path keeps its spaces.
+  files=$(printf '%s\n' "$text" | grep -Eo -- "(-F|--file)[= ]*('[^']*'|\"[^\"]*\"|[^ ;&|<>'\"]+)" \
+    | sed -E "s/^(-F|--file)[= ]*//; s/^['\"]//; s/['\"]\$//" | grep -v '^-$')
   message=$(printf '%s\n' "$text"; printf '%s\n' "$files" | while IFS= read -r f; do
     [ -n "$f" ] || continue
     # Not a case: bash 3.2, macOS's sh, cannot parse one with unbalanced patterns inside $( ).

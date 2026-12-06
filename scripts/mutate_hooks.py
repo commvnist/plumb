@@ -1,0 +1,235 @@
+"""Mutation testing for plumb's hooks: each entry below is a hand-made wrong version of one hook line, and the
+hook suites must fail on it.
+
+  python3 scripts/mutate_hooks.py            (every mutant; about 23 minutes on four cores)
+  python3 scripts/mutate_hooks.py G11 U09    (only the named ones)
+
+Each mutant copies plumb/ and scripts/ to a temporary folder, replaces its text once in its hook (an entry whose
+text no longer occurs exactly once is reported STALE and fails the run, so the list keeps up with the hooks), and
+runs each hook suite (a scripts/test_*.py that calls hooktest.isolate()), stopping at the first failure. A
+mutant is killed when any of them fails, and survives when all pass. B0 adds a blank line, a change that is no
+fault, so a kill there means a suite fails on its own. plumb-test's Proof asks for a mutation tool's run on a
+change's lines: for a hook, add a mutant of each changed line here and run it. A survivor is a missing test, or a
+mutant that changes no behaviour (EQUIVALENT).
+
+It is not in the static tier (plumb/evals/_fast/run.py --static-only): one run takes minutes, not seconds.
+"""
+import concurrent.futures
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+G, R, U, K = ("plumb/hooks/charter-gate.sh", "plumb/hooks/check-reply.sh", "plumb/hooks/rules.sh",
+              "plumb/hooks/check-commit.sh")
+A, S = "plumb/hooks/after-push.sh", "plumb/hooks/session-start.sh"
+# Mutants the r7 test review judged likely to change no behaviour a caller can see, or to fail safe: a survivor
+# here is not taken as a missing test.
+EQUIVALENT = {"R07", "K14", "G13", "G16"}
+# (id, hook, text, replacement)
+MUTANTS = [
+    ('G01', G, "grep -Eq '^(commit\tcommit|push\t|\\?\t)' || exit 0",
+     "grep -Eq '^(commit\tcommit|push\t)' || exit 0"),
+    ('G02', G, 'if (c == "curl" || c == "wget") hit = 1',
+     'if (c == "curl") hit = 1'),
+    ('G03', G, '" view list ls status diff checks download watch "',
+     '" view list ls status diff checks download watch create "'),
+    ('G04', G, 'if (W[i] ~ /^-[A-Za-z]*c[A-Za-z]*$/ || W[i] == "--command")',
+     'if (W[i] == "-c" || W[i] == "--command")'),
+    ('G05', G, 'if (c == "sudo" || c == "doas") {',
+     'if (c == "doas") {'),
+    ('G06', G, 'if (moved && v ~ /^(HEAD|@)/)',
+     'if (0 && moved && v ~ /^(HEAD|@)/)'),
+    ('G07', G, 'if (held != "" && turn != "" && turn != held) read = 1',
+     'if (held != "" && turn != "") read = 1'),
+    ('G08', G, '[ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"',
+     'false && transcript=""'),
+    ('G09', G, '(co-authored-by|generated-by|assisted-by|[a-z]+-session)',
+     '(co-authored-by|generated-by|[a-z]+-session)'),
+    ('G10', G, 'if (b ~ /^~$/ || b ~ /^~\\//) b = "$HOME" substr(b, 2)',
+     ''),
+    ('G11', G, 'else if (v == "--mirror") { print t "\\t" d "\\t--all"; any = 1 }',
+     'else if (v == "--mirror") { print t "\\t" d "\\t--branches"; any = 1 }'),
+    ('G12', G, '&& query !~ /mutation/) method = "GET"',
+     ') method = "GET"'),
+    ('G13', G, 'if (index(" checkout switch reset rebase pull merge am cherry-pick revert commit worktree stash ", " " gitsub " ")) moved = 1',
+     'if (index(" checkout switch reset rebase pull merge am cherry-pick revert worktree stash ", " " gitsub " ")) moved = 1'),
+    ('G14', G, 'if (v ~ /[*]/) { print t "\\t" d "\\t--all"; any = 1; continue }',
+     ''),
+    ('G15', G, 'holds[u] = name == "Edit"',
+     'holds[u] = 1 || name == "Edit"'),
+    ('G16', G, 'if (nq < 64)',
+     'if (nq < 3)'),
+    ('G17', G, 'if (c == "eval") {',
+     'if (0) {'),
+    ('G18', G, 'if (c == "find") for',
+     'if (0) for'),
+    ('R01', R, 'grep -Eq \'"stop_hook_active" *: *true\' && exit 0',
+     'grep -Eq \'"stop_hook_active" *: *false\' && exit 0'),
+    ('R02', R, 'if (at[$0] < last) bad = 1',
+     'if (at[$0] < last - 1) bad = 1'),
+    ('R03', R, "HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked'",
+     "HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Reviewed|Unchecked'"),
+    ('R04', R, 'index(substr($0, RLENGTH + 1), " " (k + 1) ". ")',
+     'index(substr($0, RLENGTH + 1), " " (k + 2) ". ")'),
+    ('R05', R, 'if (blank && line[i] !~ /^[[:space:]]/)',
+     'if (line[i] !~ /^[[:space:]]/)'),
+    ('R06', R, 'grep -Ev "agents: off|refus|',
+     'grep -Ev "agents: off|'),
+    ('R07', R, 'grep \'"type":"assistant"\' "$transcript" | grep \'"type":"tool_use"\' \\',
+     'cat "$transcript" | grep \'"type":"tool_use"\' \\'),
+    ('R08', R, "grep -E '^(    |\\\\t)'",
+     "grep -E '^(     |\\\\t)'"),
+    ('R09', R, 'if (s ~ /<[^>]*@[^>]*>/ || s ~',
+     'if (s ~'),
+    ('R10', R, 'if (!(k in title) || title[k] != t[i]) bad = 1',
+     'if (!(k in title)) bad = 1'),
+    ('R11', R, '[ -n "$items" ] && [ "$final" = "$items" ] \\',
+     'false \\'),
+    ('R12', R, 'printf \'%s\\n\' "$used" | grep -Eqx "$LABELS" && governed=1',
+     'governed=1'),
+    ('R13', R, '|no need (for|to)( run| do)?|without)',
+     '|no need (for|to)( run| do)?)'),
+    ('R14', R, "| grep -v 'plumb: ' |",
+     '|'),
+    ('R15', R, 'if (num[i] !~ /^[0-9]+$/ || used[num[i] + 0]++) { bad = 1; continue }',
+     'if (num[i] !~ /^[0-9]+$/) { bad = 1; continue }'),
+    ('R16', R, "| grep -Ev '^[/~$]' ;",
+     '| cat ;'),
+    ('U01', U, '  in_disk "$HOME/.claude/CLAUDE.md" && return 0\n',
+     ''),
+    ('U02', U, '([-*+][[:space:]]+|[0-9]+[.)][[:space:]]+)?',
+     ''),
+    ('U03', U, '    in_base=HEAD\n',
+     '    in_base=""\n'),
+    ('U04', U, 'in_base=$(git -C "$in_top" rev-parse -q --verify "refs/remotes/$in_r/$in_h" 2>/dev/null) && break 2',
+     'in_base=HEAD; break 2'),
+    ('U05', U, '  [ -r "$in_tr" ] || return 0\n  ! in_written "$1"',
+     '  return 0'),
+    ('U06', U, 'if (r ~ />/) return 0',
+     ''),
+    ('U07', U, 'if (reads(c)) continue',
+     'continue'),
+    ('U08', U, '    in_d=${in_d%/*}',
+     '    break'),
+    ('U09', U, 'in_re="^[[:space:]]*',
+     'in_re="[[:space:]]*'),
+    ('U10', U, '  [ -n "$in_base" ] && git -C "$in_top" show "$in_base:.github/copilot-instructions.md"',
+     '  false && git -C "$in_top" show "$in_base:.github/copilot-instructions.md"'),
+    ('U11', U, 'in_disk "$HOME/.codex/AGENTS.md" && return 0',
+     'true || return 0'),
+    ('U12', U, 'if (substr(t, 1, 1) != "/") { if (d == "?" || substr(d, 1, 1) != "/") return "?"; t = d "/" t }',
+     'if (substr(t, 1, 1) != "/") { return "/nowhere/" t }'),
+    ('K01', K, '(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\\([^()]+\\))?!?: [^ ]',
+     '(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)(\\([^()]+\\))?: [^ ]'),
+    ('K02', K, '* 2 )) -gt "$cc_all" ]',
+     '* 2 )) -ge "$cc_all" ]'),
+    ('K03', K, '[Mm]y|mine|[Ww]e|',
+     '[Mm]y|mine|'),
+    ('K04', K, '|[0-9]+\\+copilot@users\\.noreply\\.github\\.com',
+     ''),
+    ('K05', K, '-le 120 ] || not_here',
+     '-le 999999999 ] || not_here'),
+    ('K06', K, '(--no-verify|-[aqsve]*n[aqsve]*m?)',
+     '(--no-verify|-n)'),
+    ('K07', K, '|| printf \'%s\' "$command" | grep -Eq -- "-c[[:space:]]*(\\\\\\\\\\"|\')?core\\.hooks[Pp]ath=(/dev/null|\\\\\\\\\\"|\'|[[:space:]]|$)"; then',
+     '; then'),
+    ('K08', K, 'p = substr($0, 1, k); if (p ~ /-/) next',
+     'p = substr($0, 1, k)'),
+    ('K09', K, 'check-ignore --no-index --stdin',
+     'check-ignore --stdin'),
+    ('K10', K, "grep -Eq '^(Why|Decided|",
+     "grep -Eq '^(Decided|"),
+    ('K11', K, 'if [ -n "$merged" ] && [ -z "$(printf',
+     'if false && [ -z "$(printf'),
+    ('K12', K, "'fixup! '*|'squash! '*|'amend! '*) joins=1",
+     "'fixup! '*) joins=1"),
+    ('K13', K, '  mine=""\n',
+     '  mine=1\n'),
+    ('K14', K, 'said=$(printf \'%s\' "$said" | tr -d \'\\000-\\037\' | sed',
+     'said=$(printf \'%s\' "$said" | sed'),
+    ('K15', K, 'length($0) > 120',
+     'length($0) > 100000'),
+    ('K16', K, 'printf \'%s\' "$response" | grep -Eiq \'nothing to commit|nothing added to commit|no changes added|(^|[^[:alnum:]])(error|fatal):\' && exit 0\n  note=""',
+     'note=""'),
+    ('K17', K, '(\\\\\\\\\\"\\\\\\\\\\"|\'\')([[:space:]]|$)',
+     '(\\\\\\\\\\"\\\\\\\\\\")([[:space:]]|$)'),
+    ('K18', K, '(create|add|edit|update|comment|transition|reply|write)',
+     '(create|add|edit|update|comment|reply|write)'),
+    ('K19', K, 'github_pat_[A-Za-z0-9_]{22,}|glpat',
+     'github_pat_[A-Za-z0-9_]{82,}|glpat'),
+    ('K20', K, 'case $file in -|*=*) continue ;;',
+     'case $file in -) continue ;;'),
+    ('K21', K, '  [ -n "$handed" ] || exit 0\n',
+     ''),
+    ('B0', G, '#!/bin/sh\n',
+     '#!/bin/sh\n\n'),
+    ('P1', G, "(commit|push)([^[:alnum:]_-]|$)' || exit 0",
+     '(commit|push)([[:space:]]|\\\\|"|$)\' || exit 0'),
+    ('P2', G, 'one ~ /git([^"\\\\]|\\\\.)*(commit|push)/',
+     'one ~ /git[^"]*(commit|push)/'),
+    ('P3', A, "create)([^[:alnum:]_-]|$)' || exit 0",
+     'create)([[:space:]]|\\\\|"|$)\' || exit 0'),
+    ('P4', K, "(commit|revert|cherry-pick|merge|pull)([^[:alnum:]_-]|$)' || exit 0",
+     '(commit|revert|cherry-pick|merge|pull)([[:space:]]|\\\\|"|$)\' || exit 0'),
+    ('P5', U, '      if (shell) { split("", tok); scan(words(text), d, shell) } }',
+     '      }'),
+    ('P6', S, 'while IFS=$tab read -r r g; do\n    own "$r" || continue',
+     'while read -r r g; do\n    own "$r" || continue'),
+]
+
+
+def suites():
+    # The hook suites: every scripts/test_*.py that runs in hooktest's environment. A hook is run by its own
+    # suite, sourced by others (rules.sh, menu.sh) and held equal to another's text by a third, so each mutant
+    # meets them all.
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "test_*.py"))):
+        with open(path) as f:
+            if "hooktest.isolate()" in f.read():
+                found.append(os.path.basename(path))
+    return found
+
+
+def run(mutant):
+    mid, hook, old, new = mutant
+    with tempfile.TemporaryDirectory() as work:
+        for sub in ("plumb", "scripts"):
+            shutil.copytree(os.path.join(ROOT, sub), os.path.join(work, sub),
+                            ignore=shutil.ignore_patterns("__pycache__", "_samples"))
+        path = os.path.join(work, hook)
+        with open(path) as f:
+            text = f.read()
+        if text.count(old) != 1:
+            return mid, "STALE", f"its text occurs {text.count(old)} times in {hook}"
+        with open(path, "w") as f:
+            f.write(text.replace(old, new))
+        for suite in suites():
+            out = subprocess.run([sys.executable, os.path.join("scripts", suite), "-f"], cwd=work,
+                                 capture_output=True, text=True)
+            if out.returncode:
+                failed = re.findall(r"^(?:FAIL|ERROR): (\S+)", out.stdout + out.stderr, re.M)
+                return mid, "killed", f"{suite} {failed[0] if failed else '(exit ' + str(out.returncode) + ')'}"
+        return mid, "survived", "likely equivalent" if mid in EQUIVALENT else ""
+
+
+def main(names):
+    todo = [m for m in MUTANTS if not names or m[0] in names]
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+        for mid, verdict, note in pool.map(run, todo):
+            results.append((mid, verdict))
+            print(f"{mid} {verdict}{': ' + note if note else ''}", flush=True)
+    faults = [r for r in results if r[0] != "B0"]
+    killed = sum(v == "killed" for _, v in faults)
+    print(f"{killed} of {len(faults)} killed; {sum(v == 'survived' for _, v in faults)} survived"
+          f"{'' if 'B0' not in dict(results) else '; control B0 ' + dict(results)['B0']}")
+    return 1 if any(v == "STALE" for _, v in results) or dict(results).get("B0") == "killed" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(set(sys.argv[1:])))

@@ -2,9 +2,14 @@
 
 import json
 import os
+import shlex
 import subprocess
 import tempfile
 import unittest
+
+import hooktest
+
+hooktest.isolate()
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "plumb")
 HOOK = os.path.join(ROOT, "hooks", "charter-gate.sh")
@@ -96,13 +101,17 @@ class CharterGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "msg.txt"), "w") as f:
                 f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n\n" + trailer + "\n")
+            with open(os.path.join(d, "my msg.txt"), "w") as f:
+                f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n\n" + trailer + "\n")
             with open(os.path.join(d, "clean.txt"), "w") as f:
                 f.write("feat(pricing): add tax\n\nWithout this, callers round tax their own way.\n")
             cases = [
                 ({"command": "git commit -q -F - <<'EOF'\nfeat: add tax\n\nWhy.\n\n" + trailer + "\nEOF"}, True),
                 ({"command": f"git commit -m 'feat: add tax' -m '{trailer}'"}, True),
-                ({"command": "git add x && git commit -q -F " + os.path.join(d, "msg.txt")}, True),
+                ({"command": "git add x && git commit -q -F " + shlex.quote(os.path.join(d, "msg.txt"))}, True),
                 ({"command": "git commit -q -F msg.txt"}, True),
+                ({"command": "git commit -q -F 'my msg.txt'"}, True),
+                ({"command": 'git commit -q --file="my msg.txt"'}, True),
                 ({"command": "git commit -q -F clean.txt"}, False),
                 ({"command": "git commit -m 'feat: add tax' -m 'Why it is needed.'"}, False),
                 ({"command": "git commit-tree abc -p HEAD -m review"}, False),
@@ -336,6 +345,51 @@ class CharterGate(unittest.TestCase):
         subprocess.run(git + ["-C", d, "add", "settings.py"], check=True)
         subprocess.run(git + ["-C", d, "commit", "-q", "-m", "feat: add settings"], check=True)
 
+    def test_holds_a_mirror_push_whose_credential_is_only_on_a_tag(self):
+        # README: every ref for --mirror, so a tag no branch holds is read too (r7 test 2).
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "tag", "v1", "side"], check=True)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            subprocess.run(["git", "-C", d, "branch", "-q", "-D", "side"], check=True)
+            for command in ["git push --mirror origin", "git push --tags origin"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            self.assertIsNone(run("Bash", {"command": "git push --all origin"}, [LOADED], extra={"cwd": d}))
+
+    def test_holds_a_push_the_reader_finds_no_git_call_in(self):
+        # Text that names a git push the word reader can't read as one (git held in a variable) is held once as
+        # unread, never passed unscanned (r7 test 2).
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            self.held_then_lifted("git=/usr/bin/git; $git push origin side", d,
+                                  "can't tell which repository or commits it sends (no git push the check could read")
+
+    def test_holds_a_push_of_each_credential_shape_and_passes_its_near_miss(self):
+        # One row per shape the SECRET pattern knows (r7 test 3).
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            for shape, line, near in hooktest.CREDENTIALS:
+                for text, held in ((line, True), (near, False)):
+                    with self.subTest(shape=shape, held=held):
+                        with open(os.path.join(d, "settings.txt"), "w") as f:
+                            f.write("# settings\n" + text + "\n")
+                        subprocess.run(["git", "-C", d, "add", "settings.txt"], check=True)
+                        subprocess.run(["git", "-C", d, "commit", "-q", "-m", "feat: add settings"], check=True)
+                        decision = run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": d})
+                        self.assertEqual(bool(decision) and "settings.txt:2" in decision["permissionDecisionReason"], held)
+                        subprocess.run(["git", "-C", d, "reset", "-q", "--hard", "origin/main"], check=True)
+
+    def test_holds_each_credit_form_before_the_commit_and_passes_its_near_miss(self):
+        with tempfile.TemporaryDirectory() as d:
+            for line, held in hooktest.CREDITS:
+                with self.subTest(line=line):
+                    command = "git commit -m 'feat: add tax' -m 'Carts need tax.' -m " + shlex.quote(line)
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertEqual(bool(decision) and "credits an AI tool" in decision["permissionDecisionReason"], held)
+
     def test_holds_once_a_call_that_commits_and_pushes(self):
         # The commit doesn't exist when the hook runs, so nothing could read it before it is sent.
         with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
@@ -415,11 +469,41 @@ class CharterGate(unittest.TestCase):
                 tempfile.TemporaryDirectory() as elsewhere:
             self.pushed_repo(d, remote)
             parent, name = os.path.dirname(d), os.path.basename(d)
-            for command, cwd in [(f"git -C {d} push", elsewhere), (f"cd '{d}' && git push", elsewhere),
-                                 (f"git -C {name} push origin side", parent), (f"cd {name}\ngit push", parent)]:
+            # r7 PE 1: a push word followed directly by ) ; & | or > was passed over unread.
+            for command, cwd in [(f"git -C {shlex.quote(d)} push", elsewhere), (f"cd {shlex.quote(d)} && git push", elsewhere),
+                                 (f"git -C {name} push origin side", parent), (f"cd {name}\ngit push", parent),
+                                 (f"(cd {name} && git push)", parent), (f"out=$(cd {name} && git push)", parent),
+                                 ("git push;echo done", d), ("git push&&echo ok", d), ("git push|cat", d),
+                                 ("(git push)", d), ("git push>/dev/null 2>&1", d)]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+
+    def held_then_lifted(self, command, cwd, why):
+        # Held, then read in an earlier turn, the same call goes through, as the hold says.
+        decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
+        reason = decision and decision["permissionDecisionReason"] or ""
+        self.assertIn(why, reason)
+        after = [LOADED,
+                 {"type": "assistant", "message": {"id": "t1", "content": [
+                     {"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": command}}]}},
+                 {"type": "user", "message": {"content": [
+                     {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
+                 {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Read it."}]}}]
+        self.assertIsNone(run("Bash", {"command": command}, after, extra={"cwd": cwd}))
+
+    def test_lifts_a_hold_once_read_where_the_call_quotes_a_word_before_its_commit_or_push(self):
+        # r7 PE 2: a quote between git and push ended the transcript's match, so the hold was never counted read.
+        trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            self.pushed_repo(d, remote)
+            for command, cwd, why in [
+                    ('git -C "$REPO" push origin side', elsewhere, "can't tell which repository or commits it sends"),
+                    (f'git -C "{d}" push origin side', elsewhere, "settings.py:1"),
+                    (f"git -c user.name=\"A B\" commit -m 'feat: x' -m '{trailer}'", d, "credits an AI tool")]:
+                with self.subTest(command=command):
+                    self.held_then_lifted(command, cwd, why)
 
     def test_holds_a_push_in_a_subshell_a_script_handed_to_a_shell_or_a_git_directory(self):
         # r5 M1: each form ran the push with nothing scanned; `(cd dir && git push)` is an ordinary idiom.
@@ -432,15 +516,15 @@ class CharterGate(unittest.TestCase):
                                  ("{ git push origin side; }", d), ("timeout 60 git push origin side", d),
                                  ("(cd elsewhere) ; git push origin side", d),
                                  (f"(cd {name} && git push origin side)", parent),
-                                 (f'bash -lc "cd {d} && git push origin side"', elsewhere),
-                                 (f"GIT_DIR={d}/.git git push origin side", elsewhere),
-                                 (f"git --git-dir={d}/.git push origin side", elsewhere),
+                                 (f'bash -lc "cd {shlex.quote(d)} && git push origin side"', elsewhere),
+                                 (f"GIT_DIR={shlex.quote(d + '/.git')} git push origin side", elsewhere),
+                                 (f"git --git-dir={shlex.quote(d + '/.git')} push origin side", elsewhere),
                                  (f"git --git-dir {name}/.git push origin side", parent),
                                  (f"env GIT_DIR={name}/.git git push origin side", parent),
-                                 (f"export GIT_DIR={d}/.git; git push origin side", elsewhere),
-                                 (f"sh <<'EOF'\ncd {d}\ngit push origin side\nEOF", elsewhere),
-                                 (f"eval 'cd {d} && git push origin side'", elsewhere),
-                                 (f"cat <<'EOF' | sh\ncd {d}\ngit push origin side\nEOF", elsewhere),
+                                 (f"export GIT_DIR={shlex.quote(d + '/.git')}; git push origin side", elsewhere),
+                                 (f"sh <<'EOF'\ncd {shlex.quote(d)}\ngit push origin side\nEOF", elsewhere),
+                                 (f'eval "cd {shlex.quote(d)} && git push origin side"', elsewhere),
+                                 (f"cat <<'EOF' | sh\ncd {shlex.quote(d)}\ngit push origin side\nEOF", elsewhere),
                                  ("watch -n 60 'git push origin side'", d)]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
@@ -550,7 +634,9 @@ class CharterGate(unittest.TestCase):
                  "gh workflow run ci.yml", "gh -R o/r label create x", "gh api -XPOST repos/o/r/forks",
                  # r6 sec m1: a script after --, run by script(1), by find -exec, or piped into a shell.
                  "bash -c -- 'git push'", "script -qc 'git push' /dev/null", "find . -exec curl {} \\;",
-                 "printf 'git push\\n' | bash", "gh api graphql -f query='mutation{addStar(input:{}){x}}'"]
+                 "printf 'git push\\n' | bash", "gh api graphql -f query='mutation{addStar(input:{}){x}}'",
+                 # A query document that also holds a mutation can send it (r7 test 2).
+                 "gh api graphql -f query='query Q{viewer{login}} mutation M{addStar(input:{}){x}}' -f operationName=M"]
         reads = ["git log -1", "gh pr view 3", "gh pr diff 3", "gh issue list", "gh api repos/o/r/pulls/3",
                  "gh api -X GET repos/o/r/issues -f state=open", "python3 -m pytest", "grep -r curl .",
                  "grep -rn 'curl -s' .", "gh run view 3 --log", "gh repo view o/r", "gh pr checks 3",

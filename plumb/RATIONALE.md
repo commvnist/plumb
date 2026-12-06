@@ -59,7 +59,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | [26](../docs/adr/0026-the-issue-key-leads-the-pull-request-title.md) | The issue key leads the pull request title | Accepted |
 | [27](../docs/adr/0027-the-reply-ends-with-one-numbered-menu.md) | The reply ends with one numbered menu | Superseded by ADR 28 |
 | [28](../docs/adr/0028-a-menu-number-names-one-item-all-session.md) | A menu number names one item for the whole session | Superseded by ADR 29, which restates its numbering |
-| [29](../docs/adr/0029-thirteen-report-labels.md) | Thirteen report labels, with Should fix for findings left unfixed | Proposed |
+| [29](../docs/adr/0029-thirteen-report-labels.md) | Thirteen report labels, with Should fix for findings left unfixed | Accepted |
 
 ## Charter: Who decides
 
@@ -176,7 +176,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Reproduce | Fixing a guessed failure instead of the observed one. | Agans ("Make it fail"); Zeller. | — | Not advised. |
+| 1. Reproduce | Fixing a guessed failure instead of the observed one; a repeat count sized on a rate measured from a few failures, which misses far more often than it states. | Agans ("Make it fail"); Zeller; Clopper and Pearson 1934 (the one-sided 95% lower bound). | — | Not advised. |
 | 2. Trace | Guessing a cause instead of narrowing it. | Agans ("Divide and conquer"); Zeller (delta debugging); git-bisect docs. | — | Not advised. |
 | 3. Name the cause | A timing change mistaken for a fix. | Zeller (scientific method); Agans ("Change one thing at a time"). | — | Ask for a fix to a suspect; it is marked unconfirmed. |
 | 4. Measure what it already did | Shipping the fix while bad records and exposed data stay unknown. | GDPR Art. 33 (breach notification); SRE "Postmortem Culture" (impact). | — | Decline the read; the damage stays uncounted. |

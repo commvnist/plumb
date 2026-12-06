@@ -191,16 +191,17 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
 fi
 
 # A newline inside the JSON command is the two characters \n, so it counts as a boundary too.
-printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|\\|"|$)' || exit 0
+printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([^[:alnum:]_-]|$)' || exit 0
 [ -n "$skel" ] || skel=$(skeleton)
 # Which command made it: only commit's flags mean what the hook check below reads.
-verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
-  | grep -Eo '(commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' | tail -n 1 | tr -d '[:space:]')
+# A subshell's ) or a redirection may follow it directly, as in (cd sub && git pull).
+verb=$(printf '%s\n' "$skel" | grep -Eo -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]()<>]|$)' \
+  | grep -Eo '(commit|revert|cherry-pick|merge|pull)([[:space:]()<>]|$)' | tail -n 1 | grep -Eo '^[a-z-]+')
 
 # commit's own arguments, cut at the next separator.
 commit_args=$(printf '%s\n' "$skel" \
-  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)' \
-  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]]|$)/ /')
+  | grep -E -m 1 '(^|[^[:alnum:]_-])git([[:space:]].*)?[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]()<>]|$)' \
+  | sed -E 's/.*[[:space:]](commit|revert|cherry-pick|merge|pull)([[:space:]()<>]|$)/ /')
 
 # The message a commit is given in the command itself: each -m or --message string (quoted once, or again
 # inside a quoted remote command), and a heredoc that

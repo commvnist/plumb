@@ -28,7 +28,8 @@
   seen in review (CONTRIBUTING.md: say it once).
 
 - Docs: every sentence of the docs an operator reads (DOCS) is at most DOC_LONG words, a code span counting as
-  one word and each table cell read apart, with no lock, since they hold no older long sentence.
+  one word and each table cell read apart, code blocks left out, with no lock, since they hold no older long
+  sentence. A semicolon or "e.g." ends no sentence.
 - Record roots: README.md's fallback line for hosts without plumb's hooks names both places a record lives, as
   hooks/session-start.sh searches them, so an agent that reads only the line still finds the record.
 
@@ -296,33 +297,80 @@ DOCS = ["README.md", "CONTRIBUTING.md", "plumb/README.md", "plumb/RATIONALE.md"]
 DOC_LONG = 40  # words: the plain-words bar the skills' rebuild set for text an operator reads
 
 
+def read(path):
+    with open(path) as f:
+        return f.read()
+
+
+def doc_prose(text):
+    """The text with fenced blocks (``` or ~~~) and indented code blocks removed: they hold no sentence."""
+    text = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[`~]*[ \t]*$", "", text)
+    kept, in_list = [], False
+    for block in re.split(r"\n[ \t]*\n", text):
+        lines = [line for line in block.split("\n") if line.strip()]
+        if not lines:
+            continue
+        # Indented four spaces or a tab, outside a list item, a block is code (CommonMark's indented code block).
+        if not in_list and all(re.match(r"( {4}|\t)", line) for line in lines):
+            continue
+        in_list = bool(re.match(r"[ \t]*([-*+]|\d+[.)])[ \t]", lines[0])) or (in_list and lines[0][0] in " \t")
+        kept.append(block)
+    return "\n\n".join(kept)
+
+
+ABBREVIATIONS = ("e.g.", "i.e.", "vs.")
+
+
 def doc_sentences(text):
-    """[(words, sentence)] for each sentence outside fenced blocks, split as long_sentences splits, and also at
-    each table row and cell and before a quote, link or parenthesis; a code span counts as one word."""
-    prose = re.sub(r"(?ms)^\s*```.*?^\s*```", "", text)
+    """[(words, sentence)] for each sentence of the prose doc_prose keeps: split after a period, question or
+    exclamation mark before a capital, a code span, bold, a quote, a link or a parenthesis, never after an
+    abbreviation in ABBREVIATIONS, and at each paragraph, list item, table row and table cell. A code span is
+    one word and is never split, a `|` inside it included."""
+    spans = []
+
+    def hold(m):
+        spans.append(m.group(0))
+        return f"\x00{len(spans) - 1}\x00"
+    prose = re.sub(r"`[^`\n]*`", hold, doc_prose(text)).replace("\\|", "\x01")
     out = []
     for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )|\n(?=\|)", prose):
         cells = para.split("|") if para.lstrip().startswith("|") else [para]
         for cell in cells:
-            for s in re.split(r'(?<=[.;])\s+(?=[A-Z`*"\[(])', " ".join(cell.split())):
-                out.append((len(re.sub(r"`[^`]*`", "C", s).split()), s))
+            pieces = re.split(r'(?<=[.?!])\s+(?=[A-Z\x00*"\[(])', " ".join(cell.split()))
+            sentences = []
+            for piece in pieces:
+                if sentences and sentences[-1].lower().endswith(ABBREVIATIONS):
+                    sentences[-1] += " " + piece
+                else:
+                    sentences.append(piece)
+            for s in sentences:
+                n = len(s.split())
+                s = re.sub(r"\x00(\d+)\x00", lambda m: spans[int(m.group(1))], s).replace("\x01", "\\|")
+                if s:
+                    out.append((n, s))
     return out
 
 
-def long_doc_sentences():
-    """[error] for each sentence over DOC_LONG words in DOCS."""
+def long_doc_sentences(docs=None):
+    """[error] for each sentence over DOC_LONG words in docs ({path: text}), DOCS as they stand by default."""
+    if docs is None:
+        docs = {rel: read(os.path.join(ROOT, rel)) for rel in DOCS}
     errors = []
-    for rel in DOCS:
-        for n, s in doc_sentences(open(os.path.join(ROOT, rel)).read()):
+    for rel, text in docs.items():
+        for n, s in doc_sentences(text):
             if n > DOC_LONG:
                 errors.append(f"{rel}: a sentence of {n} words, over {DOC_LONG}: split it ({s[:60]!r}...)")
     return errors
 
 
-def record_roots():
-    """[error] where README.md's fallback line and hooks/session-start.sh disagree on where a record lives."""
-    readme = open(os.path.join(ROOT, "README.md")).read()
-    hook = open(os.path.join(PLUGIN, "hooks", "session-start.sh")).read()
+def record_roots(readme=None, hook=None):
+    """[error] where README.md's fallback line and hooks/session-start.sh disagree on where a record lives.
+    The hook's comment lines don't count: only its code reads records."""
+    if readme is None:
+        readme = read(os.path.join(ROOT, "README.md"))
+    if hook is None:
+        hook = read(os.path.join(PLUGIN, "hooks", "session-start.sh"))
+    hook = "\n".join(line for line in hook.splitlines() if not line.lstrip().startswith("#"))
     line = next((l for l in readme.splitlines() if l.startswith("- plumb: before any software engineering work")), "")
     errors = []
     if not line:

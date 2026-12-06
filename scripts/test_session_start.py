@@ -2,9 +2,14 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
+
+import hooktest
+
+hooktest.isolate()
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "plumb")
 HOOKS = os.path.join(ROOT, "hooks")
@@ -17,6 +22,12 @@ def run(copilot, source="startup", cwd=None, env=None):
     payload = json.dumps({"hook_event_name": "SessionStart", "source": source})
     return subprocess.run(["sh", os.path.join(HOOKS, "session-start.sh")], input=payload, capture_output=True,
                           text=True, check=True, env=env, cwd=cwd).stdout
+
+
+def shown(path):
+    # A record's path as the hook names it: whole where it is plain characters, else not at all (TMPDIR may hold
+    # a space).
+    return path if re.fullmatch(r"[A-Za-z0-9._/:~-]{1,120}", path) else "a path with other characters"
 
 
 def expected_reminder():
@@ -148,10 +159,25 @@ class SessionStart(unittest.TestCase):
             with open(os.path.join(repo, ".git", "plumb", "main", "2026-12-04T05-30Z"), "w") as f:
                 f.write("Fix the parse_price crash.\n")
             out = run(False, cwd=d)
-            self.assertIn("2026-12-04T05-30Z, branch main", out)
+            record = os.path.join(os.path.realpath(repo), ".git", "plumb", "main", "2026-12-04T05-30Z")
+            self.assertIn("- " + shown(record) + ", branch main", out)
             self.assertIn("  > Fix the parse_price crash.", out)
             out = run(False, source="compact", cwd=d)
             self.assertIn("under " + os.path.realpath(os.path.join(repo, ".git")) + "/plumb/ or ", out)
+
+    def test_finds_a_record_in_a_folder_whose_name_holds_a_space(self):
+        # Each root was read as "<root> <git dir>" split at a space, so a checkout under "My Projects" was never
+        # searched. Its path is named only in plain characters, so it shows as such, its opening lines quoted.
+        with tempfile.TemporaryDirectory() as base:
+            d = os.path.join(base, "My Projects")
+            repo = os.path.join(d, "shop")
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+            os.makedirs(os.path.join(repo, ".git", "plumb", "main"))
+            with open(os.path.join(repo, ".git", "plumb", "main", "2026-12-04T05-30Z"), "w") as f:
+                f.write("Fix the parse_price crash.\n")
+            out = run(False, cwd=d)
+            self.assertIn("- a path with other characters, branch main", out)
+            self.assertIn("  > Fix the parse_price crash.", out)
 
     def test_finds_a_record_kept_in_the_operators_state_directory_where_git_refused_it(self):
         # Claude Code asks before any write under .git outside bypass mode, and a headless run refuses it
@@ -169,7 +195,7 @@ class SessionStart(unittest.TestCase):
             env = {"XDG_STATE_HOME": state, "TMPDIR": tmp}
             out = run(False, cwd=repo, env=env)
             record = os.path.join(state, "plumb", "records", "shop", "main", "2026-12-04T06-00Z")
-            self.assertIn(record + ", branch main", out)
+            self.assertIn(shown(record) + ", branch main", out)
             self.assertIn("  > Add the carrier quote endpoint.", out)
             self.assertNotIn(tmp, out)
             out = run(False, source="compact", cwd=repo, env=env)

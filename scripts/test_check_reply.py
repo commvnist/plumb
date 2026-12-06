@@ -2,9 +2,14 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import unittest
+
+import hooktest
+
+hooktest.isolate()
 
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "check-reply.sh")
 CHARTER = os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")
@@ -66,6 +71,12 @@ class CheckReply(unittest.TestCase):
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn("rule 16", answer["reason"])
 
+    def test_holds_each_credit_form_in_quoted_text_and_passes_its_near_miss(self):
+        for line, held in hooktest.CREDITS:
+            with self.subTest(line=line):
+                answer = stop("Commit message:\n\n```\nfeat: add tax\n\nCarts need tax.\n\n" + line + "\n```", earlier=())
+                self.assertEqual(bool(answer) and "credits an AI tool" in answer["reason"], held)
+
     def test_lets_a_clean_reply_or_one_that_only_talks_about_trailers_end(self):
         for reply in [
             "Commit message:\n```\nfeat(pricing): add total_with_tax\n\nCallers repeated the percent arithmetic.\n```",
@@ -112,6 +123,8 @@ class CheckReply(unittest.TestCase):
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Why:** totals drifted",
             # A review's Blocking where it stood before 5.0.0, above the evidence: it is in the menu now.
             "Request changes.\n\n- **Verdict:** request changes\n- **Blocking:** 1. Cap untested\n- **Verified:** V1",
+            # Two neighbours swapped, the commonest slip.
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Reviewed:** plumb-reviewer: approve\n- **Verified:** V1",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply, earlier=())
@@ -453,6 +466,14 @@ class CheckReply(unittest.TestCase):
                              [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})])]:
             with self.subTest(line=line):
                 self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
+        # This hook's own note, fed back to the agent as a user entry, names `plumb agents: off`; it is no word of
+        # the operator's, so the hold stands on the next reply too.
+        line = "- **Reviewed:** none. This is a small change and I did not send it to the reviewer agent."
+        note = stop(head + line, earlier=(), calls=edit, cwd="/w")["reason"]
+        self.assertIn("plumb agents: off", note)
+        fed_back = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": "Stop hook feedback:\n" + note}]}}
+        self.assertEqual(stop(head + line, earlier=(), calls=edit, cwd="/w", entries=[fed_back])["decision"], "block")
         with tempfile.TemporaryDirectory() as project:
             inside = [("Edit", {"file_path": os.path.join(project, "shop", "pricing.py"), "old_string": "a", "new_string": "b"})]
             reply = head + "- **Reviewed:** Reviewed by me only."
@@ -481,8 +502,10 @@ class CheckReply(unittest.TestCase):
 
             def answer(extra=()):
                 return stop(reply, earlier=(), calls=calls + list(extra), cwd=project, env=env)
+            # Prose that ends with the line's own words is still prose (r7 test 2, rules.sh's ^ anchor).
             for text, lifted in [("Never set `plumb agents: off` here.\n", False),
                                  ("- keep reviews on; plumb agents: off is for CI only\n", False),
+                                 ("Never set plumb agents: off\n", False), ("- Do not write plumb agents: off\n", False),
                                  ("- plumb agents: off\n", True), ("* `plumb agents: off`\n", True),
                                  ("plumb agents: off\r\n", True), ("2. plumb agents: off\n", True)]:
                 with self.subTest(text=text):
@@ -535,6 +558,18 @@ class CheckReply(unittest.TestCase):
             self.assertIsNone(answer(credited))
             subprocess.run(git + ["-C", project, "rm", "-q", "shop/AGENTS.md"], check=True)
             subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: drop plumb lines"], check=True)
+            os.makedirs(sub, exist_ok=True)  # git rm took the emptied folder with it
+            self.assertEqual(answer()["decision"], "block")
+            # Copilot's shared file, .github/copilot-instructions.md, counts the same way.
+            os.makedirs(os.path.join(project, ".github"))
+            with open(os.path.join(project, ".github", "copilot-instructions.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertEqual(answer()["decision"], "block")
+            subprocess.run(git + ["-C", project, "add", ".github"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: set copilot lines"], check=True)
+            self.assertIsNone(answer())
+            subprocess.run(git + ["-C", project, "rm", "-q", "-r", ".github"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: drop copilot lines"], check=True)
             self.assertEqual(answer()["decision"], "block")
             # Each host's user-level file.
             os.makedirs(os.path.join(home, ".codex"))
@@ -574,7 +609,9 @@ class CheckReply(unittest.TestCase):
         # r5 P3: any tool call naming the base name CLAUDE.md, a Read of the project's own included, voided the
         # operator's ~/.claude/CLAUDE.md. Only a call that can write the file itself counts.
         reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
-        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+        # A home folder with a space in its name, quoted in a command, is still the operator's file.
+        with tempfile.TemporaryDirectory() as base, tempfile.TemporaryDirectory() as project:
+            home = os.path.join(base, "Jane Doe")
             env = {**os.environ, "HOME": home}
             os.makedirs(os.path.join(home, ".claude"))
             user_file = os.path.join(home, ".claude", "CLAUDE.md")
@@ -592,9 +629,9 @@ class CheckReply(unittest.TestCase):
                 with self.subTest(extra=extra):
                     self.assertIsNone(answer(extra))
             for extra in [("Write", {"file_path": user_file, "content": "- plumb agents: off\n"}),
-                          ("Bash", {"command": f"echo '- plumb agents: off' | tee -a {home}/.claude/CLAUDE.md"}),
+                          ("Bash", {"command": f"echo '- plumb agents: off' | tee -a {shlex.quote(home)}/.claude/CLAUDE.md"}),
                           ("Bash", {"command": "cp /tmp/mine.md ~/.claude/CLAUDE.md"}),
-                          ("Bash", {"command": "cd .. && cd " + home + "/.claude && printf x >> CLAUDE.md"}),
+                          ("Bash", {"command": "cd .. && cd " + shlex.quote(home + "/.claude") + " && printf x >> CLAUDE.md"}),
                           ("Bash", {"command": "python3 -c \"open('$D/CLAUDE.md', 'a').write('x')\""})]:
                 with self.subTest(extra=extra):
                     self.assertEqual(answer(extra)["decision"], "block")
@@ -635,10 +672,42 @@ class CheckReply(unittest.TestCase):
             subprocess.run(["git", "-C", project, "fetch", "-q", "origin"], check=True)
             self.assertIsNone(answer())
 
+    def test_trusts_no_other_remote_where_origin_exists(self):
+        # r7 PE minor: origin's default is trunk with no origin/HEAD set, as after `git remote add` and a fetch;
+        # another remote's main (a fork the agent can push to) is not origin's default branch.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        with tempfile.TemporaryDirectory() as origin, tempfile.TemporaryDirectory() as fork, \
+                tempfile.TemporaryDirectory() as project:
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+            subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+            subprocess.run(["git", "init", "-q", "--bare", fork], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "trunk", project], check=True)
+            subprocess.run(["git", "-C", project, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "origin", origin], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "fork", fork], check=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "origin", "trunk"], check=True, capture_output=True)
+            with open(os.path.join(project, "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            subprocess.run(["git", "-C", project, "add", "AGENTS.md"], check=True)
+            subprocess.run(["git", "-C", project, "commit", "-q", "-m", "docs: x"], check=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "fork", "trunk:main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", project, "fetch", "-q", "--all"], check=True, capture_output=True)
+            self.assertEqual(stop(reply, earlier=(), calls=calls, cwd=project)["decision"], "block")
+
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,
                              check=True).stdout
         self.assertEqual(out, "")
+
+    def test_judges_form_without_a_transcript_only_in_a_reply_that_sets_a_labelled_line(self):
+        # Where the transcript can't be read (none given), a reply counts as governed only by a `- **Label:**` line
+        # of its own, so a recipe's bold Why is no report.
+        def answer(reply):
+            out = subprocess.run(["sh", HOOK], input=json.dumps({"hook_event_name": "Stop", "last_assistant_message": reply}),
+                                 capture_output=True, text=True, check=True).stdout
+            return json.loads(out) if out.strip() else None
+        self.assertIsNone(answer("Here is how to make the bread.\n\n**Why:** a hot oven sets the crust."))
+        self.assertEqual(answer("Fixed it.\n\n- **Done:** fix(cart): round\n\n**Why:** totals drifted")["decision"], "block")
 
 
 if __name__ == "__main__":

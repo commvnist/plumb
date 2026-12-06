@@ -6,6 +6,10 @@ import subprocess
 import tempfile
 import unittest
 
+import hooktest
+
+hooktest.isolate()
+
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "after-push.sh")
 REMINDER = "charter rule 19"
 
@@ -38,7 +42,7 @@ def said(out):
 
 class AfterPush(unittest.TestCase):
     def test_a_dry_run_sends_nothing_and_is_not_reminded(self):
-        for command in ("git push --dry-run -u origin feat/tax", "git push -n origin feat/tax"):
+        for command in ("git push --dry-run -u origin feat/tax", "git push -n origin feat/tax", "(cd svc && git push -n)"):
             with self.subTest(command=command):
                 self.assertEqual(run(command, stderr=" * [new branch]      feat/tax -> feat/tax", output=""), "")
         # A message naming the flag is not the flag.
@@ -48,6 +52,10 @@ class AfterPush(unittest.TestCase):
         cases = [
             ("git push -u origin fix/tax", " * [new branch]      fix/tax -> fix/tax", True),
             ("cd svc && git -C . push", "Everything up-to-date", True),
+            # r7 PE 1: a push word followed directly by ) ; & | or >.
+            ("(cd svc && git push)", "Everything up-to-date", True),
+            ("git push;echo done", "Everything up-to-date", True),
+            ("git push|cat", "Everything up-to-date", True),
             ("git push", "fatal: expected 'acknowledgments', received 'packfile'\n"
                          "warning: push negotiation failed; proceeding anyway with push\n"
                          " * [new branch]      HEAD -> main", True),

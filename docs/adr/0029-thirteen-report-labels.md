@@ -13,7 +13,7 @@ date: 2026-12-06
 Sources for the decision, which was made in the rebuild before this record was written:
 - The charter's Labels bullet (`plumb/skills/plumb/SKILL.md`, Report) and its template, which hold the thirteen labels.
 - The Breaking entries of `## Unreleased` in `plumb/CHANGELOG.md`, which map each removed label to its new home.
-- The rebuild's comparison review of 2026-12-06 (outside this repository), finding E3: twenty labels and a 1,036-word Output section, against a report that needs what was done, how it was verified, what was not, and what the operator must decide.
+- The rebuild's comparison review of 2026-12-06 (`docs/reviews/2026-12-06-rebuild/comparison.md`), finding E3: twenty labels and a 1,036-word Output section, against a report that needs what was done, how it was verified, what was not, and what the operator must decide.
 
 ## Decision drivers
 
@@ -41,7 +41,7 @@ Sources for the decision, which was made in the rebuild before this record was w
 
 - Good, because every label left is one a reply of more than one skill fills, except Verdict, which reviews and audits share.
 - Good, because a review and an audit grade findings the same way (Blocking, Should fix, Suggestion), so the menu reads the same for both.
-- Good, because Should fix also holds a reviewer's finding the author left unfixed, which before had no line in a builder's report.
+- Good, because Should fix also holds a reviewer's Should fix finding the author left unfixed, which before had no line in a builder's report. A Blocking finding still standing goes under Waiting on, since the work stops for it.
 - Bad, because it is a breaking change: a script or instruction file that cites a removed label must be rewritten, which the changelog's Upgrade steps cover.
 
 ### 3. Nine labels
@@ -76,5 +76,7 @@ What ADR 28 decided about numbering stands, restated here: the menu is the lines
 The charter's Labels bullet holds the list. `plumb/hooks/check-reply.sh` (`LABELS`) sends back a reply whose labels are out of this order, and `plumb/hooks/menu.sh` reads the menu from Blocking to Suggestions. `scripts/test_check_reply.py` holds both.
 
 ## More information
+
+The owner accepted this record under the standing grant for the 2026-12-06 rebuild: full authority to rewrite plumb, record its decisions as ADRs, then merge and release.
 
 This record supersedes [ADR 28](0028-a-menu-number-names-one-item-all-session.md) whole, since a change to any part of an accepted record is a new record; ADR 28's numbering decision stands as restated above. ADR 28's status reads `superseded by ADR 29`. It is reopened if replies show a removed label's content lost rather than moved, or if a host's parser needs a label back.

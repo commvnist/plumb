@@ -24,6 +24,7 @@ A fault has shipped once the faulty code is in a released version (a published r
 
 1. **Reproduce.** Read what actually ran before reading any code as the cause: the version or digest, configuration, flags and input of the failing run, from what the system records.
    - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures.
+   - Where a later step uses the rate p, repeat until at least 5 failures are seen, then take p as the lowest rate at which that many failures or more still has a 5% chance (the one-sided 95% Clopper-Pearson bound). For 5 failures in 20 runs, p is 0.104, not 0.25. This prints it for f failures in n runs: `python3 -c "from math import comb; f, n = 5, 20; tail = lambda p: sum(comb(n, i) * p**i * (1 - p)**(n - i) for i in range(f, n + 1)); print(min(j / 10000 for j in range(10001) if tail(j / 10000) >= 0.05))"`
    - Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
    - For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
    - Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
@@ -31,7 +32,7 @@ A fault has shipped once the faulty code is in a released version (a published r
 
 2. **Trace** backward from the symptom: the nearest state that passes (the default branch, an earlier commit) bounds the cause.
    - Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
-   - Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range, so the whole search misjudges a step under 1% of the time.
+   - Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at step 1's rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range. The whole search then misjudges a step under 1% of the time, at 95% confidence.
    - Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
 
 3. **Name the cause** in one sentence. Confirm it by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1 showed. Put both runs under Verified.
@@ -48,9 +49,9 @@ A fault has shipped once the faulty code is in a released version (a published r
    - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
 
 5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. It passes on every run after the fix. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
-   - Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for the failure's rate p. It then still passes on the code before the fix on at most 1 run in 1,000.
+   - Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for step 1's rate p (k = 63 for 5 failures in 20 runs). It then still passes on the code before the fix on at most 1 run in 1,000, at 95% confidence.
    - Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
-   - Give under Verified p and how it was measured, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
+   - Give under Verified the failures and runs p rests on, p, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
    - A test that can fail on the fixed code is no lock.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.

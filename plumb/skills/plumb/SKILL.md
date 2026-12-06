@@ -67,7 +67,7 @@ A rule or skill step not followed as written goes under Decided, with what it ga
 - **Form.** Each labelled line is a bullet starting `- **Label:**`; bold marks nothing else. A fact goes on the first line whose definition it meets. A line with nothing to say is left out, unless its template gives it a `none`.
 - **Plain words.** Write for an operator who hasn't read plumb: no rule numbers or skill names. Code blocks hold only code, output and text to send. A line holds only what the reader would act on or check.
 - **Artifacts** (a document, a pull request description, an issue) keep their skill's parts, in order, each under a heading in the destination's markup.
-- **Numbering.** Items under Blocking, Should fix, Waiting on and Suggestions are numbered so the operator can answer "do 2". New items continue from the session's highest number, else 1. An item that appears again keeps its number and title; no number names two items. Decided, Assumed and Verified items are lettered D1, A1 and V1. Each item opens with a short title. A claim cites its run's V-letter or its read's file:line, else is marked (inferred).
+- **Numbering.** Items under Blocking, Should fix, Waiting on and Suggestions are numbered so the operator can answer "do 2". New items continue from the session's highest number, else 1. An item that appears again keeps its number and title; no number names two items. Decided, Assumed and Verified items are lettered D1, A1 and V1. A claim cites its run's V-letter or its read's file:line, else is marked (inferred).
 - **Text to send.** Text awaiting a yes, or text the work couldn't send, goes whole under Waiting on, nested under its item, with who will read it, fenced in its destination's markup.
 
 **Evidence.** Verified lists every run made for a claim, failed ones included, lettered V1, V2 and so on, in these forms:
@@ -91,6 +91,6 @@ A reply whose skill gives no template ends with these lines, in this order:
 - **Verified:** <each run, lettered V1, V2, … in the Evidence form>
 - **Reviewed:** <the independent review, as plumb-build's step 7 reports it, else why none ran>
 - **Unchecked:** <what the change touches that no run exercised>
-- **Should fix:** <n>. <title>: <each reviewer finding left unfixed, and why> (or none)
+- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
 - **Waiting on:** <n>. <title>: <only what the work stopped for: the step shown whole as a yes needs it, or the question; the recommended answer and why> (or none)
-- **Suggestions:** <n>. <title>: <what a principal engineer sharing this charter would still insist on beyond the diff, and offers to record what was costly to find; ranked, not applied, each with the failure it prevents>
+- **Suggestions:** <n>. <title>: <what a principal engineer sharing this charter would still insist on beyond the diff; ranked, not applied, each with the failure it prevents>

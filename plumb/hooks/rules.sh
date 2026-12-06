@@ -8,8 +8,8 @@
 # itself can't have set it, since a line that lifts a check is no lift if the checked agent can write it:
 # - a project's shared file (CLAUDE.md or AGENTS.md in each folder from <folder> up to the repository's top
 #   level, and .github/copilot-instructions.md) as committed on the remote's default branch: the tracking ref of
-#   origin's HEAD, main or master, else another remote's; HEAD only where the repository has no remote, and
-#   never the working tree's copy or a branch the work itself can commit to;
+#   origin's HEAD, main or master, or where there is no origin, another remote's; HEAD only where the repository
+#   has no remote, and never the working tree's copy or a branch the work itself can commit to;
 # - a personal file the operator keeps (CLAUDE.local.md in those folders, ~/.claude/CLAUDE.md,
 #   ~/.codex/AGENTS.md, ~/.copilot/copilot-instructions.md), read from disk unless a tool call in <transcript>
 #   that can write a file names that file (in_written);
@@ -29,13 +29,15 @@ instructed() {
   # The agent can commit to HEAD and push to its own branch's upstream, so where a remote exists only its default
   # branch counts, as last fetched (its tracking ref): a file that branch holds was trusted by whoever can push to it.
   # That is the operator's team on a shared remote, but on a fork the agent can push to, the agent too, and a local
-  # update-ref can move the tracking ref. With none of those fetched, no shared file counts.
+  # update-ref can move the tracking ref. With none of those fetched, no shared file counts. Where origin exists,
+  # only its refs count: another remote's main (a fork the agent can push to) is not origin's default branch.
   in_base=""
   in_remotes=$(git -C "$in_top" remote 2>/dev/null)
   if [ -z "$in_remotes" ]; then
     in_base=HEAD
   else
-    for in_r in origin $in_remotes; do
+    printf '%s\n' "$in_remotes" | grep -qx origin && in_remotes=origin
+    for in_r in $in_remotes; do
       for in_h in HEAD main master; do
         in_base=$(git -C "$in_top" rev-parse -q --verify "refs/remotes/$in_r/$in_h" 2>/dev/null) && break 2
       done
@@ -109,13 +111,29 @@ in_written() {
         if (w == "git" && rest ~ /^git([[:space:]]+-C[[:space:]]+[^[:space:]]+|[[:space:]]+--no-pager)*[[:space:]]+(log|show|diff|status|grep|blame|rev-parse|ls-files|cat-file|branch[[:space:]]*$|remote[[:space:]]+-v)/) continue
         return 0 }
       return 1 }
-    # Prints where each word naming the file points, a cd in a shell command moving the folder words start in.
-    function names(text, d, shell,    n, i, t, tok) {
-      n = split(text, tok, "[[:space:];&|()<>\"\047=,`]+")
+    # Prints where each of the n words in tok that names the file points, a cd in a shell command moving the
+    # folder words start in.
+    function scan(n, d, shell,    i, t) {
       for (i = 1; i <= n; i++) {
         t = tok[i]
         if (shell && t == "cd" && i < n) { d = resolve(tok[++i], d); continue }
         if (t == ENVIRON["in_b"] || substr(t, length(t) - length(ENVIRON["in_b"])) == "/" ENVIRON["in_b"]) print resolve(t, d) } }
+    # A shell command split into words as the shell quotes them, so a quoted path keeps its spaces.
+    function words(s,    n, i, c, q, w) {
+      n = 0; q = ""; w = ""
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (q != "") { if (c == q) q = ""; else w = w c; continue }
+        if (c == "\"" || c == "\047") { q = c; continue }
+        if (c ~ /[[:space:];&|()<>=,`]/) { if (w != "") tok[++n] = w; w = ""; continue }
+        w = w c }
+      if (w != "") tok[++n] = w
+      return n }
+    # Each word, split at quotes too (a path inside a quoted script), and in a shell command each shell word
+    # (a quoted path with a space in it): a path either reading finds counts.
+    function names(text, d, shell) {
+      scan(split(text, tok, "[[:space:];&|()<>\"\047=,`]+"), d, shell)
+      if (shell) { split("", tok); scan(words(text), d, shell) } }
     index($0, "\"function_call\"") && !index($0, "\"tool_use\"") { print "?"; next }
     { cwd = ENVIRON["in_cwd"]; s = $0
       while (match(s, /"cwd":"[^"]*"/)) { cwd = substr(s, RSTART + 7, RLENGTH - 8); s = substr(s, RSTART + RLENGTH) }

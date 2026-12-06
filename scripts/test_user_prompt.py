@@ -7,6 +7,10 @@ import tempfile
 import re
 import unittest
 
+import hooktest
+
+hooktest.isolate()
+
 HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "plumb", "hooks")
 CHARTER = os.path.join(HOOKS, "..", "skills", "plumb", "SKILL.md")
 

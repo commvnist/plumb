@@ -173,5 +173,5 @@ plumb and are kept, as the README's harm rule says.
 
 | Check | What it can't show now | What would show it |
 |---|---|---|
-| `_built/gate.py`: false landings from reusing the six reproduce runs and from a fresh look at each stage | How far above the nominal 5% a wording with no effect lands; an earlier figure (4% to 8%) had no script behind it and was withdrawn | A seeded simulation in the repository, run on `decide` at main pass rates from 20% to 90%, its rates quoted with the seed |
+| `_built/gate.py`: false landings from reusing the six reproduce runs and from a fresh look at each stage | On one model, `python3 _built/sim_inflation.py` (seed 1, 20,000 trials per rate, `decide` at each stage) measures 3.7% to 7.7% of reproduced cases landing with no effect, for main pass rates from 20% to 90%. It can't show the rate when two models are stratified, each reproducing or not on its own | The same simulation over two models with different pass rates, both arms equal on each |
 | `bf-small-flaky`, `forced` | It passes any test run under a fixed `PYTHONHASHSEED`, whether or not that seed makes the failure happen; a `tool_used` regex sees the command, not its result | A trace grader requiring one seed whose run fails and one whose run passes, held to rows in `scripts/test_graders.py` that must and must not match |

@@ -68,6 +68,7 @@ Each kind below adds to steps 1 to 4.
 - Count the records it will touch first, read-only, without loading what users meet (a replica, a bounded query).
 - Keep what it overwrites, except personal data it exists to erase.
 - Run in bounded batches, each its own transaction. It is done when the same count shows none left.
+- Show it survives a stop: on a copy, kill the real process part way (SIGKILL, never an exception it can catch), rerun it, and show the count reach none with no record changed twice.
 - Rehearse a migration of shared data on a copy of the same size, with personal data masked or synthetic.
 
 **Change process.** Where the project requires an approved change, a freeze or a window, the change waits for it as well. Its change record carries the parts plumb-jira sets for a change. In an incident, a change that restores service takes the process's emergency path; its record may follow but is never skipped.
@@ -84,6 +85,6 @@ Each kind below adds to steps 1 to 4.
 - **Verified:** <each run and read in the Evidence form; each signal as `<signal> (<query>, <share and window>, <events on the changed code>) → <before, or control> → <after>, at <time and zone>`>
 - **Reviewed:** <for code this work wrote, such as a data fix, the independent review>
 - **Unchecked:** <each ask part left unread; each difference between where it was proven and where it runs>
-- **Should fix:** <n>. <title>: <each reviewer finding left unfixed, and why> (or none)
+- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
 - **Waiting on:** <n>. <title>: <the ask from step 2, or the next incident action, whole> (or none)
 - **Suggestions:** <n>. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>

@@ -147,6 +147,8 @@ It reads a merge's own lines too. It works in the repository the push runs in: `
 - a ref it can't find, or one given by a variable or `$(...)` (except `$(git branch --show-current)` and `$(git rev-parse --abbrev-ref HEAD)`, read as `HEAD`);
 - `HEAD` or the default after an earlier git call in the same command that moves HEAD, as in `git switch side && git push`.
 
+A branch the push names by name is read at the commit it held before the command ran, so in `git reset --hard X; git push origin side` on `side`, the commits `X` adds are not read. A push through a git alias (`git -c alias.p=push p`, or one in your git config) is not read as a push: it is neither held nor refused to the reviewer.
+
 #### `check-commit.sh`
 
 - After a commit made on the agent's machine (by commit, revert, cherry-pick, merge or pull), it asks the agent to amend the message where:
