@@ -114,7 +114,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 |---|---|---|---|---|
 | A defect in what this work wrote is part of done | A known defect in new code passed off as a suggestion. | ER "The Standard of Code Review" (no change that worsens code health). | — | Accept it under Waiting on as a known defect. |
 | Code in any phase meets plumb-build's standards, reviewed independently | Spike or debug code skipping the bar and the review. | ER; ABA (evaluator–optimizer). | 3 | `plumb agents: off` makes the review the author's own, said in the first sentence. |
-| A choice expensive to reverse goes through plumb-plan and a record | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | 30 | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
+| A choice expensive to reverse goes through plumb-plan and a record | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | — | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
 | Asking | Questions a read could answer; guesses where a wrong one is costly. | plumb's own judgement: every question costs you a round, every costly guess costs rework. | 25 (asks only at the push) | Say "ask before every assumption". Work stops more often. |
 | When challenged | Folding to pushback without checking, or defending an error. | Agans ("Quit thinking and look"); Zeller. | — | Insist after the evidence is shown; it is redone as yours, under Decided. |
 
@@ -218,12 +218,12 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
 | 1. State the goal as outcomes | Building the wrong thing; requirements nobody can test. | Adzic. | — | Not advised. |
-| 2. Decide only what is expensive to reverse, in the open | Hidden one-way choices; ceremony for cheap ones. | Bezos; MADR; Nygard. | 30 | `- plumb: decision records live in <place>, in <format>.` |
+| 2. Decide only what is expensive to reverse, in the open | Hidden one-way choices; ceremony for cheap ones. | Bezos; MADR; Nygard. | — | `- plumb: decision records live in <place>, in <format>.` |
 | 3. Ask what can go wrong | Designs that fail under load, attack or a data-subject request. | Shostack (STRIDE); SRE "Addressing Cascading Failures"; GDPR Art. 5, 17, 25. | — | Accept a named risk; it is listed as yours. |
 | 4. Sequence the diffs | A long branch that can't ship part way. | Cockburn (walking skeleton); Fowler "Feature Toggles". | — | Not advised. |
 | 5. Have it reviewed | A plan's gaps found only in code. | ER. | 3 | As plumb-build step 7. |
 | 6. Get the yes, then keep the plan current; the plan's own commit | Code built on an unapproved or stale plan; a yes on an uncommitted plan that names no fixed text; the plan's commit sweeping in work the operator staged, or switching their checkout to reach a branch. | MADR (status); charter, A yes (commits by hash); plumb-ship step 2 (how the commit is made). | — | Under plumb-auto the request is the yes once review allows. |
-| records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 30 | The project's record format replaces MADR. |
+| records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | — | The project's record format replaces MADR. |
 | staging.md | Removals that break unseen callers. A response key emptied when the old column stops being written; a constraint or down step assumed, not run. A backfill of missing values only, which leaves a record stale where an old writer changed it. A backfill that maps the old form to the new to find stale records, rewriting what the new code wrote right where that mapping loses information. Reads moved while an old writer can still make a record stale; a renamed column without the old one's constraints. | Fowler ParallelChange; RDB (Rename Column and Split Column: a synchronisation trigger, or both written, during the transition); SWEG "Deprecation"; RFC 8594 (Sunset header); RFC 9745 (Deprecation header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
 | spikes.md, tracker.md | Spike code shipped; estimates read as commitments. | plumb's own judgement: an estimate is only as good as the history behind it. | — | Not advised. |
 
@@ -232,7 +232,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
 | 1. Check what ships | Shipping a commit the checks never ran on; the operator's work stashed to run the base; a base run in a fresh worktree that fails on missing setup, read as the same failure. | SWEG "Continuous Integration"; SLSA (provenance); charter, What needs a yes (the operator's uncommitted work). | 23 | Name a failure to ship with; it needs a yes. |
-| 2. Commit only this change | Your unrelated edits, work you staged, or a secret swept into a commit; your checkout switched to reach the work's branch. | Kernel ("Separate your changes"); OCS Secrets Management; git docs (commit `--only`, worktree `add -b`); charter, What needs a yes (the operator's uncommitted work). | — | Not advised. |
+| 2. Commit only this change | Your unrelated edits, work you staged, or a secret swept into a commit; your checkout switched to reach the work's branch. | Kernel ("Separate your changes"); OCS Secrets Management; git docs (commit `--only`, apply `--cached`); charter, What needs a yes (the operator's uncommitted work). | — | Not advised. |
 | 3. Commit as the person answerable | A tool's identity on the shared branch; trailers certifying for someone. | DCO. | 25 | Name an identity in the request. |
 | 4. Write the message | Messages that say what, not why; a reason invented for the record. | Beams; CC; charter rule 13 for the reason's source. | — | The project's commit form replaces Conventional Commits; the commit check follows history's form where most of the last 20 subjects use another. |
 | 5. Branch and keep history clean | Review noise in history; rewrites that lose work; fixups reported as folded when Git before 2.44 ignored `--autosquash` without `-i`. | git docs (fixup, autosquash); Git 2.44 release notes; charter rule 13 (the versions the project supports). | — | `- plumb: work lands on main.` |
@@ -319,6 +319,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 6. Get an independent review | Unattended work never seen by a second reader. | ABA (evaluator–optimizer). | 3 | `plumb agents: off`. |
 | 7. Record what was learned | A task rewriting the instructions for every later session. | ACC. | — | Add the line yourself. |
 | What going on alone allows; Where the task works; Task state | Unattended steps beyond the branch; your checkout touched; state lost at a compaction. | LLM LLM06; ACC (worktrees); ALR (state outside the context). | — | Name extra steps in the request. |
+| The task's worktree under `${XDG_STATE_HOME:-$HOME/.local/state}/plumb/worktrees/`, folder mode 0700 | An unattended task stalled or its checks hollowed by where its worktree sits. Under `.git/`, Claude Code prompts on every edit and no allow rule pre-approves it, and Jest finds no test under a path holding `/.git/`. Claude Code's exempt `.claude/worktrees/` sits inside the checkout, where its tests, linters and `git status` see the worktree's files. A sibling of the checkout lies outside every folder a host allows, among files others own. The state folder sits outside all three, and Claude Code (`additionalDirectories`) and Codex (`writable_roots`) can each allow it. | Claude Code docs, "Choose a permission mode" (protected paths, 2026-12); jest-haste-map `VCS_DIRECTORIES` (Jest 29.7.0); XDG Base Directory Specification (`XDG_STATE_HOME`). | — | Give the task a checkout in the request. |
 
 ## Agents
 

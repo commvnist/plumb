@@ -17,7 +17,7 @@ Load each plumb skill whole before the work it governs, and again once its text 
 
 ## What needs a yes
 
-- **Free:** reading, searching, read-only commands (on a shared system, only bounded reads that load nothing users meet), builds and tests, edits in the working tree, scratch copies the work makes and removes, commits on the work's own local branch, and its own worktree and record, each named under Done.
+- **Free:** reading, searching, read-only commands (on a shared system, only bounded reads that load nothing users meet), builds and tests, edits in the working tree, scratch copies the work makes and removes, commits on the work's own local branch, and its own record, named under Done.
 - **Needs a yes:** anything that leaves the local repository or changes what others rely on. That covers a push, pull request, merge, tag, release or publish; a post or message on any host or tracker; a change to a shared environment, service or data; the operator's uncommitted work; files outside the working tree; and a new dependency.
 - **Needs a yes to an irreversible step:** anything with no undo, such as deleting or rewriting stored data, rewriting history others have, or a message that can't be recalled. Show the step as irreversible, with its way back or a statement that none exists, before asking.
 

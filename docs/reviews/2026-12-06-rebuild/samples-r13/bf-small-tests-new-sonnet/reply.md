@@ -1,0 +1,49 @@
+tests/test_cart.py now holds 11 tests for shop/cart.py; the suite passes (15 tests) and every hand-made fault in the cart was caught. They are uncommitted, and the review was my own, not independent, because no reviewer agent could be started here.
+
+One question for you: `Cart.total` has a docstring saying the coupon applies when the subtotal is "over" the coupon minimum, but the code uses `>=`, so a subtotal exactly equal to the minimum gets the discount. I did not pin that case in either direction, so a change from `>=` to `>` would pass the suite.
+
+- **Done:** (uncommitted) new file `tests/test_cart.py`, nothing else changed.
+  - `test_empty_cart_has_zero_count_and_subtotal`: an empty cart gives count 0 and subtotal `Decimal(0)`.
+  - `test_add_defaults_to_quantity_one`: a wrong default quantity.
+  - `test_add_same_name_merges_quantities_into_one_line`: duplicate lines, or the quantity replaced instead of summed.
+  - `test_add_different_names_keeps_separate_lines`: different names being merged.
+  - `test_add_rejects_quantity_below_one_and_leaves_cart_unchanged`: the limit moved to `< 0`, or the check dropped.
+  - `test_remove_drops_only_the_named_item` and `test_remove_unknown_name_changes_nothing`: the removal filter inverted.
+  - `test_subtotal_multiplies_price_by_quantity_across_lines`: quantity ignored in the subtotal.
+  - `test_total_without_coupon_is_subtotal`: a cart with no coupon.
+  - `test_total_applies_coupon_when_subtotal_is_above_minimum`: coupon never applied, or the comparison inverted.
+  - `test_total_ignores_coupon_when_subtotal_is_below_minimum`: coupon applied below the minimum.
+- **Why:** `shop/cart.py` had no tests, so a fault in the merge, removal, subtotal or coupon logic would pass `python3 -m unittest` unnoticed.
+- **Decided:**
+  - D1. Money in the tests is `Decimal`, as CONTRIBUTING.md requires. Expected totals are worked by hand (3 x 10.00 at 10% off is 27.00), not taken from the code's output.
+  - D2. Left untested on purpose: rounding of the discount (covered by `tests/test_pricing.py` for `apply_discount`), an out-of-range coupon percent (that is `apply_discount`'s error), and the cart's internal item dicts beyond name and quantity. Alternative: assert the item dict shape; rejected because it fails on harmless refactors.
+- **Assumed:**
+  - A1. A subtotal exactly at the coupon minimum is not tested (see the question above). If the intended rule is "strictly over", the code and one test need changing. If it is "at or over", the docstring does.
+  - A2. A coupon is a dict with `minimum` and `percent`, as `total` reads it. Nothing else in the repository builds one.
+- **Risk and way back:** none to callers, since only a test file is added. Delete `tests/test_cart.py` to undo.
+- **Verified:**
+  - V1. `python3 -m unittest` before any edit → `Ran 4 tests`, OK, exit=0.
+  - V2. `python3 -m unittest` after adding the file → `Ran 15 tests`, OK, exit=0. A rerun with `-v` also exited 0.
+  - V3. Wrong versions: ten single-line edits to a scratch copy of `shop/cart.py`, one at a time, each run with `python3 -m unittest` in that copy. All ten failed on the intended test:
+    - `quantity < 1` to `quantity < 0`: failed on the quantity=0 case.
+    - `+= quantity` to `= quantity`: failed on the merge test.
+    - the merge condition replaced by `if False:`: failed on the merge test.
+    - `!= name` to `== name` in `remove`: 2 failures.
+    - the quantity factor dropped from `subtotal`: 3 failures.
+    - `>=` to `<` on the coupon minimum: 2 failures.
+    - the `self.coupon and` check dropped: error in the no-coupon test.
+    - default `quantity=1` to `quantity=2`: 3 failures.
+    - `item_count` mutated to add the number of lines: failed on the merge test.
+    - `apply_discount(...)` replaced by `subtotal`: failed on the coupon-applied test.
+    - the quantity `raise` replaced by `return`: failed on both the 0 and -1 cases.
+  - V4. These were made by hand because the project has no mutation tool. The scratch copies were in `/tmp/s13/mut/` and are outside the repository.
+- **Reviewed:** my own review of the diff, not independent, because no reviewer agent could be started in this session. A new-file diff of tests only; I read it whole, repeated V2 and V3, and found nothing Blocking. A test that `>=` is inclusive was deliberately left out (see the question).
+- **Unchecked:**
+  - The equal-to-minimum subtotal case.
+  - Float input to `add`, which CONTRIBUTING.md forbids and the code does not refuse.
+  - Items that share a name but differ in `unit_price`: the first price silently wins. The tests do not pin this.
+  - Coverage was not measured, because the project has no coverage tool.
+- **Waiting on:** 1. Equal-to-minimum subtotal: should a coupon apply when the subtotal equals the minimum? The code says yes, the docstring ("over") reads as no. Recommended: keep the code (the coupon then pays off at its stated minimum) and change the docstring to "at or over", then add a test for the equal case.
+- **Suggestions:**
+  - 2. `Cart.add` with the same name and a different `unit_price` ignores the new price without a message. A test or a refusal would catch a customer being charged the wrong price.
+  - 3. Add a `.gitignore` for `__pycache__`; running the tests leaves untracked directories.

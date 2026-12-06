@@ -130,6 +130,8 @@ MUTANTS = [
      "grep -E '.'"),
     ('G68', G, "/^[A-Za-z0-9._\\/@{}~^-]+$/ && !/^-/ && !seen[$0]++",
      "/^[A-Za-z0-9._\\/@{}~^-]+$/ && !seen[$0]++"),
+    ('G69', G, 'logs --all "$first" ""',
+     'logs --all "" ""'),
     ('G47', G, '$1 == "commit" { print "unread\\t" brought; next }',
      ''),
     ('G48', G, 'if [ "$t" = "~" ]; then',

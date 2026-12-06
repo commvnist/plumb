@@ -45,7 +45,7 @@ Sources for the decision, which was made in the rebuild before this record was w
 
 - Good, because each sentence states one checkable property in plain words.
 - Good, because "the strongest alternative and why it lost" rules out naming a straw alternative.
-- Good, because "correct first, then clear, then small" keeps ADR 17's order of priority as a sentence of its own.
+- Good, because it keeps the base charter's "Correct first, then clear, then small" as a sentence of its own.
 - Bad, because a text that quotes ADR 17's sentence (plumb/README.md did) must be rewritten.
 
 ## Decision outcome

@@ -343,8 +343,8 @@ author=$(git -C "$dir" log -1 --format='%an <%ae>')
 if printf '%s\n' "$author" | grep -Eiq '(\[bot\] <|<(noreply@(anthropic|openai)\.com|[^>]*\[bot\]@[^>]*|[0-9]+\+copilot@users\.noreply\.github\.com)>$)'; then
   note="$note Its author (git log -1 --format='%an <%ae>') is a tool's or a bot's identity rather than the person answerable for the work; this branch can go on under it, but ask the operator under Waiting on which identity the merge carries, as plumb-ship says, and set it only once they name one."
 fi
-# A body paragraph that opens with a report label (Why:, Decided:) reads as a footer to git's trailer parser,
-# and plumb-ship has each paragraph open with a sentence.
+# plumb-ship has each body paragraph open with a plain sentence, never a report label; a one-word label
+# (Why:, Decided:) also reads as a footer to git's trailer parser.
 if printf '%s\n' "$body" | grep -Eq '^(Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions):'; then
   note="$note A body paragraph opens with a label (Why:, Decided:); open each with a plain sentence about the change, as plumb-ship says."
 fi

@@ -2,10 +2,10 @@
 
 import json
 import os
-import re
 import shlex
 import subprocess
 import tempfile
+import time
 import unittest
 
 import hooktest
@@ -62,13 +62,6 @@ def run(tool, tool_input, transcript_lines, prefix=None, extra=None, ascii=True)
     finally:
         os.unlink(t.name)
     return json.loads(out)["hookSpecificOutput"] if out else None
-
-
-def worktree(git_dir, slug):
-    # The work's worktree as plumb-ship's step 2 makes it, under the git directory given.
-    with open(os.path.join(ROOT, "skills", "plumb-ship", "SKILL.md")) as f:
-        where = re.search(r'`git worktree add -b <branch> "\$\(git rev-parse [^)]*\)(/[^"]*)" <base>`', f.read()).group(1)
-    return git_dir + where.replace("<slug>", slug)
 
 
 def held(tool, tool_input, transcript_lines):
@@ -268,14 +261,6 @@ class CharterGate(unittest.TestCase):
         self.assertIn("plumb-build, plumb-build's dependencies.md and plumb-test aren't loaded",
                       decision["permissionDecisionReason"])
         self.assertFalse(held("Edit", {"file_path": "/w/app/models.py"}, [LOADED, build, test]))
-        # r12 PE 1(d): in the work's own worktree, each edit is held as the same edit in the checkout is, never as
-        # one to the record.
-        wt = worktree("/w/.git", "feat-x")
-        for path in ["package.json", "db/migrations/0007_total_cents.py", "app/models.py", "plumb/skills/x.md"]:
-            for lines in ([LOADED], [LOADED, build, test], [LOADED, build, test, read("dependencies.md"), read("migrations.md")]):
-                with self.subTest(path=path, loaded=len(lines)):
-                    self.assertEqual(run("Edit", {"file_path": f"{wt}/{path}"}, lines),
-                                     run("Edit", {"file_path": f"/w/{path}"}, lines))
         # Codex names the file in apply_patch's text.
         patch = {"input": "*** Begin Patch\n*** Update File: requirements.txt\n@@\n-a==1\n+a==2\n*** End Patch"}
         self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
@@ -908,6 +893,23 @@ class CharterGate(unittest.TestCase):
             subprocess.run(["git", "-C", d, "checkout", "-q", "old"], check=True)
             decision = run("Bash", {"command": "git push"}, [LOADED], extra={"cwd": d})
             self.assertIn("past the newest 32 MB of diff it reads", decision and decision["permissionDecisionReason"] or "")
+
+    def test_reads_the_other_refs_up_to_32_mb_past_what_head_holds(self):
+        # r13 PE m1: the second pass read HEAD's commits again, so 20 MB on HEAD used up the other refs' 32 MB.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            for branch, lines, hours in [("side", 150000, 1), ("main", 200000, 2)]:
+                # Newer than the credential on side, so it is read last: 15 MB on side, then 20 MB on main.
+                subprocess.run(["git", "-C", d, "checkout", "-q", branch], check=True)
+                with open(os.path.join(d, f"{branch}.txt"), "w") as f:
+                    f.write(("x" * 99 + "\n") * lines)
+                when = f"@{int(time.time()) + hours * 3600} +0000"
+                subprocess.run(git + ["-C", d, "add", f"{branch}.txt"], check=True)
+                subprocess.run(git + ["-C", d, "commit", "-q", "-m", "chore: regenerate"], check=True,
+                               env={**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
+            decision = run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": d})
+            self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
 
     def test_holds_gh_repo_create_push_whose_commits_add_a_credential(self):
         # r9 sec M4: gh runs its own git push of HEAD from --source, which no hook sees.

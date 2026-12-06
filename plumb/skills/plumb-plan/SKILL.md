@@ -52,7 +52,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
 
-Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch, as plumb-ship's steps 2 and 3 say, written from the start in the worktree step 2 makes where it makes one. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Under Done, name the branch.
+Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch, as plumb-ship's steps 2 and 3 say. Where the checkout isn't on that branch, leave the plan uncommitted and ask for the branch under Waiting on, as plumb-ship's step 2 says. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Under Done, name the branch.
 
 After the yes, a further commit sets the plan's status and each accepted record's.
 
@@ -77,7 +77,7 @@ It opens with its status, owner, approvers and dated changes. Then these heading
 
 The document carries the plan; the reply reports on it.
 
-- **Done:** <the plan's path, commit, branch and status, any worktree with the command that removes it, its number of steps, and each decision record written; or that the plan is the body above>
+- **Done:** <the plan's path, commit, branch and status, its number of steps, and each decision record written; or that the plan is the body above>
 - **Why:** <the problem and whom it hurts, in one sentence>
 - **Decided:** D1. <title>: <the choice>, over <the strongest alternative>, because <the drivers it wins on>; gives up <what that alternative offered>; record <its path, or none and why>
 - **Assumed:** A1. <title>: <the reading, its support, and the requirement or step that changes if it is wrong>

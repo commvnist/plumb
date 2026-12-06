@@ -243,34 +243,6 @@ class SessionStart(unittest.TestCase):
             self.assertNotIn("fix the crash", out)
             self.assertIn("plumb read no record in .git/plumb:", out)
 
-    def test_lists_only_records_beside_the_works_own_worktree(self):
-        # r12 PE 1(a, b, e): with the worktree under the record folder, its files were listed as records, one made
-        # under umask 002 hid every record, and the records' removal command deleted the worktree.
-        with open(os.path.join(ROOT, "skills", "plumb-ship", "SKILL.md")) as f:
-            add = re.search(r'`(git worktree add -b <branch> "[^"]*" <base>)`', f.read()).group(1)
-        with open(os.path.join(ROOT, "skills", "plumb", "record.md")) as f:
-            remove = re.search(r'`(rm -r "\$\(git rev-parse --git-common-dir\)/plumb")`', f.read()).group(1)
-        for umask in ("022", "002"):
-            with self.subTest(umask=umask), tempfile.TemporaryDirectory() as d:
-                subprocess.run("git init -q -b main . && git -c user.name=t -c user.email=t@example.org commit -q "
-                               "--allow-empty -m init && git branch feat/x && mkdir sub", shell=True, cwd=d, check=True)
-                subprocess.run("umask 077; mkdir -p .git/plumb/feat/x && printf 'fix the crash\\nStatus: open\\n' "
-                               "> .git/plumb/feat/x/2026-12-06T10-00Z", shell=True, cwd=d, check=True)
-                # Made from a subfolder, as an agent may, and holding newer files than the record.
-                subprocess.run(f"umask {umask}; " + add.replace("<branch>", "feat/y").replace("<slug>", "feat-y")
-                               .replace("<base>", "main") + " -q 2>/dev/null || exit 1; cd \"$(git worktree list --porcelain "
-                               "| sed -n 's/^worktree //p' | tail -n 1)\" && for i in 1 2 3 4 5 6; do echo $i > m$i.py; done", shell=True, cwd=os.path.join(d, "sub"),
-                               check=True)
-                out = run(False, cwd=d)
-                self.assertIn(".git/plumb/feat/x/2026-12-06T10-00Z, branch feat/x:\n  > fix the crash", out)
-                self.assertNotIn("m1.py", out)
-                self.assertNotIn("read no record", out)
-                subprocess.run(remove, shell=True, cwd=d, check=True)
-                listed = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=d, capture_output=True,
-                                        text=True, check=True).stdout
-                self.assertIn("/feat-y\n", listed)
-                self.assertNotIn("prunable", listed)
-
     def test_offers_no_resume_of_a_record_whose_work_was_reported(self):
         # A record stays until its change lands, which no later session sees happen; one marked reported is
         # finished as far as the work goes, so offering to resume it is a needless question.

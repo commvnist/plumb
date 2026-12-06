@@ -20,14 +20,13 @@ Before work of these kinds, load its file:
    - A working tree is equal when `git diff --quiet HEAD` exits 0 and `git status --porcelain` lists only files the checks write.
    - Without such a run, the checks go under Unchecked.
    - A failure the change caused blocks it. A failure shown on the base too ships only on a yes that names it.
-   - Run the base in a worktree of it, never by stashing the operator's work. Install there, and in the work's own worktree (step 2) before a run there counts, by the project's command, and copy in the untracked configuration the run needs, first. Compare the failure's text, not only its status, so a setup failure isn't read as the same one.
+   - Run the base in a worktree of it, never by stashing the operator's work. Install there by the project's command, and copy in the untracked configuration the run needs, first. Compare the failure's text, not only its status, so a setup failure isn't read as the same one.
    - Where a plan's test strategy covers the work, each check it says must pass before shipping needs its run under Verified.
 2. **Commit only this change,** leaving the operator's checkout and staged work as they are.
-   - Commit only this change's paths, on the work's branch: `git add -- <paths>` for new files, then `git commit --only -- <paths>`. Anything else staged stays staged and out of the commit.
-   - Where a file also holds edits that aren't this change's, and `git diff --cached --quiet` exits 0, stage only this change's hunks (`git diff -- <path>` cut to them, then `git apply --cached <patch>`) and commit with plain `git commit`. With anything staged, ask under Waiting on.
-   - Where the branch checked out isn't the one step 5 gives the work, the one it merges into included, never switch. Where the work will commit (a plan, commits asked for, several diffs), do it from its first edit in a new worktree on its branch: `git worktree add -b <branch> "$(git rev-parse --path-format=absolute --git-common-dir)/plumb_worktrees/<slug>" <base>`.
-   - Work already done in such a checkout goes there by its own hunks alone, new files included (`git diff --binary HEAD -- <path>` cut to them; `git diff --no-index --binary /dev/null <file>`), by `git -C <worktree> apply --3way <patch>`; resolve any conflict, then commit and go on there. Under Done, name the copy left in the checkout and the command that removes it (`git apply -R <patch>`), run only on a yes.
-   - Under Done, name the worktree's path and the command that removes it (`git worktree remove <path>`).
+   - Commit on the work's branch (step 5). Where the checkout is on another branch, ask under Waiting on before creating or switching to it, and never switch unasked: `git switch -c <branch>` moves the operator's checkout and carries their uncommitted edits along.
+   - Commit only this change's paths: `git add -- <paths>` for new files, then `git commit --only -- <paths>`. Anything else staged stays staged and out of the commit.
+   - Where a file also holds edits that aren't this change's, `--only` would commit them too. In that case, only while `git diff --cached --quiet` exits 0, stage the change's other paths whole (`git add -- <paths>`) and only this change's hunks of that file (`git diff -- <path>` cut to them, then `git apply --cached <patch>`).
+   - Check that `git diff --cached --name-only` lists only the change's paths and `git diff --cached` holds only its hunks, then commit with plain `git commit`, never `--only`. With anything staged before, ask under Waiting on.
    - Read the diff the commit holds against the change, and for secrets and personal data with the project's scanner where it has one. Leave out what it finds; a secret already pushed is compromised (plumb-operate).
    - Make one logical change per commit, revertible alone. A breaking change is always its own commit.
    - Let the project's hooks run, and sign where it signs. Fix a refused commit at its cause, or report it blocked.
@@ -37,7 +36,7 @@ Before work of these kinds, load its file:
    - Once answered, re-author the unpushed commits under that identity (`git rebase --exec 'git commit --amend --no-edit --reset-author' <base>`, with that identity configured for the repository).
    - Add a trailer that certifies something in a person's name (`Signed-off-by`, `Reviewed-by`) only on their yes, after they have seen what it certifies.
 4. **Write the message,** as Commit messages says.
-5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there. The shared branch is the one the team's work merges into, usually the default. A repository with no remote has no shared branch: commit on the branch checked out, with no worktree.
+5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there. The shared branch is the one the team's work merges into, usually the default. A repository with no remote has no shared branch: commit on the branch checked out.
    - Name it by the project's convention, else `<type>/<slug>`, or `<type>/<KEY>-<slug>` with an issue key.
    - Stack later work on it until its review starts. After that, new work gets its own branch.
    - Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`), so no commit narrates the review. Without `-i`, Git before 2.44 folds nothing and still exits 0. Show under Verified that `git log --format=%s <base>..` lists no `fixup!` subject.
