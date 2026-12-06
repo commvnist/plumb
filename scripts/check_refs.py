@@ -14,7 +14,7 @@ write_cases.py), optionally with the grader that measures it. The cases that gra
 name theirs by hand in plumb/evals/_built/guards.json. When that text is gone, the check fails until the
 case is changed or removed with it.
 
-Every numbered rule and step that no case guards is listed in scripts/unguarded.txt, so a new line
+Every numbered rule and step (its line and the bullets nested under it) that no case guards is listed in scripts/unguarded.txt, so a new line
 without a case is seen in review: the check fails until the list matches, which --update rewrites.
 An unguarded line is owed a case, not first to cut.
 
@@ -98,6 +98,19 @@ def numbered(text, section):
         if inside and m:
             items[int(m.group(1))] = m.group(2).rstrip(".:,")
     return items
+
+
+def item_text(text, n):
+    """The text of the numbered item n: its numbered line and the indented lines nested under it, since a step's
+    bullets are part of that step."""
+    lines = text.splitlines()
+    start = next(i for i, l in enumerate(lines) if NUMBERED.match(l) and l.startswith(f"{n}. "))
+    body = [lines[start]]
+    for line in lines[start + 1:]:
+        if line.strip() and not line[0].isspace():
+            break
+        body.append(line)
+    return "\n".join(body)
 
 
 def headings(text):
@@ -189,8 +202,8 @@ def main(update):
     unguarded = []
     for name, items in [("plumb", rules)] + sorted(steps.items()):
         for n, title in sorted(items.items()):
-            line = next(l for l in texts[name].splitlines() if NUMBERED.match(l) and l.startswith(f"{n}. "))
-            if not any(e[0] == name and e[1] in line for entries in guards.values() for e in entries):
+            body = item_text(texts[name], n)
+            if not any(e[0] == name and e[1] in body for entries in guards.values() for e in entries):
                 unguarded.append(f"{name} {n}: {title}")
 
     current = {"charter rules": {str(k): v for k, v in rules.items()},

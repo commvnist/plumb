@@ -42,6 +42,15 @@ class DeadLinks(unittest.TestCase):
         self.assertTrue(check_refs.names_a_part("Dependencies", check_refs.parts(whole)))
         self.assertIn("Pinned.", whole)
 
+    def test_a_step_holds_the_bullets_nested_under_it(self):
+        # A guard on a phrase in a step's bullet guards that step; the next step and the text after the list don't
+        # count as its.
+        text = "## Steps\n\n1. **Plan.**\n   - Cut the thinnest slice.\n\n   More.\n2. **Build.** Code.\nAfter.\n"
+        self.assertIn("thinnest slice", check_refs.item_text(text, 1))
+        self.assertIn("More.", check_refs.item_text(text, 1))
+        self.assertNotIn("Code.", check_refs.item_text(text, 1))
+        self.assertNotIn("After.", check_refs.item_text(text, 2))
+
     def test_a_link_to_a_missing_folder_is_reported(self):
         root = repo({"docs/reviews/README.md": "Samples are in [samples/](samples/).\n"})
         self.assertEqual(check_refs.dead_links(root), ["docs/reviews/README.md: [samples/](samples/) names nothing"])
