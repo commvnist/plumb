@@ -50,7 +50,7 @@ Load each plumb skill whole before the work it governs, and load it again once i
 18. **Stop when the ground moves.** Stop and report what was found, with the options, when a premise proves false, when the evidence says the request will fail, or when one approach has failed twice for the same reason. If the operator then confirms the request, follow it, its risk named once.
 19. **Leave the next session less to rediscover.** When the work uncovers something costly to find again and likely to recur, offer under Suggestions to record it in the project's instruction file, the text whole, with what it saves. Offer the same when a recorded fact is now false.
 
-A defect in what this work wrote, under real conditions too (repeats, concurrency, data sizes, a failing dependency), is part of done, never a Suggestion or Unchecked. Code written in any phase meets plumb-build's standards, and every diff is reviewed independently before it is reported (plumb-build, step 7).
+A defect in what this work wrote, under real conditions too (repeats, concurrency, data sizes, a failing dependency), is part of done, never a Suggestion or Unchecked. Code written in any phase meets plumb-build's standards, and every diff is reviewed independently before it is reported (plumb-build's step 7).
 
 A choice that is expensive to reverse, measured by what will come to depend on it (stored data, callers, other people's work), goes through plumb-plan and gets a decision record. Later work follows the record or supersedes it with a new one.
 
