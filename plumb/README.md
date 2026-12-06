@@ -10,7 +10,7 @@ Every change is the smallest complete diff that does the job, proven by evidence
 
 ## Usage
 
-No command starts plumb: ask for the work in plain words, in any session where plumb is installed, and the session loads the charter and the skill for each phase the work reaches. Asked "Prices typed with thousands separators, like 1,200.50, crash checkout. Fix parse_price.", it fixes the code, has the change reviewed and ends with the report shown under [Flow](#flow); answer its Waiting on line first.
+No command starts plumb: ask for the work in plain words, in any session where plumb is installed, and the session loads the charter and the skill for each phase the work reaches. Asked "Prices typed with thousands separators, like 1,200.50, crash checkout. Fix parse_price.", it fixes the code, has the change reviewed, leaves it uncommitted in your checkout and ends with the report shown under [Flow](#flow).
 
 ## Skills
 
@@ -23,7 +23,7 @@ No command starts plumb: ask for the work in plain words, in any session where p
 | `plumb-debug` | fix | Evidence to root cause to origin fix to a regression test |
 | `plumb-refactor` | maintain | Behaviour-preserving restructuring in small green steps |
 | `plumb-review` | review | Verdict plus concrete, ranked findings; changes nothing |
-| `plumb-ship` | release | Commits locally on the work's own branch; pull requests, review feedback, merges, hotfixes, changelogs and releases only when asked |
+| `plumb-ship` | release | Commits, pull requests, review feedback, merges, hotfixes, changelogs and releases, each only when asked |
 | `plumb-operate` | operate | Deploys, rollouts, flags, data fixes, alerts, runbooks, rotations, incidents, postmortems and retirement of a running system, one watched, reversible step at a time |
 | `plumb-docs` | document | READMEs, guides, reference, architecture docs, data-built reports and skills agents load, every example run on the commit it describes |
 | `plumb-audit` | maintain | Read-only repository or test-suite audit, ranked |
@@ -64,43 +64,65 @@ Every reply has one layout: a plain sentence with the result, then the body wher
 
 A line holds only what you would act on or check beyond the opening sentence, never a project default, a rule followed or a step you didn't ask for; a line whose template gives a none says exactly none when it has nothing (Waiting on; Reviewed says why no review ran); the charter's Report (`skills/plumb/SKILL.md`) is the full definition.
 
-Work that reaches a second review round, a second diff or a wait on you keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file at `plumb/<branch>/<start time>` in git's shared directory of the repository (`git rev-parse --git-common-dir`: `.git` in a plain clone, the main clone's in a worktree), outside your working tree and never committed. Where the host refuses writes there, the file goes at `plumb/records/<repository folder>/<branch>/<start time>` under your state directory (`$XDG_STATE_HOME`, else `~/.local/state`), in folders only you can read. The file names each repository the work changes. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed once what the work changed has landed or been dropped. [skills/plumb/record.md](skills/plumb/record.md) is the full definition.
+Some work keeps a record: work that reaches a second review round or a second diff, or waits on you with its own steps unfinished (a push or pull request alone doesn't count). It keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file at `plumb/<branch>/<start time>` in git's shared directory of the repository (`git rev-parse --git-common-dir`: `.git` in a plain clone, the main clone's in a worktree), outside your working tree and never committed. Where the host refuses writes there, the file goes at `plumb/records/<repository folder>/<branch>/<start time>` under your state directory (`$XDG_STATE_HOME`, else `~/.local/state`), in folders only you can read. The file names each repository the work changes. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed once what the work changed has landed or been dropped. A record whose work you finished by hand stays until you remove it: `rm -r "$(git rev-parse --git-common-dir)/plumb"`, run in the repository, removes all of its records, and `plumb/records/<repository folder>` under your state directory holds the others. Removing one loses only its resume point. [skills/plumb/record.md](skills/plumb/record.md) is the full definition.
 
 An answer, explanation or diagnosis changes nothing, so it has no Done, Risk and way back or Reviewed to write. A pull request description uses the report's labels as headings, from Why to Unchecked with Reviewed aside, after a Where to start heading for a change with several parts to read. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. A later reply keeps each earlier item's number and title and numbers new items on from the highest the session has used, so a number you send names one item for the whole session, whichever reply you read it in. On Claude Code, each request you send also gives the agent the session's 20 highest menu numbers, with their titles. That way "do 3" still names its item after a compaction has removed the reply that gave it, as long as 3 is among those 20. Its tests pass, but no real session that compacted has yet been run to show it works there. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; R1 and S1 a plan's requirements and steps, T1 an explanation's trace), so you overturn a choice by its letter (D2), and the work built on it is redone. Each item you can answer opens with a short title. A line holding several items gives each its own line.
 
-A report for a small change reads like this. The work committed on a branch of its own, which needs no yes, and stopped before the push, which does:
+A report for a small change reads like this. You asked only for the fix, so the work leaves it uncommitted and stops before shipping it, which needs your yes:
 
-Typed prices with thousands separators, like 1,200.50, now parse instead of crashing; the fix is committed on `fix/parse-price` and not pushed.
+Typed prices with thousands separators, like 1,200.50, now parse instead of crashing; the fix is uncommitted in your checkout.
 
-- **Done:** fix(pricing): accept thousands separators in typed prices (4e1c0d2 on `fix/parse-price`, unpushed); record at `.git/plumb/fix/parse-price/2026-12-06T09-12Z`
+- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted)
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
 - **Decided:** D1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** A1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
-- **Risk and way back:** a typed price with grouping commas, such as 1,200.50, raised and now parses, for customers at checkout; a price without a comma reaches `Decimal` as the same text as before, since the only new step (shop/pricing.py:10) removes grouping commas alone (argued; V1 runs four such prices); reverting the commit undoes it
+- **Risk and way back:** a typed price with grouping commas, such as 1,200.50, raised and now parses, for customers at checkout; a price without a comma reaches `Decimal` as the same text as before, since the only new step (shop/pricing.py:10) removes grouping commas alone (argued; V1 runs four such prices); discarding the change, or reverting it once committed, undoes it
 - **Verified:**
   - V1: `python3 -m unittest > /tmp/v1.txt 2>&1; echo "exit=$?"` → `exit=0`, `Ran 6 tests`, `OK`
-  - V2: the fix reverted in a scratch worktree, so your checkout is untouched: `git worktree add -q --detach /tmp/pp-v2 4e1c0d2 && git -C /tmp/pp-v2 checkout -q 4e1c0d2~1 -- shop/pricing.py && (cd /tmp/pp-v2 && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator) > /tmp/v2.txt 2>&1; echo "exit=$?"` → `exit=1`, `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
-  - V3: every comma stripped, in a scratch worktree: `git worktree add -q --detach /tmp/pp-v3 4e1c0d2 && sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' /tmp/pp-v3/shop/pricing.py && (cd /tmp/pp-v3 && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma) > /tmp/v3.txt 2>&1; echo "exit=$?"` → `exit=1`, `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
-  - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
+  - V2: the new tests on the code before the fix, in a scratch worktree, so your checkout is untouched: `git worktree add -q --detach /tmp/pp-v2 HEAD && cp tests/test_pricing.py /tmp/pp-v2/tests/ && (cd /tmp/pp-v2 && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator) > /tmp/v2.txt 2>&1; echo "exit=$?"` → `exit=1`, `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
+  - V3: every comma stripped, in a scratch worktree: `git worktree add -q --detach /tmp/pp-v3 HEAD && cp shop/pricing.py /tmp/pp-v3/shop/ && cp tests/test_pricing.py /tmp/pp-v3/tests/ && sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' /tmp/pp-v3/shop/pricing.py && (cd /tmp/pp-v3 && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma) > /tmp/v3.txt 2>&1; echo "exit=$?"` → `exit=1`, `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
+  - new test `test_parses_thousands_separator`: red on the code before the fix (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on 4e1c0d2; nothing to fix
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on the uncommitted change (review 4e1c0d2); nothing to fix
 - **Unchecked:** the checkout form that calls `parse_price`, which no test drives
-- **Waiting on:** 1. Push and open a pull request: push `fix/parse-price` to `origin` and open a pull request into `main` titled `fix(pricing): accept thousands separators in typed prices`, with this description, which the reviewers read; recommended, since the suite (V1) and the review pass on 4e1c0d2.
+- **Waiting on:** 1. Ship it: commit the change on a new branch `fix/parse-price`, push it to `origin`, and open a pull request into `main` titled `fix(pricing): accept thousands separators in typed prices`. The reviewers read this description. Recommended, since the suite (V1) and the review pass on this change.
 
   ```markdown
-  Without this, a typed price with grouping commas, such as 1,200.50,
-  raises decimal.InvalidOperation: parse_price passed the text to
-  Decimal with the commas still in it.
+  A typed price with grouping commas, such as 1,200.50, now parses
+  instead of crashing checkout.
 
+  ## Why
+  Without this, a typed price with grouping commas raises
+  decimal.InvalidOperation: parse_price passed the text to Decimal
+  with the commas still in it.
+
+  ## Decided
   A comma is accepted only before a group of three digits. Stripping
   every comma would read "1,50", a European decimal comma, as 150.
 
-  Typed prices are taken to use a dot as their decimal mark, as
-  1,200.50 does; "1,50" keeps raising rather than reading as 1.50.
+  ## Assumed
+  Typed prices use a dot as their decimal mark, as 1,200.50 does;
+  "1,50" keeps raising rather than reading as 1.50.
+
+  ## Risk and way back
+  A price with grouping commas raised and now parses, for customers
+  at checkout. Any other price reaches Decimal as the same text as
+  before. Reverting this commit undoes it.
+
+  ## Verified
+  Run on this commit's tree:
+  - `python3 -m unittest` → exit 0, Ran 6 tests, OK
+  - test_parses_thousands_separator on the code before the fix →
+    exit 1, decimal.InvalidOperation, FAILED (errors=1)
+  - test_rejects_decimal_comma with every comma stripped → exit 1,
+    InvalidOperation not raised, FAILED (failures=1)
+
+  ## Unchecked
+  The checkout form that calls parse_price, which no test drives.
   ```
 - **Suggestions:** 2. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-The reply ends with everything you can order, numbered once: reply "do 1 2" to push, open the pull request and take the format hint. Nothing leaves your machine until you answer Waiting on; overrule a choice or an assumption by its letter (D1, A1).
+The reply ends with everything you can order, numbered once: reply "do 1 2" to commit, push, open the pull request and take the format hint. Nothing leaves your machine until you answer Waiting on; overrule a choice or an assumption by its letter (D1, A1).
 
 Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits take the form the project's configuration or its last 20 subjects use, else Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
@@ -112,7 +134,7 @@ Each of these is on purpose:
 - **It goes on only through the diffs you named.** Diffs your request names, or an accepted plan's steps, are built in order, each its own commit, reviewed before the next builds on it, with no stop between them unless a rule needs your word; a diff it proposes itself (a refactor first) waits for you. Ask for `plumb-auto` and it runs a whole task to the end, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in its record; each later session names it to you, and resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
 - **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines unless the project keeps them (see [Keeping an AI credit](../README.md#keeping-an-ai-credit)). Plumb commits under the identity git is configured with and never sets one itself. Where that identity names a tool, a model or a bot, commits stay on your machine and plumb asks you which identity to use before the first push, then re-authors the unpushed commits under it, so nothing leaves your machine under a tool's name.
-- **It commits without asking, but only locally.** Commits on the work's own branch (a new one where you are on the branch it merges into) need no yes, since nothing has left your machine. It never pushes, opens a pull request, merges or deploys unasked, and won't add a dependency without a yes.
+- **It leaves a single change uncommitted unless asked.** A fix, test or refactor stays in your working tree for you to read. It commits where you or the project's rules ask, where work spans several diffs, and under `plumb-auto`. Those commits go on the work's own branch (a new one where you are on the branch it merges into) and need no yes, since nothing has left your machine. It never pushes, opens a pull request, merges or deploys unasked, and won't add a dependency without a yes.
 - **It starts `docs/adr/` itself** in a project that keeps no decision records, in the record's own diff, and says so under Decided; decline it and the record goes in the commit body instead.
 - **It doesn't fold when you push back.** Question a choice and it checks again: if you're right it says what was wrong and where else the same mistake appears. If what you ask rests on a fact about the code that isn't true, it shows you the line and waits. Ask for something it can see failing and it follows you, naming the risk once.
 
@@ -139,9 +161,9 @@ What each role needs, to help you spend where it counts:
 
 Every reply that started an agent says which model each ran on, or that it ran on your tool's default when the tool doesn't report which, so you can see what a run cost and spot a setting that didn't take.
 
-A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), `~/.copilot/copilot-instructions.md` (Copilot CLI). Plumb reads the line wherever your tool loads it.
+A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), `~/.copilot/copilot-instructions.md` (Copilot CLI). Plumb reads the line only where the work can't have written it. Those places are your user-level files, and `CLAUDE.local.md` from the session's folder up to the repository's top level unless the session wrote it. They also include the project's `CLAUDE.md`, `AGENTS.md` and `.github/copilot-instructions.md` as committed on the default branch (`origin/HEAD`, else the branch's upstream, else `HEAD` where there is no remote). A line in an uncommitted edit, or only on another branch, is ignored.
 
-To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it. Saying so in the session ("skip the review") turns the review off for that session. On Claude Code, the end-of-turn check that asks for a missing review reads the line only where the work can't have written it: your user-level files, `CLAUDE.local.md` from the session's folder up to the repository's top level, and the shared files as committed on the default branch, never an uncommitted edit; [What the hooks run and read](../README.md#what-the-hooks-run-and-read) lists each.
+To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it. Saying so in the session ("skip the review") turns the review off for that session. On Claude Code, the end-of-turn check that asks for a missing review reads `off` from the same places; [What the hooks run and read](../README.md#what-the-hooks-run-and-read) lists each.
 
 ## Status
 

@@ -31,10 +31,10 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 ## Hotfix
 
 A hotfix is a fix released for the version serving now, ahead of the default branch's next release.
-- Start from the tag of the version serving now, never from the default branch's head, which holds unreleased changes.
-- Land the fix on the default branch first, with its usual review and checks.
-- Carry it to the release line that tag belongs to with `git cherry-pick -x`, as Release lines says; a line with no branch gets one from that tag.
-- Release it as that line's next patch version, cut from the line's branch.
+1. Reproduce the fault on the tag of the version serving now, never on the default branch's head, which holds unreleased changes.
+2. Land the fix on the default branch, with its usual review and checks.
+3. Cherry-pick it with `git cherry-pick -x` onto the branch of the release line that tag belongs to, as Release lines says. A line with no branch gets one made from that tag.
+4. Release it as that line's next patch version, cut from the line's branch.
 
 ## Security releases
 

@@ -67,6 +67,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 ## Beyond the diff
 
+- Leave a single diff uncommitted unless the request, the project's rules or plumb-auto ask for a commit, and say so under Done. Work planned as several diffs commits each one, as charter rule 2 says.
 - A request that goes past the diff (commit it, open a pull request, deploy it) reaches another skill. Load plumb-ship before packaging the change, and plumb-operate before changing a live system.
 - Build a request unrelated to a change still in progress in a worktree of its own (`git worktree add`), from the commit it will land on. Leave that change exactly as it was, and say under Done where it waits.
 

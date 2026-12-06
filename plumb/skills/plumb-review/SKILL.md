@@ -25,7 +25,8 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
    - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
    - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
-   - Install by the project's own command from the commit's lockfile. Name under Unchecked what still differs from the author's setup.
+   - Install what the runs need by the project's own command from the commit's lockfile. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
+   - Name under Unchecked what still differs from the author's setup.
    - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
    - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.

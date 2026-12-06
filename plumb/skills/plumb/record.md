@@ -4,6 +4,8 @@ Part of the plumb charter. Read it whole before the record's first entry, and ag
 
 A record is a file that holds long work's state and evidence outside the conversation. A compaction replaces the conversation with a summary, and a summary's account of a run is not its result. The record is what the work resumes from and what its report is written from.
 
+A wait on the operator starts a record only while the work's own steps are unfinished. A report whose only open items are a push or a pull request starts none.
+
 ## Where it lives
 
 - Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on.
@@ -50,3 +52,5 @@ A session that finds a record it was not asked to resume writes nothing to it. I
 ## Removing it
 
 Remove the file, and only that file, once what the work changed has landed or been dropped. Tell landed from dropped by the tree's content, not by a branch's name, because a squash merge leaves the branch unmerged. Work that changed nothing removes its record once its report is given.
+
+The operator may remove records by hand at any time, losing only the resume point they hold. `rm -r "$(git rev-parse --git-common-dir)/plumb"`, run in the repository, removes all of its records. Records kept under the state directory are at `${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/<repository folder>`.

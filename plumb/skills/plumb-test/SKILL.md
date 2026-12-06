@@ -14,6 +14,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 - [data.md](data.md): code whose output another component reads, a test built from live data, or a change that meets tests already in the suite.
 - [approaches.md](approaches.md): code not testable as it stands, an interface people reach by keyboard or assistive technology, a claim about inputs no run covers, or test-first work.
 - [pruning.md](pruning.md): merging, rewriting or deleting tests already in the suite, or auditing a suite.
+- [review.md](../plumb-build/review.md): each diff of tests or code, before the report.
 
 ## Steps
 
@@ -74,7 +75,7 @@ Make every wrong version in a scratch copy outside the checkout, because restori
 
 A reply whose main work is tests ends with these lines, in this order:
 
-- **Done:** <the commit subject, or uncommitted>; each test added or changed, by name, with the fault it catches
+- **Done:** <the commit subject, or (uncommitted) as plumb-build's Beyond the diff says>; each test added or changed, by name, with the fault it catches
 - **Decided:** D1. <title>: <each outcome chosen where nothing set it, each expected value changed, each surviving mutant left, with the strongest alternative>
 - **Assumed:** A1. <title>: <each reading of intended behaviour taken without asking, its support, and what changes if it is wrong>
 - **Verified:** <each red run with its wrong version, then each green run, lettered V1, V2, …>

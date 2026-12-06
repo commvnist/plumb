@@ -14,9 +14,11 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 While users are being hurt now, plumb-operate's mitigation comes first; this skill then finds the cause.
 
-A fault has shipped once it has run where users meet it.
+A fault has shipped once the faulty code is in a released version (a published release, or a deploy users meet). A report from a user doesn't by itself make it shipped.
 
 **Proportion.** Every step applies to every failure, except three parts that apply only once the fault has shipped: bisecting in step 2, step 4, and the introducing commit and release lines under Why. A failure in code that hasn't shipped needs none of the three.
+- A shipped fault whose cause the reproduction already shows in one place (a one-line fix) needs no bisect: `git log -L` on its lines finds the introducing commit.
+- Such a fault still gets step 4 wherever it could have written, sent or exposed something; it skips step 4 only where it could not.
 
 ## Steps
 
@@ -38,7 +40,8 @@ A fault has shipped once it has run where users meet it.
    - Asked only why, stop here and offer the fix.
 
 4. **Measure what it already did.** Find what the fault wrote, sent or exposed since it shipped (records, messages, caches, copies downstream), by a read-only query or search given with its count.
-   - A read on a live store goes under Waiting on, whole, with the load it adds, for a yes.
+   - A read-only query on a live store is free where it is bounded (by an index, a limit or a plan alone) or runs on a replica, and puts no load users meet, as plumb-operate says.
+   - A read that may load what users meet goes under Waiting on, whole, with the load it adds, for a yes.
    - Say, with the read that shows it, whether the fixed code repairs that damage on its next run.
    - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
    - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
@@ -66,7 +69,7 @@ The result sentence gives, for the reported class of input, what it should get, 
 
 - **Why** carries:
   - the cause and the runs that confirmed it;
-  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with `git bisect log` under Verified; else the search that found none;
+  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with `git bisect log` (or the `git log -L` run) under Verified; else the search that found none;
   - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
   - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
 - **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
@@ -79,6 +82,7 @@ A date written as 2026-02-29 now raises ValueError naming its field instead of b
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
 - **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4 to V6), released in v2.3.0 and v2.4.0 (V7)
+- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before (V3); discarding the change undoes it, and it writes no stored data
 - **Verified:**
   - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
@@ -87,7 +91,7 @@ A date written as 2026-02-29 now raises ValueError naming its field instead of b
   - V5: `git worktree add /tmp/w/bad 4e1c0d2a9b7f && cp tests/test_dates.py /tmp/w/bad/tests/ && cd /tmp/w/bad && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year
   - V6: `git worktree add /tmp/w/parent 4e1c0d2a9b7f^ && cp tests/test_dates.py /tmp/w/parent/tests/ && cd /tmp/w/parent && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
   - V7: `git tag --contains 4e1c0d2a9b7f > /tmp/w/tags.txt 2>&1; echo "exit=$?"` → exit=0, v2.3.0, v2.4.0
-  - V8: `psql "$STAGING_DB_URL" -c "EXPLAIN SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'" > /tmp/w/plan.txt 2>&1; echo "exit=$?"` → exit=0, Seq Scan on imports (rows=1180000)
-- **Reviewed:** independent review on Sonnet 5.5: approve, no findings
+  - V8: a plan only, which reads no rows and so puts no load on staging: `psql "$STAGING_DB_URL" -c "EXPLAIN SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'" > /tmp/w/plan.txt 2>&1; echo "exit=$?"` → exit=0, Seq Scan on imports (rows=1180000)
+- **Reviewed:** the plumb-reviewer agent on Sonnet 5.5: approve, on the uncommitted change (review 9c41e7a2d0b5); no findings
 - **Waiting on:** 1. Count what it already stored: run `SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'` read-only on the live store, a full scan of about 1.2 million rows by its plan on the staging copy (V8), since a leading wildcard uses no index; the fixed code repairs none of these rows
 </example>

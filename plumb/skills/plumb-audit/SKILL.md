@@ -21,7 +21,7 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
    - Follow each trace an auditor hands out to its end, here or by the auditor of the area it entered; else list it under Unchecked with where it stopped.
 4. **Audit the code,** in modes `code` and `both`. Each item needs a run or a file:line; a control the code needs and lacks is a finding, never an Unchecked area.
    - **Security:** against the project's standard, else OWASP ASVS 5.0 at Level 1, or Level 2 where the system holds personal data, money or credentials. Report each chapter the system has a surface for, with the reads and runs behind it. Trace untrusted input from where it enters; use the OWASP Top 10 as a cross-check, not the standard.
-   - **Secrets:** in the tree and its whole history, by location, never by value. A secret ever pushed is compromised; hand it to plumb-operate.
+   - **Secrets:** in the tree and its whole history, by location, never by value. A secret ever pushed is compromised until revoked. Cite the provider's validity check or the operator's word for each one shown revoked or expired, and hand every other to plumb-operate.
    - **Dependencies:** each one at the version shipped against its ecosystem's advisory database or the project's scanner, and whether the project's code reaches the vulnerable part.
    - **Pipelines:** against SLSA's build track: token scope, outside code run with secrets, anything fetched by a floating reference, and whether a build's output can be traced to its source.
    - **Defects:** bugs the system can produce, each shown by a run or a trace from its input.
@@ -37,9 +37,9 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
 
 A grade says what leaving the code as it is would do. A finding that would fit any repository is no finding.
 
-- **Blocking.** Left as it is, the code causes, or lets someone cause, a failure users or data can meet now: an exploitable vulnerability, a reachable vulnerable dependency, a secret ever pushed, a path that loses or exposes data, a pipeline that runs outside code with secrets.
+- **Blocking.** Left as it is, the code causes, or lets someone cause, a failure users or data can meet now: an exploitable vulnerability, a reachable vulnerable dependency, a pushed secret not shown revoked or expired, a path that loses or exposes data, a pipeline that runs outside code with secrets.
 - **Should fix.** It causes no failure now, but makes failure likelier or change costlier, as the code or its history shows: high-interest debt, risky logic no test would catch breaking, a vulnerable dependency the code doesn't reach, a required ASVS control missing with no reachable exploit, a skipped test with no issue, a flaky test.
-- **Suggestion.** It costs little to leave: low-interest debt, dead code, slow tests, tests to merge.
+- **Suggestion.** It costs little to leave: low-interest debt, dead code, slow tests, tests to merge, a pushed secret shown revoked or expired (rewriting history to remove it is an option).
 
 - Rate a vulnerability on the project's severity scale, else CVSS's qualitative rating with its version, beside its grade.
 - Judge how easily a finding is reached, and write it, as plumb-review's Grades and finding form say. Its fix is the change that removes the failure or pays down the debt.
