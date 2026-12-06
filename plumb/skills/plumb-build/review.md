@@ -1,6 +1,6 @@
 # Plumb: build, review
 
-Part of plumb-build, read whole before step 7 sends a change to the plumb-reviewer agent; plumb-debug, plumb-refactor and plumb-plan send theirs by it too.
+Part of plumb-build, read whole before step 7 sends a change to the plumb-reviewer agent; every plumb skill that sends work for review sends it by this file.
 
 ## Before the first round
 
@@ -42,7 +42,7 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 ## When to stop
 
-- A finding still standing after two rounds goes under Waiting on with both sides' evidence. So does a Blocking finding raised in round 3 or later against code an earlier fix added.
+- A finding still standing after two rounds goes under Waiting on with both sides' evidence.
 - Round 3 is the last. Every finding still standing after it goes under Waiting on, with both sides' evidence.
 - Offer there the choice between a structure that removes that class of defect and the remaining risk, stated under Risk and way back.
 - Don't fix, resend or close such a finding yourself.

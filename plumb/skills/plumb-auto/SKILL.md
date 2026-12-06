@@ -51,7 +51,7 @@ An item keeps one short title in the commit bodies and the report, so `git log -
 An unattended task keeps the charter's record from its first step: after a compaction there is no one to ask.
 
 - The record's head also holds the plan as reviewed, each step's state (pinned, built, committed as `<hash>`, reviewed) and the worktree's path.
-- Where the checkout ends with the session (a host's container), so does the record. If the request covers a push, keep the plan and step states in one comment on the task's pull request. Otherwise the report holds them whole.
+- Where the checkout ends with the session (a host's container), the record ends with it, and the report holds the plan and step states whole. Where the request names opening a pull request, its description holds them too.
 - After a compaction, read the record, the branch's commits and what the worktree holds uncommitted. Run the checks again and go on from the first unfinished step.
 - A new session resumes a task only when the operator's words in it ask for that task.
 

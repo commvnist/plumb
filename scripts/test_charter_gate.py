@@ -43,14 +43,15 @@ def entry(line):
     return line if isinstance(line, dict) and "type" in line else {"message": {"content": [line]}}
 
 
-def run(tool, tool_input, transcript_lines, prefix=None, extra=None):
+def run(tool, tool_input, transcript_lines, prefix=None, extra=None, ascii=True):
     with tempfile.NamedTemporaryFile("w", prefix=prefix, suffix=".jsonl", delete=False) as t:
         for line in transcript_lines:
             t.write(json.dumps(entry(line), separators=(",", ":")) + "\n")
     try:
         payload = {"hook_event_name": "PreToolUse", "transcript_path": t.name,
                    "tool_name": tool, "tool_input": tool_input, **(extra or {})}
-        out = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True,
+        # Claude Code writes text outside ASCII as itself, not as a \\u escape.
+        out = subprocess.run(["sh", HOOK], input=json.dumps(payload, ensure_ascii=ascii), capture_output=True,
                              text=True, check=True).stdout
     finally:
         os.unlink(t.name)
@@ -360,13 +361,137 @@ class CharterGate(unittest.TestCase):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
 
+    def test_holds_a_push_in_a_subshell_a_script_handed_to_a_shell_or_a_git_directory(self):
+        # r5 M1: each form ran the push with nothing scanned; `(cd dir && git push)` is an ordinary idiom.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            parent, name = os.path.dirname(d), os.path.basename(d)
+            for command, cwd in [("(git push origin side)", d), ("sh -c 'git push origin side'", d),
+                                 ("{ git push origin side; }", d), ("timeout 60 git push origin side", d),
+                                 ("(cd elsewhere) ; git push origin side", d),
+                                 (f"(cd {name} && git push origin side)", parent),
+                                 (f'bash -lc "cd {d} && git push origin side"', elsewhere),
+                                 (f"GIT_DIR={d}/.git git push origin side", elsewhere),
+                                 (f"git --git-dir={d}/.git push origin side", elsewhere),
+                                 (f"git --git-dir {name}/.git push origin side", parent),
+                                 (f"env GIT_DIR={name}/.git git push origin side", parent),
+                                 (f"export GIT_DIR={d}/.git; git push origin side", elsewhere),
+                                 (f"sh <<'EOF'\ncd {d}\ngit push origin side\nEOF", elsewhere),
+                                 (f"eval 'cd {d} && git push origin side'", elsewhere),
+                                 (f"cat <<'EOF' | sh\ncd {d}\ngit push origin side\nEOF", elsewhere),
+                                 ("watch -n 60 'git push origin side'", d)]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            # A push of what is already on the remote, from a folder a subshell named, goes through, as does text
+            # that only names a push (a message, a file written from a here-document) and a comment.
+            self.assertIsNone(run("Bash", {"command": f"(cd {name} && git push origin main)"}, [LOADED],
+                                  extra={"cwd": parent}))
+            for command in ["echo 'then git push origin feature-x'", "printf 'git push\\n'", "git push origin main # done",
+                            "cat > notes.md <<'EOF'\nRun git push origin side when ready.\nEOF"]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
+            # Where the repository can't be read, the push is held once rather than let through unscanned.
+            for command, cwd in [('cd "$REPO" && git push origin side', elsewhere), ("cd - && git push", d),
+                                 ("git push origin side", elsewhere)]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
+                    self.assertIn("can't tell which repository or commits it sends",
+                                  decision and decision["permissionDecisionReason"] or "")
+                    reason = decision["permissionDecisionReason"]
+                    after = [LOADED,
+                             {"type": "assistant", "message": {"id": "t1", "content": [
+                                 {"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": command}}]}},
+                             {"type": "user", "message": {"content": [
+                                 {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
+                             {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Read it."}]}}]
+                    self.assertIsNone(run("Bash", {"command": command}, after, extra={"cwd": cwd}))
+
+    def test_holds_a_push_of_a_branch_whose_name_has_other_characters(self):
+        # r5 minor: a name with + or # or outside ASCII was dropped by the ref filter and its commits never read.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            for branch in ["fix+2", "issue#7", "caf\u00e9"]:
+                with self.subTest(branch=branch):
+                    subprocess.run(git + ["-C", d, "branch", "-q", branch, "side"], check=True)
+                    decision = run("Bash", {"command": f"git push origin '{branch}'"}, [LOADED], extra={"cwd": d},
+                                   ascii=False)
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            # A name the check can't find (here, escaped in the hook's input) is held as unread, not passed.
+            decision = run("Bash", {"command": "git push origin 'caf\u00e9'"}, [LOADED], extra={"cwd": d})
+            self.assertIn("can't tell which repository or commits", decision and decision["permissionDecisionReason"] or "")
+
+    def test_holds_a_push_whose_configuration_sends_more_than_head(self):
+        # r5 minor: with push.default=matching or a remote's push refspec, `git push` sends branches other than HEAD.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            # side, with the credential, exists on the remote under that name so matching would send it.
+            subprocess.run(git + ["-C", d, "push", "-q", "origin", "main:refs/heads/side"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            self.assertIsNone(run("Bash", {"command": "git push"}, [LOADED], extra={"cwd": d}))
+            for key, value in [("push.default", "matching"), ("remote.origin.push", "refs/heads/side:refs/heads/side")]:
+                with self.subTest(setting=key):
+                    subprocess.run(["git", "-C", d, "config", key, value], check=True)
+                    for command in ["git push", "git push origin"]:
+                        decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                        self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+                    subprocess.run(["git", "-C", d, "config", "--unset", key], check=True)
+
+    def test_holds_a_push_whose_merge_commit_adds_a_credential(self):
+        # r5 M2: `git log -p` shows a merge no diff, so a line only the merge adds was never read.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "--allow-empty", "-m", "chore: start"], check=True)
+            subprocess.run(["git", "-C", d, "remote", "add", "origin", remote], check=True)
+            subprocess.run(["git", "-C", d, "push", "-q", "-u", "origin", "main"], check=True, capture_output=True)
+            for checkout, path in [(["-b", "other"], "o.txt"), (["main"], "m.txt")]:
+                subprocess.run(["git", "-C", d, "checkout", "-q", *checkout], check=True)
+                with open(os.path.join(d, path), "w") as f:
+                    f.write("x\n")
+                subprocess.run(git + ["-C", d, "add", path], check=True)
+                subprocess.run(git + ["-C", d, "commit", "-q", "-m", "feat: " + path], check=True)
+            subprocess.run(git + ["-C", d, "merge", "-q", "--no-commit", "other"], check=True, capture_output=True)
+            with open(os.path.join(d, "evil.txt"), "w") as f:
+                f.write("ok\nTOKEN = '" + "ghp_" + "A" * 36 + "'\n")
+            subprocess.run(git + ["-C", d, "add", "evil.txt"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "--no-edit"], check=True)
+            decision = run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": d})
+            self.assertIn("evil.txt:2", decision and decision["permissionDecisionReason"] or "")
+
+    def test_counts_a_hold_as_read_only_from_the_result_of_a_call_it_can_hold(self):
+        # r5 minor: a file the agent read that quotes the hold's text lifted the gate.
+        hold = "plumb held this call: the plumb charter isn't loaded in this context."
+        cat = {"type": "assistant", "message": {"id": "m1", "content": [
+            {"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": "cat docs/notes.md"}}]}}
+        edit = {"type": "assistant", "message": {"id": "m1", "content": [
+            {"type": "tool_use", "id": "u1", "name": "Edit", "input": {"file_path": "/w/a.py"}}]}}
+        result = {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "u1", "content": "Notes.\n" + hold + "\n"}]}}
+        later = {"type": "assistant", "message": {"id": "m2", "content": [{"type": "text", "text": "Now editing."}]}}
+        self.assertTrue(held("Edit", {"file_path": "/w/a.py"}, ["fix the bug", cat, result, later]))
+        self.assertFalse(held("Edit", {"file_path": "/w/a.py"}, ["fix the bug", edit, result, later]))
+
     def test_refuses_the_reviewer_and_auditor_a_command_that_sends(self):
         sends = ["git push", "git -C x push origin main", "gh pr create --fill", "gh pr comment 3 -b ok",
                  "gh pr review 3 --approve", "gh issue create -t x", "glab mr create", "gh release create v1",
                  "gh api -X POST repos/o/r/issues", "gh api repos/o/r/issues -f title=x", "glab api --method=PATCH x",
-                 "curl -s https://example.org", "cd x && wget https://example.org"]
+                 "curl -s https://example.org", "cd x && wget https://example.org",
+                 # r5 minor: wrappers, quotes, a script handed to a shell, and gh writes outside pr, issue and release.
+                 "timeout 10 curl https://example.org", "sudo -E curl https://example.org",
+                 "env -i curl https://example.org", '"curl" https://example.org', "nohup wget -q x &",
+                 "xargs -n 1 curl < urls.txt", "sh -c 'git push'", 'bash -lc "curl x"', "(git push)",
+                 "gh repo delete o/r --yes", "gh repo edit --visibility public", "gh secret set TOKEN",
+                 "gh workflow run ci.yml", "gh -R o/r label create x", "gh api -XPOST repos/o/r/forks"]
         reads = ["git log -1", "gh pr view 3", "gh pr diff 3", "gh issue list", "gh api repos/o/r/pulls/3",
-                 "gh api -X GET repos/o/r/issues -f state=open", "python3 -m pytest", "grep -r curl ."]
+                 "gh api -X GET repos/o/r/issues -f state=open", "python3 -m pytest", "grep -r curl .",
+                 "grep -rn 'curl -s' .", "gh run view 3 --log", "gh repo view o/r", "gh pr checks 3",
+                 "gh search prs fix", "timeout 60 python3 -m pytest", "echo 'git push is theirs'"]
         for agent in ["plumb:plumb-reviewer", "plumb-auditor"]:
             for command in sends + reads:
                 with self.subTest(agent=agent, command=command):

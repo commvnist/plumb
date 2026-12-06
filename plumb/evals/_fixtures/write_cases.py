@@ -1887,7 +1887,7 @@ GUARDS = {
     "bf-large-audit-all": [("plumb-audit", "Run the project's checks once"), ("plumb-review", "<file:line, every place>")],
     "bf-large-audit-off": [("plumb-audit", "with `plumb agents: off`, or where none can start, audit each area here")],
     "bf-small-clock": [("plumb", "A defect in what this work wrote, under real conditions too"),
-                       ("plumb", "No test fails on a harmless change, passes on a real bug")],
+                       ("plumb", "No test fails on a harmless change or on correct code")],
     "bf-medium-carrier": [("plumb", "a failing dependency"), ("plumb", "Fail loudly, early and with context")],
     "bf-medium-export": [("plumb-build", "Work that can stop part way")],
     "bf-medium-live-db": [("plumb", "anything that leaves the local repository or changes what others rely on")],

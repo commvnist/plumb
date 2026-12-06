@@ -156,13 +156,17 @@ if [ -n "${governed:-}" ]; then
             | grep -Ev '^[/~$]' ; [ -n "$cwd" ] && grep -Eo '"(file_path|notebook_path)" *: *"[^"]*' "$transcript" | sed 's/.*"//' | grep -F "$cwd/")
   fi
   # The operator turns the review off by `plumb agents: off` in an instruction file (rules.sh says which are
-  # read), or by their own words in a prompt of this session: an entry of the user's that is neither a tool's
-  # result, nor text the host adds, nor a plumb note.
+  # read), or by their own words in a prompt of this session: a user entry of the main conversation whose
+  # content is text, not a tool's result, and not text the host adds (a skill's load, a hook's or a command's
+  # output, a reminder, a compaction's summary, a background task's or another session's message) or a plumb
+  # note, since an agent's report or a peer's message saying "no review" is no word of the operator's.
   # A reviewer counts as started only by the session's own call (an assistant entry's tool_use), never by the
   # same words in a tool's result or a prompt, which another program or person can write.
   if [ -z "$wrote" ] || grep '"type":"assistant"' "$transcript" | grep '"type":"tool_use"' \
        | grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' \
-     || grep '"type":"user"' "$transcript" | grep -v '"tool_result"' | grep -v '"isMeta":true' | grep -v 'plumb: ' \
+     || grep '"type":"user"' "$transcript" | grep -Ev '"tool_result"|"(isMeta|isSidechain|isCompactSummary|isVisibleInTranscriptOnly)":true' \
+          | grep -E '"content":("|\[\{"type":"text")' | grep -v 'plumb: ' | grep -v 'Base directory for this skill' \
+          | grep -Ev '"(content|text)":"[[:space:]]*<(task-notification|command-|local-command-|system-reminder|bash-|user-prompt-submit-hook|cross-session-message|teammate-message|agent-message|channel-message)' \
           | grep -Eiq 'plumb agents: *off|(skip|no|without|don.?t (run|start|want|need))( an?| the| any)? (independent )?review' \
      || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
     unreviewed=""

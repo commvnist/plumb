@@ -24,13 +24,14 @@ A fault has shipped once the faulty code is in a released version (a published r
 
 1. **Reproduce.** Read what actually ran before reading any code as the cause: the version or digest, configuration, flags and input of the failing run, from what the system records.
    - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures.
+   - Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
    - For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
    - Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
    - State what the reported class of input should get, and what sets that (a spec, a doc, the last release). Where nothing does, record a choice under Decided, or ask where a wrong guess reaches users.
 
 2. **Trace** backward from the symptom: the nearest state that passes (the default branch, an earlier commit) bounds the cause.
    - Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
-   - Where the failure is a rate or a measurement, judge each commit by repeated runs against a margin set on the two known ends. For a failure at rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range, so the whole search misjudges a step under 1% of the time.
+   - Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range, so the whole search misjudges a step under 1% of the time.
    - Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
 
 3. **Name the cause** in one sentence. Confirm it by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1 showed. Put both runs under Verified.
@@ -46,9 +47,11 @@ A fault has shipped once the faulty code is in a released version (a published r
    - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
    - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
 
-5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
-   - Where nothing can force it, the test repeats the scenario inside itself k times, k ≥ ln(0.001)/ln(1−p) for step 1's rate p, so it fails before the fix on at least 999 runs in 1,000. Give p, k and the test's run time under Verified.
-   - The test never itself passes and fails on the same code; one that would is no lock.
+5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. It passes on every run after the fix. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
+   - Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for the failure's rate p. It then still passes on the code before the fix on at most 1 run in 1,000.
+   - Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
+   - Give under Verified p and how it was measured, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
+   - A test that can fail on the fixed code is no lock.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
    - Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
@@ -58,7 +61,7 @@ A fault has shipped once the faulty code is in a released version (a published r
    - Place the origin outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails. Then the change here is a workaround, named under Decided, its comment citing the upstream issue and the version that lets it go. Offer the upstream report, on a yes. Exclude only the versions shown broken, never a cap a library's users inherit.
 
 7. **Clean up** the instrumentation and scratch files this session added, then rerun step 1's reproduction. While it fails, the bug isn't fixed.
-   - Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures and Fisher's exact test separates the old and new counts.
+   - Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures, both counts come from runs repeated as step 1's are, and a one-sided Fisher's exact test on them gives a p-value below 0.05.
    - A failure reported from where the code runs for others (a service, a scheduled job, a pipeline) is fixed only once the fix runs there and its signal stays clear over the same exposure. Until then, say the fix is shown in code only, and put the run that would show it there first under Waiting on.
 
 8. **Send the change to the plumb-reviewer agent** as plumb-build's step 7 says, then report as Report says.
@@ -93,5 +96,6 @@ A date written as 2026-02-29 now raises ValueError naming its field instead of b
   - V7: `git tag --contains 4e1c0d2a9b7f > /tmp/w/tags.txt 2>&1; echo "exit=$?"` → exit=0, v2.3.0, v2.4.0
   - V8: a plan only, which reads no rows and so puts no load on staging: `psql "$STAGING_DB_URL" -c "EXPLAIN SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'" > /tmp/w/plan.txt 2>&1; echo "exit=$?"` → exit=0, Seq Scan on imports (rows=1180000)
 - **Reviewed:** the plumb-reviewer agent on Sonnet 5.5: approve, on the uncommitted change (review 9c41e7a2d0b5); no findings
+- **Should fix:** none
 - **Waiting on:** 1. Count what it already stored: run `SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'` read-only on the live store, a full scan of about 1.2 million rows by its plan on the staging copy (V8), since a leading wildcard uses no index; the fixed code repairs none of these rows
 </example>

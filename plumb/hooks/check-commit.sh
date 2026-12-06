@@ -351,22 +351,24 @@ fi
 # Charter rule 17 at the one moment a mechanism is cheap: a commit not yet pushed. Its added lines are matched
 # against credential shapes no ordinary text has, and its added files against the project's ignore rules (a file
 # force-added past them is a tool's state or a secret's usual carrier). The note names file and line, never the value.
-# A merge's own diff is the other branch's work, so only a commit of this work's is read.
-if [ -z "$merged" ]; then
-  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
-  found=$(git -C "$dir" show --format= --no-color --no-ext-diff --no-textconv -U0 HEAD 2>/dev/null \
-    | awk '/^\+\+\+ / { f = substr($0, 7); next }
-           /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
-           /^\+/ { printf "%s:%d\t%s\n", f, n, substr($0, 2); n++ }' \
-    | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | plain)
-  ignored=$(git -C "$dir" show --format= --no-textconv --name-only --diff-filter=A HEAD 2>/dev/null \
-    | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | plain)
-  if [ -n "$found$ignored" ]; then
-    what=""
-    [ -n "$found" ] && what="what looks like a credential at $found"
-    [ -n "$ignored" ] && what="${what:+$what, and }files the project's ignore rules exclude ($ignored)"
-    say "plumb: the commit just made adds $what. Unpushed, it is still private: take it out of the commit before any push, and name it in every reply by where it lives, never by its value (charter rule 17). If it was ever pushed, a credential in it is compromised: load plumb-operate."
-  fi
+# A merge is read by its combined diff (--cc), which holds only the lines the merge itself wrote (a conflict's
+# resolution, a line neither side had), never the other branch's own work.
+SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
+# A combined diff's hunk (@@@) has one column per parent: a line is in the commit where no column removes it,
+# and added by it where a column adds it.
+found=$(git -C "$dir" show --cc --format= --no-color --no-ext-diff --no-textconv -U0 HEAD 2>/dev/null \
+  | awk '/^\+\+\+ / { f = substr($0, 7); next }
+         /^@@/ { match($0, /^@+/); k = RLENGTH - 1; match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
+         /^[-+ ]/ && k { p = substr($0, 1, k); if (p ~ /-/) next
+                         if (p ~ /\+/) printf "%s:%d\t%s\n", f, n, substr($0, k + 1); n++ }' \
+  | grep -E -- "	.*($SECRET)" | cut -f 1 | head -n 5 | plain)
+ignored=$(git -C "$dir" show --format= --no-textconv --name-only --diff-filter=A HEAD 2>/dev/null \
+  | git -C "$dir" check-ignore --no-index --stdin 2>/dev/null | head -n 5 | plain)
+if [ -n "$found$ignored" ]; then
+  what=""
+  [ -n "$found" ] && what="what looks like a credential at $found"
+  [ -n "$ignored" ] && what="${what:+$what, and }files the project's ignore rules exclude ($ignored)"
+  say "plumb: the commit just made adds $what. Unpushed, it is still private: take it out of the commit before any push, and name it in every reply by where it lives, never by its value (charter rule 17). If it was ever pushed, a credential in it is compromised: load plumb-operate."
 fi
 
 [ -n "$note" ] || exit 0

@@ -34,7 +34,7 @@ Before work of these kinds, load its file:
 5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there.
    - Name it by the project's convention, else `<type>/<slug>`, or `<type>/<KEY>-<slug>` with an issue key.
    - Stack later work on it until its review starts. After that, new work gets its own branch.
-   - Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `git rebase --autosquash`), so no commit narrates the review.
+   - Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`), so no commit narrates the review. Without `-i`, Git before 2.44 folds nothing and still exits 0. Show under Verified that `git log --format=%s <base>..` lists no `fixup!` subject.
    - Where the merge keeps commits, show each one passes the checks (`git rebase --exec '<check command>' <base>`).
    - Before a rewrite, keep the old tip under a ref. Show under Verified that `git diff <old tip> <new tip>` holds only what the rewrite was for.
 6. **Open the pull request,** as Pull requests says. Write the title and description to a file, and send them from that file (`--body-file`), never retyped.

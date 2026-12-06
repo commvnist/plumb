@@ -247,6 +247,30 @@ class CheckCommit(unittest.TestCase):
         git(self.repo, "merge", "-q", "ahead")
         self.assertEqual(hook_output(self.repo, "git merge ahead", "Fast-forward"), "")
 
+    def test_reads_the_lines_a_merge_commit_itself_adds_for_a_credential(self):
+        # r5 M2: a merge was never read, so a credential written while concluding one went unnamed. The other
+        # branch's own lines are its commits' work, read when those were made, so they are not named again.
+        key = "ghp_" + "A" * 36
+        git(self.repo, "checkout", "-q", "-b", "side")
+        with open(os.path.join(self.repo, "side.py"), "w") as f:
+            f.write("TOKEN = '" + key + "'\n")
+        git(self.repo, "add", "side.py")
+        git(self.repo, "commit", "-q", "-m", "feat: side")
+        git(self.repo, "checkout", "-q", "-")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "feat: base moved\n\nBody.")
+        git(self.repo, "merge", "-q", "--no-ff", "--no-edit", "side")
+        self.assertNotIn("credential", hook_output(self.repo, "git merge --no-edit side", "Merge made by the 'ort' strategy."))
+        git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+        git(self.repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+        with open(os.path.join(self.repo, "evil.py"), "w") as f:
+            f.write("ok = 1\nTOKEN = '" + key + "'\n")
+        git(self.repo, "add", "evil.py")
+        git(self.repo, "commit", "-q", "--no-edit")
+        out = hook_output(self.repo, "git commit --no-edit")
+        self.assertIn("looks like a credential at evil.py:2", out)
+        self.assertNotIn("side.py", out)
+        self.assertNotIn(key, out)
+
     def test_names_a_credential_or_an_ignored_file_a_commit_adds_by_place_never_value(self):
         key = "AKIA" + "IOSFODNN7EXAMPLE"  # AWS's documented example key, split so no scanner reads this file as one
         with open(os.path.join(self.repo, ".gitignore"), "w") as f:

@@ -103,10 +103,9 @@ class ReviewState(unittest.TestCase):
         self.assertIn("does not apply to HEAD", run.stderr)
         self.assertNotIn("Judge", run.stdout)
 
-    def test_gives_the_changes_patch_on_head_where_git_cant_write(self):
+    def sandboxed(self, run):
         # Objects are read from the repository and written nowhere, as in a sandbox that keeps .git read-only:
         # a read-only object store, or, for root, which ignores that, one in a directory no one can write.
-        hunk = self.write_shared_file()
         objects = os.path.join(self.repo, ".git", "objects")
         if os.geteuid() != 0:
             sandbox, dirs = ENV, [d for d, _, _ in os.walk(objects)]
@@ -118,10 +117,14 @@ class ReviewState(unittest.TestCase):
         else:
             self.skipTest("root, with no directory it can't write")
         try:
-            judge = fields(self.run_script("--hunks", hunk, "change.py", "new.py", env=sandbox))["Judge"]
+            return run(sandbox)
         finally:
             for d in dirs:
                 os.chmod(d, 0o755)
+
+    def test_gives_the_changes_patch_on_head_where_git_cant_write(self):
+        hunk = self.write_shared_file()
+        judge = self.sandboxed(lambda env: fields(self.run_script("--hunks", hunk, "change.py", "new.py", env=env))["Judge"])
         _, patch, _, base = judge.split(" ")
         self.assertEqual(base, git(self.repo, "rev-parse", "HEAD").strip())
         with open(patch) as f:
@@ -131,6 +134,28 @@ class ReviewState(unittest.TestCase):
         self.assertIn("+line 9 the change", text)
         self.assertNotIn("operator's edit", text)
 
+
+    def test_patch_puts_a_new_file_where_it_is_when_run_from_a_subfolder(self):
+        # r5 P1: git diff --no-index names a path as given, so from sub/ a new file landed at the top level once
+        # the reviewer applied the patch to HEAD's tree.
+        os.makedirs(os.path.join(self.repo, "sub"))
+        with open(os.path.join(self.repo, "sub", "new.txt"), "w") as f:
+            f.write("sub/new.txt v1\n")
+        sub = os.path.join(self.repo, "sub")
+
+        def run(env):
+            return subprocess.run(["sh", SCRIPT, "new.txt", "../change.py"], cwd=sub, env=env, capture_output=True,
+                                  text=True, check=True).stdout
+        _, patch, _, base = fields(self.sandboxed(run))["Judge"].split(" ")
+        with tempfile.TemporaryDirectory() as tree:
+            archive = subprocess.run(["git", "archive", base], cwd=self.repo, capture_output=True, check=True).stdout
+            subprocess.run(["tar", "-x", "-C", tree], input=archive, check=True)
+            subprocess.run(["git", "apply", patch], cwd=tree, check=True, capture_output=True)
+            self.assertFalse(os.path.exists(os.path.join(tree, "new.txt")))
+            with open(os.path.join(tree, "sub", "new.txt")) as f:
+                self.assertEqual(f.read(), "sub/new.txt v1\n")
+            with open(os.path.join(tree, "change.py")) as f:
+                self.assertEqual(f.read(), "change.py v2\n")
 
 if __name__ == "__main__":
     unittest.main()

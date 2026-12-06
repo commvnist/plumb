@@ -46,7 +46,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Assert only what the contract fixes. Compare an unordered result as unordered, a number within the contract's tolerance, and an error by its type unless its wording is the contract.
    - The test sets up and removes its own state. It passes alone, in any order and in parallel, and reaches nothing it didn't start.
 
-6. **See it fail, then pass.** Scale the proof charter rule 15 asks for to what the test is said to cover, as Proof below says.
+6. **See it fail, then pass.** Prove the test against each property it is said to cover, as Proof below says.
 
 7. **Run it where it will run.** Run the test with the project's own test command on the state that goes to review, and show it ran by its name or a risen count.
    - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times, capped at a run budget named under Decided (what fits the host's command time limit, say). Report the bound reached: zero failures in N runs put the rate below 3/N at 95% confidence. Put any gap between 3/N and the target under Unchecked.
@@ -81,5 +81,6 @@ A reply whose main work is tests ends with these lines, in this order:
 - **Verified:** <each red run with its wrong version, then each green run, lettered V1, V2, …>
 - **Reviewed:** <the independent review, else why none ran>
 - **Unchecked:** <what the change touches that no test runs, and why it was left>
+- **Should fix:** <n>. <title>: <each reviewer finding left unfixed, and why> (or none)
 - **Waiting on:** <n>. <title>: <a question about intended behaviour that a wrong guess would ship> (or none)
 - **Suggestions:** <n>. <title>: <tests worth adding beyond the request, each with the fault it would catch>

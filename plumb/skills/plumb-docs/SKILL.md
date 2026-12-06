@@ -55,5 +55,6 @@ Read a file beside this one whole as soon as the work is known to need it:
 - **Verified:** <each run and read behind a statement, a guide's clean-environment run, a skill's fresh-session run>
 - **Reviewed:** <the independent review of the diff, else why none ran>
 - **Unchecked:** <each statement or step not run, and why>
+- **Should fix:** <n>. <title>: <each reviewer finding left unfixed, and why> (or none)
 - **Waiting on:** <n>. <title>: <a publish, a post, or an instruction-file line given whole, for a yes> (or none)
 - **Suggestions:** <n>. <title>: <other docs found wrong or missing, each with the failure it prevents>

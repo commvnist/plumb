@@ -180,9 +180,9 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 2. Trace | Guessing a cause instead of narrowing it. | Agans ("Divide and conquer"); Zeller (delta debugging); git-bisect docs. | — | None useful. |
 | 3. Name the cause | A timing change mistaken for a fix. | Zeller (scientific method); Agans ("Change one thing at a time"). | — | Ask for a fix to a suspect; it is marked unconfirmed. |
 | 4. Measure what it already did | Shipping the fix while bad records and exposed data stay unknown. | GDPR Art. 33 (breach notification); SRE "Postmortem Culture" (impact). | — | Decline the read; the damage stays uncounted. |
-| 5. Lock it | The bug returning with no test to catch it. | Beck; Feathers. | — | None useful. |
+| 5. Lock it | The bug returning with no test to catch it; a repeated test whose miss rate is far above its bound because its repeats share state. | Beck; Feathers; the binomial bound (1−p)^k, which holds only for independent repeats. | — | None useful. |
 | 6. Fix at the origin | Suppressing a symptom so the cause hits another input. | Agans; Zeller. | — | Ask for a workaround; it is named under Decided. |
-| 7. Clean up | Debug instrumentation shipped; a fix claimed while the reproduction still fails. | Agans ("If you didn't fix it, it ain't fixed"). | — | None useful. |
+| 7. Clean up | Debug instrumentation shipped; a fix claimed while the reproduction still fails; "rarer than before" claimed on noise. | Agans ("If you didn't fix it, it ain't fixed"); Fisher's exact test, one-sided, since only a drop is claimed. | — | None useful. |
 | 8. Send the change to the plumb-reviewer agent | As plumb-build step 7. | As there. | 3 | As there. |
 | Proportion | A one-line fix in unshipped code carried through bisect, impact reads and release lines. | plumb's own judgement: the introducing commit and the damage done matter only once the fault has shipped. | — | Ask for the full steps. |
 | Example's claims | Agents copying "every valid date parses as before" onto a partial run. | Charter rule 12. | — | None useful. |
@@ -234,7 +234,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 2. Commit only this change | Your unrelated edits or a secret swept into a commit. | Kernel ("Separate your changes"); OCS Secrets Management. | — | None useful. |
 | 3. Commit as the person answerable | A tool's identity on the shared branch; trailers certifying for someone. | DCO. | 25 | Name an identity in the request. |
 | 4. Write the message | Messages that say what, not why; a reason invented for the record. | Beams; CC; charter rule 13 for the reason's source. | — | The project's commit form replaces Conventional Commits; the commit check follows history's form where most of the last 20 subjects use another. |
-| 5. Branch and keep history clean | Review noise in history; rewrites that lose work. | git docs (fixup, autosquash). | — | `- plumb: work lands on main.` |
+| 5. Branch and keep history clean | Review noise in history; rewrites that lose work; fixups reported as folded when Git before 2.44 ignored `--autosquash` without `-i`. | git docs (fixup, autosquash); Git 2.44 release notes; charter rule 13 (the versions the project supports). | — | `- plumb: work lands on main.` |
 | 6. Open the pull request | Titles and bodies retyped and drifting from what was shown; a draft left a draft, so no reviewer is asked. | ER "Writing good CL descriptions"; plumb's own judgement for marking ready at the next read of the checks. | 26 | The project's template wins. |
 | 7. Read the checks after each push | Waiting in a loop; reporting a stale run. | plumb's own judgement: one read, reported, keeps the session moving. | — | None useful. |
 | 8. Answer every review point | Fixes that answer one point and break another; replies posted unasked. | ER "Handling reviewer comments". | — | None useful. |

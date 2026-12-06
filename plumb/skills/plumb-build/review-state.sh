@@ -38,14 +38,18 @@ else
       && git commit-tree "$tree" -p HEAD -m review 2>/dev/null); then
     echo "Judge: $commit"
   else
-    # A path HEAD doesn't hold is new: git diff shows it only against the empty file.
+    # A path HEAD doesn't hold is new: git diff shows it only against the empty file, and names it as given, so
+    # it is diffed from the top level by its name there, as git diff HEAD names the others, wherever this runs.
     patch="$dir/change.patch"
     : > "$patch"
+    top=$(git rev-parse --show-toplevel)
     for path in "$@"; do
       if git cat-file -e "HEAD:./$path" 2>/dev/null; then
         git diff --binary HEAD -- "$path" >> "$patch"
       else
-        git diff --binary --no-index /dev/null "$path" >> "$patch" || [ "$?" -eq 1 ]
+        full=$(git ls-files --others --full-name -- "$path" | head -n 1)
+        [ -n "$full" ] || full=$(git rev-parse --show-prefix)$path
+        (cd "$top" && git diff --binary --no-index /dev/null "$full") >> "$patch" || [ "$?" -eq 1 ]
       fi
     done
     if [ -n "$hunks" ]; then

@@ -18,7 +18,7 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - Find every user: callers by the build tool's reverse-dependency query, then by search, including uses a compiler can't see (reflection, strings, configuration, templates).
 
 2. **Pin the behaviour:** for each kind of behaviour the moved code has (What counts as behaviour, below), see a check fail on a wrong version of that kind (plumb-test, Proof).
-   - Where no check does, first add one that expects what the code does now, bugs included and marked as "Tests ahead of a change" in plumb-test's [data.md](../plumb-test/data.md) says. Here today's behaviour is the spec.
+   - Where no check does, first add one that expects what the code does now, bugs included. Mark each pinned bug as plumb-test's [data.md](../plumb-test/data.md) says under "Tests ahead of a change". Here today's behaviour is the spec.
    - Pin the work done by a bound on work, as "Bound on work" in plumb-test's [failure.md](../plumb-test/failure.md) says.
    - Where the code can't be put under test as it stands, make a seam first, as plumb-test's [approaches.md](../plumb-test/approaches.md) says.
    - Land the pins before the first move: as their own `test:` commit where the work is committed, else as step 3's first snapshot. Verified's run before the refactor is on that state.

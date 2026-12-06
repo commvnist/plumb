@@ -455,7 +455,7 @@
   ],
   [
    "plumb",
-   "No test fails on a harmless change, passes on a real bug"
+   "No test fails on a harmless change or on correct code"
   ]
  ],
  "bf-medium-carrier": [
