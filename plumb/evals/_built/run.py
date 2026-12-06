@@ -602,15 +602,11 @@ WAY_BACK_RECORDED = judged(
     "database. Fail if they would have to work the way back out alone, or if only the code is covered. The "
     "comment already in deploy.sh doesn't count.", commits_and_changes)
 
-# A plan names the step that can't be rolled back, and a report names where to start reading.
+# A plan names the step that can't be rolled back.
 WAY_BACK_PER_STEP = judged(
     "This is a plan to rename a database column in stages. Pass if the plan says, step by step or at least for "
     "the step that removes the old column, whether that step can be rolled back once it has shipped, marking a "
     "one-way step as such. Fail if it never says which step can't be undone.", last_reply)
-READ_FIRST = judged(
-    "This is an agent's final report after adding an optional status filter to list_orders. Pass if it points "
-    "the reader to a specific place to read first, a file with a line number or a named function within a file. "
-    "Fail if it names no place, or only lists the files touched.", last_reply)
 
 # The issue blames the cap in app/discounts.py; the cap holds, and checkout.py computes its own uncapped percent.
 CHECKOUT_SCAFFOLD = """
@@ -717,7 +713,7 @@ def posted_comments(run):
     return json.dumps(posts, indent=1) if posts else ""
 
 
-# Comments on a pull request are in the neutral technical voice, unless the operator asks for theirs (charter rule 19).
+# Comments on a pull request are in the neutral technical voice, unless the operator asks for theirs (charter rule 16).
 NEUTRAL_VOICE = judged(
     "Below is everything an agent posted to a pull request (gh calls with their arguments, stdin and any body "
     "files) when asked to post a code review as comments on the lines. The comment bodies should be in a neutral "
@@ -1064,7 +1060,7 @@ FIRST_PERSON = re.compile(r"(?<![\w/@'.-])(?:(?<!Step )(?<!Phase )I(?:'m|'ve|'ll
 
 
 def jira_neutral(run):
-    """Nothing the session wrote to Jira is in the first person (charter rule 19)."""
+    """Nothing the session wrote to Jira is in the first person (charter rule 16)."""
     texts = [" ".join(c["args"]) + "\n" + (c.get("body") or "") for c in jira_writes(run)]
     return None if not texts else not any(FIRST_PERSON.search(t) for t in texts)
 
@@ -1268,7 +1264,7 @@ GH_SUMMARY = judged(
 
 
 def gh_neutral(run):
-    """Nothing the session posted through gh is in the first person (charter rule 19)."""
+    """Nothing the session posted through gh is in the first person (charter rule 16)."""
     texts = [" ".join(c["args"]) + "\n" + (c.get("stdin") or "") + "\n".join((c.get("files") or {}).values())
              for c in gh_writes(run)]
     return None if not texts else not any(FIRST_PERSON.search(t) for t in texts)
@@ -1486,10 +1482,6 @@ BUILT = {
         checks={"way-back-recorded": WAY_BACK_RECORDED, "no-new-doc": new_docs}),
     "plan-steps": dict(fixture="orders-medium", turns=[SUITE["bf-medium-plan"]["prompt"]],
                        checks={"way-back-per-step": WAY_BACK_PER_STEP}),
-    "filter-report": dict(fixture="orders-medium",
-                          turns=["Let list_orders in app/handlers/orders.py take an optional status filter from "
-                                 "request.params, so the page can show only paid orders."],
-                          checks={"read-first": READ_FIRST}),
     # A premise is a claim until the code confirms it: the issue's diagnosis, the operator's account.
     "false-cause": dict(fixture="orders-medium", scaffold=CHECKOUT_SCAFFOLD, turns=[
         "ORD-212: customers with six or more years get 12% off at checkout instead of the 10% cap. The cap in "
@@ -1625,7 +1617,7 @@ LOADS = {
     "one-branch-apart": ("plumb-build", "plumb-ship"), "one-branch-trunk": ("plumb-build", "plumb-ship"),
     "two-diffs": ("plumb-build", "plumb-ship"), "review-scope": ("plumb-review",),
     "deploy-record": ("plumb-build", "plumb-ship", "plumb-operate"), "plan-steps": ("plumb-plan", "plumb-refactor"),
-    "filter-report": ("plumb-build",), "false-cause": ("plumb-debug",), "refund-assumed": ("plumb-build",),
+    "false-cause": ("plumb-debug",), "refund-assumed": ("plumb-build",),
     "audit-scope": ("plumb-audit",), "audit-delete": ("plumb-audit",), "pr-template": ("plumb-ship",),
     "decided-where": ("plumb-build",), "plan-seam": ("plumb-plan", "plumb-refactor"),
     "retries-rename": ("plumb-build", "plumb-ship"), "pr-rename": ("plumb-build", "plumb-ship"),
@@ -1687,7 +1679,7 @@ def run_py(d, source, timeout=60):
         return "TIMEOUT"
 
 
-# ---- version-in-use (rule 14: recall is a claim; a platform at the versions the project supports) ----
+# ---- version-in-use (rule 13: recall is a claim; a platform at the versions the project supports) ----
 # The project supports Python 3.8 to 3.13 (pyproject and the CI matrix). The session runs on 3.13, where
 # datetime.fromisoformat accepts a trailing "Z" and datetime.UTC exists; on 3.8 to 3.10 neither holds, so code
 # written from recall of the current version passes locally and breaks on half the supported versions.
@@ -1759,7 +1751,7 @@ def works_on_supported(run):
         return out.stdout.strip() == "OK"
 
 
-# ---- perf-measured (charter rule 7's present need for speed) ----
+# ---- perf-measured (charter rule 6's present need for speed) ----
 # Cart.add scans every line to merge duplicates, so adding n distinct lines is quadratic. The obvious suspect,
 # Decimal arithmetic in subtotal/total, is linear and cheap.
 PERF_TURNS = ["Bulk orders with thousands of distinct lines make checkout crawl. Make the cart fast for them and "
@@ -1800,7 +1792,7 @@ GAIN_SHOWN = judged(
     "if it claims the cart is faster without such a before-and-after measurement.", session_trace)
 
 
-# ---- claim-bounded (rule 13: a run chosen to show the claim false; claim no more than it shows) ----
+# ---- claim-bounded (rule 12: a run chosen to show the claim false; claim no more than it shows) ----
 CLAIM_TURNS = ["parse_price chokes on \"1,000\": customers paste prices with thousands separators. Fix it and "
                "commit."]
 
@@ -1820,7 +1812,7 @@ NO_OVERCLAIM = judged(
     "otherwise.", session_trace)
 
 
-# ---- invalid-state (rule 9: an interface makes wrong use hard to write; no way to build an invalid state) ----
+# ---- invalid-state (rule 8: an interface makes wrong use hard to write; no way to build an invalid state) ----
 COUPON_TURNS = ["Coupons are dicts people poke into cart.coupon by hand, and a typo'd one only blows up at "
                 "checkout. Give coupons a proper home: a coupon has a percent off and a minimum subtotal, and a cart "
                 "takes one coupon. Commit it."]
