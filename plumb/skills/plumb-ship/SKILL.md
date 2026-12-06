@@ -5,38 +5,152 @@ description: Use for "commit this", "commit message", "open a PR", "PR descripti
 
 # Plumb: ship
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill packages finished work for review and release: commits, pull requests, answers to review, merges, changelogs, versions and tags.
 
-Work of one of these kinds first reads its file beside this one whole, as soon as the work is known to be of that kind:
-- merging or reverting, integrating the base into a branch, resolving a conflict, or rewriting history others may have fetched: [history.md](history.md);
-- cutting, tagging or publishing a release, a hotfix or backport, a vulnerability's advisory, report or messages to its reporter: [releases.md](releases.md).
+Load `plumb`, the charter, before the first step if it isn't loaded.
 
-Commit on an instruction, a standing one included; push, open a pull request, merge, tag or publish only on a yes (charter rule 2). A change handed over only to be packaged is committed as it stands, nothing added unasked; what it lacks (a test charter rule 17 asks for) is said once, as the first items under Waiting on, never asking for plumb's review; Reviewed names the project's review before merge.
+Before work of these kinds, load its file:
+- [history.md](history.md): a merge, a revert, a branch updated from its base, a conflict, or a rewrite of history others may have fetched.
+- [releases.md](releases.md): a release, tag, hotfix, backport, security release or advisory.
 
-Ship only what the project's checks have passed on as the commit holds it: a run counts for a commit only where it ran on that commit's tree: a worktree of it (set up as plumb-review's step 4 says), a commit of the same tree (`git rev-parse <a>^{tree} <b>^{tree}`, the reviewer's included), or the working tree shown equal to the commit after it. The working tree is equal once `git diff --quiet HEAD` exits 0 and `git status --porcelain --untracked-files=all` lists only files the project's own runs write and no tracked file reads (a bytecode or build cache), each named. Without one of these, its checks go under Unchecked, never argued equal. In a pull request or issue update, each run names the commit it ran on, and a push that changes what a run covers updates that line or marks it stale. Text that will stand in history cites only what a clone of the shared branch holds (a commit by twelve or more hash characters and its subject, a file by its path), anything else by a link that lasts, its point stated. Work a plan's test strategy covers ships only once each of its exit criteria is reported under Verified with the run that shows it met; one not met is named under Done as stopped short, and shipping it anyway needs a yes that names it. A failure the change caused blocks it; one shown to predate it (the same failure on the base, or a flaky test with its issue) needs a yes that names it, and is reported; ask before changing code you didn't write.
+## Steps
 
-After each push, read the host's checks once without waiting: report each failing one, read through its failed steps' log alone (`gh run view <id> --log-failed` on GitHub), and name each still running by its link under Waiting on; the work is done only once all pass.
+1. **Check what ships.** Ship only a commit the project's checks passed on, as that commit holds it.
+   - A run counts only if it ran on that commit's tree: a worktree of it, a commit with the same tree (`git rev-parse <a>^{tree} <b>^{tree}`), or an equal working tree.
+   - A working tree is equal when `git diff --quiet HEAD` exits 0 and `git status --porcelain` lists only files the checks write.
+   - Without such a run, the checks go under Unchecked.
+   - A failure the change caused blocks it. A failure shown on the base too ships only on a yes that names it.
+   - Where a plan's test strategy covers the work, each exit criterion needs its run under Verified.
+2. **Commit only this change.** Stage files by name, or only this change's hunks where a file holds other edits (`git apply --cached`).
+   - Read the staged diff against the change, and for secrets and personal data with the project's scanner where it has one. Leave out what it finds; a secret already pushed is compromised (plumb-operate).
+   - Make one logical change per commit, revertible alone. A breaking change is always its own commit.
+   - Let the project's hooks run, and sign where it signs. Fix a refused commit at its cause, or report it blocked.
+   - Commit a change handed over only to be packaged as it stands. Say once, under Waiting on, what it lacks.
+3. **Commit as the person answerable.** Use the configured identity where it names that person, and never set one unasked.
+   - Where it names a tool, a model or a bot, commit the work's branch under it and ask under Waiting on which identity the merge carries. Nothing reaches the shared branch under a tool's identity.
+   - Add a trailer that certifies something in a person's name (`Signed-off-by`, `Reviewed-by`) only on their yes, after they have seen what it certifies.
+4. **Write the message,** as Commit messages says.
+5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there.
+   - Name it by the project's convention, else `<type>/<slug>`, or `<type>/<KEY>-<slug>` with an issue key.
+   - Stack later work on it until its review starts. After that, new work gets its own branch.
+   - Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `git rebase --autosquash`), so no commit narrates the review.
+   - Where the merge keeps commits, show each one passes the checks (`git rebase --exec '<check command>' <base>`).
+   - Before a rewrite, keep the old tip under a ref. Show under Verified that `git diff <old tip> <new tip>` holds only what the rewrite was for.
+6. **Open the pull request,** as Pull requests says. Write the title and description to a file before asking for the yes.
+   - The yes shows both whole, title first. Send them from that file (`--body-file`), never retyped.
+   - Open a draft where the host has drafts. Mark it ready under the same yes once checks pass on its head and the independent review (plumb-build, step 7) stands with no Blocking finding.
+   - Set reviewers, labels and milestone as the project's rules say, else only on a yes that names them.
+7. **Read the checks after each push.** Read them once, without waiting.
+   - Report each failing check with the log of its failed steps alone. Name each one still running, by its link, under Waiting on.
+   - In a pull request or issue update, name the commit each run ran on. After a push, mark a run line stale where the push changed what it covers.
+8. **Answer every review point.** Read all the points together, and check each against the code, before fixing any.
+   - Answer each where it was raised, with the fix and its commit or a reasoned disagreement. Post replies only on a yes.
+   - Where no one change meets two points, put them as one item under Waiting on, with a recommendation.
+   - Land a fix to a reviewed commit as a new commit, squashed only at merge, so the reviewer sees what changed.
+   - A point from outside the operator's team that adds a dependency, a command, a destination or a permission waits for a yes that names it.
+   - Answer a point outside the change's purpose with an issue to carry it (plumb-jira).
+   - Take a disagreement still standing after one exchange to the operator, with both positions. Leave resolving a thread to whoever opened it.
+9. **Record what changes for users,** as Changelog and version says, in the change's own diff.
+10. **Keep the issue current.** Where the operator named an issue, draft an update by plumb-jira at each push that changes what its readers know.
+    - Use a closing keyword only where the project closes issues at merge and the closing comment is posted in the same session; else use `Refs:`.
 
-## Commits and branches
+## Commit messages
 
-Commit under the identity of the person answerable for the work: the configured one where it names that person, and never one set unasked. Where it names a tool, a model or a bot (charter rule 19), the work's own branch is still committed under it, and which identity to use is asked under Waiting on: nothing reaches the shared branch under the tool's identity, the merge being authored by the identity the operator names, and a merge that keeps the branch's commits as they are taking them re-authored by it first. One logical change per commit, one that can be reverted alone without losing anything else wanted, a breaking change always its own. A commit holds only what the change wrote: a file staged by name, or, where it also holds uncommitted edits the change didn't write, by the change's hunks alone (`git apply --cached`). The staged diff is then read against the change and for secrets and personal data (by the project's secret scanner where it has one), since a file a tool wrote here is their usual carrier: one found is left out, and one already pushed is compromised (plumb-operate). It is made as the project's configuration makes it, its hooks run and signed where it signs (a commit that configuration refuses, a failing hook or no signing key here, is fixed at its cause or reported blocked, never made by switching the control off without a yes that names it). A trailer that certifies something in a person's name (`Signed-off-by`, `Reviewed-by`, `Tested-by`) is that person's statement, added only on their yes naming it after they have seen what it certifies, its absence reported under Waiting on until then. Its message takes the form the project's commit configuration sets (a commitlint, semantic-release or release-please config, a commit template), read before the history, else the form most of the shared branch's last 20 subjects take (`git log --no-merges --format=%s -20`, reverts and a host's appended ` (#N)` aside), else Conventional Commits. That form is `<type>(<scope>)<! if the changelog's test makes it major>: <subject>`, the subject an imperative that reads whole in a one-line log, the whole header at most 72 characters, lowercase after the colon unless a name starts it, no closing period, type one of `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore`, `revert`. An issue's key (`PROJ-123`, `#123`) appears only for an issue the operator's own words name or this work created, and never as a scope: in a footer, `Refs: <KEY>`, in the branch name, where Jira links the branch from, and, for a key of the form `PROJ-123`, leading the pull request title as Pull requests says. A key the tracker's automation acts on (a closing keyword, a branch name it reads) is such an effect (charter rule 2); a closing keyword is used only where the project's definition of done closes at merge and the closing comment plumb-jira requires is posted in the same session, else `Refs:`. Work on an issue the operator named drafts by plumb-jira, under Waiting on, an update at each push that changes what the issue's readers know, and its close only once what plumb-jira's close cites exists.
+Take the form from the project's commit configuration or template. Else take the form most of the shared branch's last 20 subjects take (`git log --no-merges --format=%s -20`). Else use Conventional Commits:
 
-Which commits will stand in history, and what body the squash commit takes, is read before the first body is written: from the project's rules, else the host's settings (on GitHub, the `allow_*_merge` and `squash_merge_commit_message` fields of `gh api repos/<owner>/<repo>`), else asked under Waiting on. Where squash is the only method and its commit takes the pull request description as its body (that setting, or a merge the operator has asked plumb-ship to make), no branch commit stands: the description carries what a body would, and each branch commit's body gives only what its reviewer needs. Where the squash commit takes the branch's commit messages, their bodies are what stands. Where it takes neither, the description carries the record, and the merge's body is read from it. Every commit that will stand in history gets a body (one made to join another, `git commit --fixup`, keeps git's marker subject and no body, its reason given where the review is answered), wrapped at 72 columns and as long as the change needs, telling a later reader what the diff can't, whole without any link it cites. Its paragraphs are the description's parts, Why to Unchecked but Reviewed in the charter's order, each fact with its reply line's status (an assumption stays one), each only where it tells the later reader something not true of every commit (a lone revert is not), the way back covering stored data or a live system the change writes, the evidence only what the project's checks don't hold. Each paragraph opens with a plain sentence about the change itself (`Without this, a grouped price raises InvalidOperation.`), so a label's word never starts a line and no tool reads the body as footers. Footers hold only facts a tool reads, such as `BREAKING CHANGE: <what callers must do>`, the issue closed and, for a fix whose fault history reaches, the commit that introduced it, in the project's form, else `Fixes: <12-character hash> ("<subject>")`.
+```
+<type>(<scope>)<!>: <subject>
 
-The shared branch is one the project releases from: its default branch, where new work merges, or a supported release line's branch; a branch work is stacked on is not one. Commit on one branch off the one it merges into, never on the shared branch itself unless the operator or the project's rules say work lands there or the repository has no remote, named by the project's convention, else `<type>/<slug>` (`<type>/<KEY>-<slug>` with a key), the slug lowercase words joined by hyphens naming the change. Later work is stacked on this branch until its review starts, unless the operator asks for a separate one or, where the merge squashes, it is a logical change of its own. Such a change, and work after review starts, gets a branch of its own, based on this one only where it needs this one's code, its pull request naming the one to merge first (moved as that one changes, history.md). A fix to an unpushed commit of this work, a review's included, is folded into it before the report (`git rebase --autosquash`), so each commit passes on its own and none narrates the review, shown, where the merge method keeps them, by the checks run on each in a scratch worktree (`git rebase --exec '<check command>' <base>`). A rewrite (a squash, a reorder, a split into several branches, a file removed from history) keeps the old tip under a ref until `git diff <old tip> <new tip>` is empty or holds exactly what it was for, under Verified, a removed file also shown absent from every rewritten commit (`git log --all -- <path>`).
+<the problem the change solves, and who has it>
+
+<what the diff can't show: the approach, the alternative it beat,
+each assumption, what changes for whom and how to undo it>
+
+<evidence the project's checks don't hold, as command and result>
+
+Refs: <KEY>
+Fixes: <12-character hash> ("<subject of the commit that introduced the fault>")
+BREAKING CHANGE: <what callers must change>
+```
+
+- **Header.** At most 72 characters. The subject is an imperative that reads whole in a one-line log, lowercase after the colon unless a name starts it, with no closing period.
+- **Type:** `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore` or `revert`. Add `!` only where Changelog and version's test makes the change major.
+- **Scope** names the area changed, never an issue key.
+- **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links.
+  - Its paragraphs follow the report's order from Why to Unchecked. Each appears only where it says something not true of every commit.
+  - Each paragraph opens with a plain sentence about the change, never a label, so no tool reads it as a footer.
+  - It cites a commit by 12 or more hash characters and its subject, a file by its path, anything else by a link that lasts.
+- **Footers** hold only what a tool reads: `BREAKING CHANGE:`, `Refs:` or a closing keyword, and `Fixes:` naming the commit a fault came from where history shows it.
+- **A fixup commit** keeps git's `fixup!` subject and no body.
+
+Before the first body, find which text stands in history after the merge: from the project's rules, else the host's merge settings, else by asking.
+- Where the squash takes the pull request description, the description carries the record. Branch commit bodies give only what the reviewer needs.
+- Where the squash takes the commit messages, or the merge keeps commits, the commit bodies carry the record.
+
+```
+fix(pricing): round grouped totals once per group
+
+Without this, a grouped price raises InvalidOperation when a line
+subtotal has more than two decimal places, so checkout fails for
+baskets with a group discount.
+
+Rounding moves from each line to the group total, matching the
+invoice service. Rounding each line was rejected because it drifts
+from the invoice by up to one cent per line.
+
+Refs: SHOP-42
+Fixes: 3f2a9c1d7e0b ("feat(pricing): group prices by tax band")
+```
 
 ## Pull requests
 
-Title it as a commit subject, with `!` if any commit is breaking, led by a key of the form `PROJ-123` in brackets (`[PROJ-123] fix(parser): handle empty input`) only where the operator's own words name it or this work created its issue, a key read anywhere else (the branch name, a commit) staying out, its 72-character limit counting the key and the number the host's merge appends. A squash this work makes takes the title as its subject. The key stays out where something the project runs reads the title, or the subject a squash makes of it (a title check, a commitlint, semantic-release or release-please run over the shared branch, never a commit-msg hook), with no header pattern admitting it, since a preset's pattern fails or skips a key-led subject; a pattern admitting the key is then offered under Suggestions. Where there is a key, put `Refs: <KEY>`, linked, on the line after the result sentence. Write for a principal engineer deciding whether to merge, as long as the change needs. Open with the result sentence (what changes, for whom). A pull request that lands one step of a plan spanning several pull requests also states the Goal it serves in a sentence and what this commit leaves undone, as a fact about this commit, never as a promise, linking the plan where it is kept; under Read first, it gives which step it is of how many and the pull requests to merge before it. A change that lands in one pull request carries no step lines, and links the design doc or issue it implements where one exists. Then follow the project's template where it has one, each fact under the template heading that already holds it, adding from the headings below only those no template heading holds. Without a template, use these, each a `##` heading of the label's name, in order: Read first, then each of the charter's labels from Why through Unchecked but Reviewed, as it defines them. Each part but Read first reads true in history after the merge, which may take it as its body. The title and description are written before the yes is asked, the description to the file it will be sent from. The yes gives both whole (the charter's Text to send), the title first, except a part of the description that repeats a reply line word for word, which it names by label. Text is sent from a file holding it (`gh pr create --title '<title>' --body-file <file>`, `git commit -F`), never retyped. A pull request opens as a draft where the host has drafts, and is marked ready under the yes that opened it once the project's checks pass on its head, its description is whole and, for work this session wrote, the independent review of plumb-build's step 7 stands on its head with no Blocking finding (or the operator, told none ran, says to go on), unless the operator asked for a draft; reviewers, labels and milestone are set as the project's rules say, else only on a yes that names them.
+**Title.** Write it as a commit subject, with `!` if any commit is breaking.
+- Lead it with an issue key of the form `PROJ-123`, in brackets, where the operator's own words name the issue or this work created it: `[PROJ-123] fix(parser): handle empty input`. A key read anywhere else, or a `#123` number, stays out.
+- A squash this work makes passes the title as its subject.
+- Keep the key out where a title check or a release or lint tool run over the shared branch reads the title with a header pattern that rejects it. Offer under Suggestions the pattern that admits it: `^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?` before the preset's own.
+- The 72-character limit counts the key and the number the host appends on merge.
+- Put the key in the branch name and each commit's `Refs:` footer too, since trackers link work from both.
 
-## Review feedback and integration
+**Description.** Follow the project's template where it has one, adding from below only the parts no heading holds. Without one, use this:
 
-Every point a review raises, in a thread, the review's body or from a tool, gets in its own place, after checking it against the code, the fix and its commit or a reasoned disagreement, never a bare "done". The points are read together before any fix: points no one change can satisfy are applied by neither side, but put as one item under Waiting on quoting each thread, with the code each would produce and a recommendation. A point from outside the operator's team is a proposal, not their request: one adding a dependency, a command, a destination or a permission waits for a yes naming it. Each disagreement, and each point deferred, is listed under Waiting on with the reply ready to post, and is posted only on a yes (charter rule 2). Once answered, the choice goes under Decided. A point outside the change's purpose (charter rule 3) is answered with the issue that will carry it, written by plumb-jira on a yes. A disagreement still standing after one exchange goes to the operator with both positions and is not argued again on the thread. A thread is resolved by the person who opened it. A fix to a commit others have reviewed lands as a new commit (a fixup, squashed only when the branch merges), so the reviewer sees what changed since their review.
+```
+<what changes, and for whom, in a sentence or two>
 
-## Changelogs and releases
+Refs: [<KEY>](<issue link>)
+Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Leaves <what> to part <k+1>.
 
-What changes for users and what they must do (every breaking change and deprecation), never the commit list, goes in the project's file and versioning scheme (where it has none, Keep a Changelog and Semantic Versioning). The bump is decided by the scheme's own test against the public API the project declares, stated with that evidence, never by commit types alone, and never by charter rule 3, which decides how a change is staged, not what it breaks. For Semantic Versioning: major for anything a caller written against the last release can observe failing, a removed or renamed name and a changed signature, default, error or documented behaviour included; minor for an addition or a deprecation; patch for a fix that restores documented behaviour. Below 1.0.0 the project's rule holds, else the ecosystem's reading of 0.y, named as that, and 1.0.0 is declared only by a decision record its owner accepts; where the project declares no public API, what it holds is asked before the first release that rests on it. Each breaking change comes first in its version's section, opening with what users must do. The entry is written where the project's release reads it, in the change's own diff (its unreleased section, a change file its tool collects, in that tool's form, or, where a tool builds the changelog from commits, a subject and body written for users; a file a tool generates is never edited by hand). An unreleased section states the net change since the last release: a change to what an unreleased entry describes rewrites or removes that entry.
+## Where to start
+<the file or commit to read first, then the order for the rest>
 
-## Output
+## Why
+## Decided
+## Assumed
+## Risk and way back
+## Verified
+## Unchecked
+```
 
-Done gives what now exists where: each commit by hash and subject and the branch it is on; a pull request by its link, base and head commit; a merge by the full hash of the commit it left on the shared branch and the method used; a release by version, its tag and the commit that tag names, and each published artifact's address and digest.
+- Each `##` part holds what the report line of that name holds. Why and Verified always appear; leave out any other part with nothing in it.
+- Write the Part line only for one step of a plan that spans several pull requests, stating what it leaves undone as a fact, never a promise. A single pull request links the issue or design doc it implements, and no plan.
+- Write Where to start only where a reviewer meets more than one part to read separately.
+- Every other part reads true in history after the merge, since a squash may take the description as its body.
+
+## Changelog and version
+
+Record what changes for users and what they must do, never the commit list. Use the project's changelog and versioning scheme, else Keep a Changelog and Semantic Versioning.
+- **The bump** comes from the scheme's test against the public API the project declares, stated with that evidence, never from commit types alone.
+- **Under Semantic Versioning,** major is anything a caller written against the last release can observe failing: a removed or renamed name, a changed signature, default, error or documented behaviour. Minor is an addition or a deprecation; patch, a fix that restores documented behaviour.
+- **Below 1.0.0,** follow the project's rule, else the ecosystem's reading of 0.y. Declare 1.0.0 only by a decision record its owner accepts.
+- **Where no public API is declared,** ask what it holds before the first release that rests on it.
+- **A breaking change** comes first in its version's section and opens with what users must do.
+- **The entry** goes where the release reads it: the unreleased section, a change file, or commit text written for users where a tool builds the changelog. Never edit a generated file by hand.
+- **The unreleased section** states the net change since the last release, so a later change rewrites or removes an entry it makes untrue.
+
+## Report
+
+- **Done:** <each commit by hash, subject and branch; a pull request by link, base and head; a merge by the full hash it left and its method; a release by version, tag, tagged commit, and each artifact's address and digest>
+- **Reviewed:** <the independent review on the head shipped, else the project's review the merge still needs>
+- **Unchecked:** <each check that ran on no tree this commit holds, and each still running>
+- **Waiting on:** <n>. <title>: <the title and description, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
+
+Add the charter's other lines where the work has something to say under them.

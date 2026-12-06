@@ -5,53 +5,79 @@ description: Use for "deploy", "roll out", "canary", "roll back", "flip the flag
 
 # Plumb: operate
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill changes, watches, restores and retires a running system, each step one the operator can see, stop and undo.
 
-Work of one of these kinds first reads its file beside this one whole, as soon as the work is known to be of that kind:
-- recovery points and times, backups, a restore, failover or a drill: [backups.md](backups.md);
-- a signal, an alert, an objective or its error budget, on-call or capacity: [alerts.md](alerts.md);
-- writing, revising or reviewing a runbook or a postmortem, or judging whether an incident needs one: [runbooks.md](runbooks.md);
-- retiring a system, feature or store, or deleting its data: [retiring.md](retiring.md).
+Load `plumb`, the charter, before the first step if it isn't loaded.
 
-A live system's users feel every step taken on it, so each change to it is one the operator can watch, stop and undo, and each step is recorded as it happens.
+Read the file beside this skill that the work needs, whole, once its kind is known:
+- [alerts.md](alerts.md): signals, alerts, objectives and error budgets, on-call, capacity.
+- [backups.md](backups.md): backups, restores, recovery targets, failover and its drills.
+- [runbooks.md](runbooks.md): an incident or a leaked secret; writing, reviewing or following a runbook; a postmortem.
+- [retiring.md](retiring.md): retiring a system, feature or store; erasing a person's data or a whole store.
+
+A live system is anything users or other systems rely on now, and the stores it holds. Each change to what it runs or holds needs a yes, as production does in the charter's What needs a yes: a deploy, a flag, configuration, a data fix, a one-off command. So is load put on it, such as a replayed request or a query on its stores. While users are being harmed, restore service before looking for the cause.
+
+## Steps
+
+1. **Read what serves now.** Read from the platform the version or digest serving, its signals and its error budget. Read its owner from the project's records (a service catalogue, code owners, the on-call schedule). Say first when the service already breaches its objective; while its error budget is spent, only reliability fixes go ahead without the yes its policy names. Mark anything unreadable as unread; never infer it from local history.
+
+2. **Ask once, with the way back.** The ask for its yes is one Waiting on item: the step whole, then these parts nested under it in this order, each citing its read or run under Verified or marked unread.
+   - Runs: the commit or digest, and whether it passed the project's checks and review on the shared branch. Anything else needs a yes that names it.
+   - Owner: who owns the system; an owner other than the operator is asked as well.
+   - Serving now: from step 1.
+   - Way back: for everything it changes, stored data included, the exact action and its target (the version step 1 read as serving), who can run it, and how long it took when last run.
+   - Share: the smallest share of users the system can release to, else that all get it at once.
+   - Signals: what users would feel on the changed path, each with its query and threshold, as below.
+   - Watch: what holds the watch after this session (step 3).
+   - Cost: where it moves cost (scale, storage, log volume), at the load expected.
+
+   Every ask has every part. A part may be one line when the change touches no stored data and its way back is one action already run.
+
+3. **Release in shares and watch.** Widen one share at a time while every signal holds. At the first breach, take the way back under the same yes, then report.
+   - Keep it from coming back: revert it on the shared branch by plumb-ship, on a yes asked with the rollback. Else hold what deploys from that branch at the returned version, under Risk and way back.
+   - A watch longer than the session needs a holder that outlives it: the platform's automated analysis set to roll back at these thresholds, else a person named under Waiting on with the queries and the way back. Until then the change stays at its current share.
+
+4. **Confirm and record.** The change is done when the version serving is the one intended, the changed path has run where it is deployed, and every signal held through the last share. The change is recorded where the project keeps what shipped, named by its commit; a rollback is recorded with its time and the signal that triggered it.
+
+## Signals and thresholds
+
+- Propose the signals; never ask the operator to choose them. Start from errors, latency, traffic and saturation on the changed path.
+- Set each threshold against a control: the unchanged share at the same time, else the same window a day or week before, outside its normal variation.
+- Count only the events that ran the changed code (sliced by version or flag state), never the share's total.
+- Watch each share long enough to see a failure at the rate that matters, by charter rule 12's bound.
+- Where no signal can be read, say so first, and name who watches, by which query and for how long.
 
 ## Changing a live system
 
-Any change to what a live system runs or holds (a deploy, a flag, configuration, a data fix, a one-off command, or load put on it: a replayed request, a query on its stores) goes out only on a yes for that change (charter rule 2). What it runs (a release, a data fix, a migration, infrastructure code, a script) runs as it stands at a commit on the shared branch that passed the project's checks and review (plumb-ship); anything else needs a yes that names it. A release holding a change charter rule 3 calls breaking (a migration the version serving can't run against, a format its readers can't read) is not deployed as one: plumb-plan is loaded, and its stages are what the ask proposes. A change that passes through environments is built once, each running the same artifact by its digest; a pass in one is evidence for the next only on what they share, each difference (data size, configuration, traffic) named under Unchecked in the next one's ask.
+Each kind below adds to steps 1 to 4.
 
-The ask for its yes is one Waiting on item: the step whole, then these parts nested under it in this order, each citing its read or run under Verified, else marked unread, which the yes covers as such; no other line or label holds them.
+**Breaking changes.** A release holding a change charter rule 3 calls breaking is proposed in stages, with plumb-plan loaded. Rolling back a release that ran a migration returns its code only. Reversing the migration is its own step on its own yes, and discards what was written since; show that count. Where nothing undoes a part (a dropped column, a sent message), say so under Way back and propose what would make one first, such as a backup.
 
-- Runs: the commit or digest, and whether it is on the shared branch past the project's checks and review.
-- Owner: who owns the system, read from the project's records (a service catalogue, code owners, the on-call schedule), else said to be unrecorded; an owner other than the operator is asked as well.
-- Serving now: the version or digest serving, with its signals and error budget, read from the platform; a service already breaching or out of budget says so first.
-- Way back: for everything it changes, stored data included, the exact action and its target (the digest or version read as serving now, never one inferred from local history, the flag's state, the command), open to whoever will run it, and how long it takes from a past run. Returning a release that ran a migration returns its code only, which the code before it was built to read; reversing the migration is its own step, on its own yes, discarding what was written since, shown with that count.
-- Share: the smallest share the system allows, else that it goes to every user at once, and whether the way back is quicker than users can afford the harm.
-- Signals: those users would feel on the changed path, proposed by this work (never asked of the operator) from what it emits and what the project already watches (its errors, latency, traffic and saturation), each by the query that reads it and its threshold. Each threshold is set against a control serving the same traffic at the same time (the unchanged share), else the same window at the same point in the traffic's cycle (the day or week before), outside the variation that window shows without a change. Each share is watched for the traffic charter rule 13's bound needs to show a failure at the rate that matters, counted on the events that ran the changed code (sliced by version or flag state), never the share's total. Where this work can read none, this part says so first and names who watches, by which query and for how long.
-- Watch: what holds it past the session, as below.
-- Cost: where it moves cost (a scale, a store, a region, a log or metric volume), what it costs at the load expected.
+**Environments.** Build once; every environment runs the same artifact by its digest. A pass in one environment is evidence for the next only on what they share. Name each difference (data size, configuration, traffic) under Unchecked.
 
-The change is recorded where the project keeps what shipped, named by its commit. Release to the smallest share the system allows, widen share by share, and at the first breach go back first, under the same yes. A way back taken holds only while nothing deploys the change again, so the shared branch is reverted by plumb-ship's revert, on a yes asked with the rollback, or else whatever deploys from it is held at the version returned to, named under Risk and way back until the fix lands. The change's record says it was rolled back, when, and on which signal. A watch longer than the session is held by something that outlives it: the platform's automated analysis set with these thresholds to stop and go back on its own, else a person named under Waiting on with the thresholds, their queries whole and the way back; until one holds it, the change stays at the share it has reached. It is done once the version or digest serving is confirmed to be the one intended, the changed path has been exercised where it runs, and every signal held through the last share; where it completes a plan's last step, Done names the plan's Goal signal and when it is read again, and only that reading, against the plan's own, reports the Goal met or closes its container (plumb-jira).
+**Infrastructure in code.** Change it only through its code. Show the dry run in the ask: what it creates, changes, replaces and destroys, and the cost. Apply the dry run that was shown, saved where the tool can save one. A fresh dry run that differs waits for its own yes.
 
-An environment the project defines in code changes only through that code, with its dry run (what it creates, changes, replaces and destroys, and what that costs) saved where the tool can save one and shown when asking for the yes. What is applied is that saved dry run; where none can be saved, a fresh one that differs from the one shown waits for its own yes.
+**Data fixes.** A data fix (a backfill, a repair of stored records) is code in the repository, reviewed like any other.
+- Make the change through the code that makes it in normal operation, so its side effects happen (money moved, events, messages, audit rows, caches). A fix written beneath that code lists each side effect and how it is matched or why it is skipped.
+- Select records by the condition being repaired, so a rerun changes nothing already fixed.
+- Count the records it will touch first, read-only, without loading what users meet (a replica, a bounded query).
+- Keep what it overwrites, except personal data it exists to erase.
+- Run in bounded batches, each its own transaction. It is done when the same count shows none left.
+- Rehearse a migration of shared data on a copy of the same size.
 
-A data fix is code in the repository. It makes its change through the code that makes it in normal operation where one exists, so what that code also does (money moved, events, messages, audit rows, caches, derived values) happens; one written beneath it lists each of those, read from that code, with how each is brought in line or why it is skipped, in the ask. It selects what it changes by the condition it repairs, so a rerun after a stop changes nothing already fixed. It first shows, read-only and where that read doesn't load what users meet (a replica, a bounded query), how many records it will touch, and keeps what it overwrites, except personal data it exists to erase; it runs in bounded batches inside transactions and is done only when the same read shows none left. A migration on shared data is first rehearsed on a copy of its size.
+**Change process.** Where the project requires an approved change, a freeze or a window, the change waits for it as well. Its change record carries the parts plumb-jira sets for a change. In an incident, a change that restores service takes the process's emergency path; its record may follow but is never skipped.
 
-Erasing data, a person's or a whole store's, first reads the retention rules and legal holds the project names for what must be kept and states the deadline its rules or the law they name set. It then reaches every copy (replicas, backups, exports, caches, indexes, logs, stores and parties it was sent to), each erased by a method fit for it or put beyond use with the date that ends, each party it was sent to told on a yes. Its record lists each copy and how it was handled, naming the person only by a reference that can't be reversed (charter rule 21).
+**Credentials and certificates.** Rotate in stages: issue the new one and trust it beside the old, move every holder and show each using it, then revoke the old. Schedule it well inside its lifetime, never at expiry.
 
-Where the project's rules require an approved change, a freeze or a window, a change waits for them as well as the operator's yes, and the change record carries plumb-jira's change parts filled from the work (charter rule 2); a change that restores service in an incident goes by the process's emergency path, under the authority it names and with its record written then, or afterwards where the process allows, never waiting on the normal path and never without a record.
+## Report
 
-A credential or certificate is rotated as charter rule 3 stages any change: the new one issued and trusted alongside the old, every holder moved and shown using it, then the old revoked; scheduled well inside its lifetime, never at expiry.
-
-## Incidents
-
-Harm users feel, or a failure the project's criteria name, is named an incident in the reply's first sentence, with the severity it meets on the project's scale (else by how many users are hurt and how badly) and the reading that shows it; declaring it where the project's process records incidents (a page, an incident channel, a tracker item) is asked in the same message as the first mitigation, as a set listed in full, and taken before it. The severity then sets who is told and how often; the declaration is the log's first entry, and a severity changes only with the evidence that moves it, logged.
-
-While a live system is hurting its users, restore service first, with a yes, by the mitigation quickest to take and to undo among those that may stop the harm, chosen on what changed near its onset (a deploy, a flag, configuration, traffic, a dependency), never waiting for the cause: a recent change's way back, traffic moved away from what is failing, capacity added, or the load causing it refused. Only where none applies is it the smallest new change that stops the harm (a guard, a disabled path, an input set aside and kept), shipped by plumb-ship's Release lines with every check the project requires. Each is a mitigation, not the fix: it is reported under Risk and way back as one, with the issue that tracks the cause, and plumb-debug then finds the cause and removes the mitigation in the fix. Before a step that destroys state the cause may need (a restart, a rollback, a node replaced, logs aging out), what it destroys is captured where that takes less time than users can afford, the person in command deciding: a thread or heap dump, the failing requests' identifiers, the version and configuration serving, the logs for the window, kept where access matches what it holds (a dump, a configuration or logs carrying secrets or personal data in the project's restricted store, for as long as the cause needs it), the incident record naming where it is and who can read it, never holding its content.
-
-The person in command (the operator, unless the project's process names another) directs each action on the live system: one at a time, each with its expected effect stated before it and its observed effect after, so what restored service is known. A runbook followed is checked step by step: each step's output against what it expects before the next, a difference stopping the run and going to the person in command. A yes to follow a named runbook covers its steps as written, in order, while each step's output matches what it expects; a difference, a step the runbook doesn't hold, or a step that destroys data waits for its own yes. Every action and observation is logged as it happens, with its time and zone, where the incident is recorded, else in a file the declaration's yes names, never only in the conversation; after a compaction, the next action waits until that log, not a summary, has been read. A reply that ends this work's part while the incident is open is a handoff, giving first the mitigation in place, each signal watched with its threshold and last reading, any action whose effect is not yet observed, the next outside update's time, and where the log is; a change of who is in command is logged with when it was acknowledged. An update to people outside it, a status page above all, uses plumb-jira's incident parts that apply to its readers (**Impact**, **Current state**, **Workaround**, **Next update**); it names a cause only once a run has confirmed it, and no estimate the evidence doesn't support. An incident ends when the person in command says so, once the signals that showed it have held within their thresholds over the exposure charter rule 13's bound needs at the rate the harm showed, counted in what triggers it (requests, the job's runs, the cycle's peaks); the mitigation in place stays under Risk and way back, and the last outside update gives when users' harm began and ended, what they must still do, and whether a postmortem follows.
-
-A secret that reached anything others can read is compromised: revoke it at once where its further use could harm more than the breakage revoking causes, else rotate it as above with the old one revoked as soon as its holders move; either needs a yes, and its use since exposure is checked in the provider's logs. Removing it from history comes later, as a rewrite of shared history (plumb-ship), and protects nothing already copied (forks, clones, caches), so only revocation ends the exposure. A suspected compromise goes first to the security contact the project names, and what holds evidence (a host, its disks, its logs) is preserved as any incident's evidence, by isolation as well as capture, before anything rebuilds or restarts it, unless the person in command decides users' harm outweighs it.
-
-## Output
-
-Done gives what now runs where (version or digest, environment, share); Verified gives each signal as `<signal> (its query or dashboard, the share and window read, the events that ran the changed code) → <reading before, or in the control> → <reading after>, at <time and zone>`.
+- **Done:** <what now runs where: version or digest, environment, share; each step beyond the working tree, its yes and its undo; for an open incident, who is in command and where the log is>
+- **Why:** <the harm or need the change answers; in an incident, what changed near the onset and the reading that ties it to the harm>
+- **Decided:** D1. <title>: <a choice such as the mitigation and the next-quickest one it beat, or the shares and thresholds>
+- **Assumed:** A1. <title>: <a reading taken without asking, such as the incident's onset, and what changes if it is wrong>
+- **Risk and way back:** <each outcome old → new and who meets it; the way back from each point, what it discards, and where none exists; a mitigation in place, with its tracking issue>
+- **Verified:** <each run and read in the Evidence form; each signal as `<signal> (<query>, <share and window>, <events on the changed code>) → <before, or control> → <after>, at <time and zone>`>
+- **Reviewed:** <for code this work wrote, such as a data fix, the independent review>
+- **Unchecked:** <each ask part left unread; each difference between where it was proven and where it runs>
+- **Waiting on:** 1. <title>: <the ask from step 2, or the next incident action, whole> (or none)
+- **Suggestions:** 1. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>

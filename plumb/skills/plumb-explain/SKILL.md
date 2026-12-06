@@ -5,31 +5,38 @@ description: Use for "explain this", "walk me through", "how does this work", "h
 
 # Plumb: explain
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill produces an explanation of code, a diff or a decision: one real case traced through it, the reasons behind it, and one check the operator can run.
+
+Load `plumb`, the charter, before the first step if it isn't loaded.
 
 An explanation changes nothing, the working tree included: `git status --porcelain` reads the same before and after its runs.
 
 ## Steps
 
-1. **Take scope and depth from the question.** A question about the project as a whole (how to run it, where its checks are, how it is laid out) is answered from what the project runs: one plain sentence per area at its file:line, and each check its CI configuration runs, run once here as its contributors run it, with its result. Each documented setup step that fails is given with its run and offered as a docs fix, and conventions are cited where the code or history shows them. The traced case is the main entry point's.
-2. **Read before explaining:** the code, each place the project records reasons (its docs, contributing guide and decision records, the history and review threads of the lines traced) and your own earlier reports.
-3. **Trace one real case** by file:line, running it where its effects stay in a scratch copy, then where the path differs; quoting each run whole as run, a script longer than one line saved in the scratch copy and given whole under its V line; a run given by description is no evidence. For a diff, first account for every changed file in one line each (what it changes in behaviour, at file:line, or that it changes none), then trace the case through the changed path before and after the diff; a file not covered goes under Unchecked.
-4. **Give the reasons:** each choice, its alternative and what decided it, as a record states it, cited; where no record does, the sentence `No record gives the reason (searched: <the places read>).`, then the test or contract that pins the choice, at its file:line.
-5. **Say where the code could misbehave,** each place an item under Suggestions.
-6. **Hand them one check they can run:** one command, pasteable from the repository root, that runs the traced case and prints what the explanation says it should, any edit it needs (a mode swapped, a line removed) made by the command itself in a scratch copy; with its output where you ran it, else what it should print.
+1. **Take scope and depth from the question.**
+   - "How does this work" or "why": trace one case and give its reasons.
+   - "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run each check its CI runs, as its contributors run it, and give the result. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
+   - A diff: give every changed file one line, saying what it changes in behaviour at file:line, or that it changes none. Then trace the case through the changed path before and after the diff.
+2. **Read before explaining:** the code, and each place the project records reasons. That means its docs, contributing guide and decision records, the history and review threads of the lines traced, and your own earlier reports.
+3. **Trace one real case** by file:line, with the values it carries. Run it where its effects stay in a scratch copy, then again where the path differs. Quote each run whole; save a script longer than one line in the scratch copy and give it under its V line. A run given only by description is no evidence.
+4. **Give the reasons:** each choice, its alternative and what decided it, cited to the record, commit or review thread that states it; where no record does, the sentence `No record gives the reason (searched: <the places read>).` stands in its place. Then name the test or contract that pins the choice, at its file:line.
+5. **Say where the code could misbehave:** each case the code can meet where it goes wrong, shown by a run or the trace, as a Suggestion with its smallest fix.
+6. **Hand them one check they can run:** one command, pasteable from the repository root, that runs the traced case and prints what the explanation says it should. The command makes any edit it needs (a mode swapped, a line removed) in a scratch copy itself. Give its output where you ran it, else what it should print.
 
-## Output
+## Reply
 
-The reply has the charter's opening sentence, a body and the labelled lines, and no other parts (for a question about the whole project, the map and the checks' results come before the trace). Each part of the body opens with a plain sentence, never a heading or a bold line: first the trace, one step per hop (T1, T2, …), each a file:line and what it does with the case's values; then the reasons behind the explained code, each with its alternative and what decided it, cited to its record, commit or review thread, else step 4's sentence and what pins the choice. The labelled lines then end the reply, those it has, in this order, bold on nothing else, and each step's other results live only there (the body is the explanation's why, so it has no Why line):
+The reply has the charter's opening sentence, a body and the labelled lines. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
 
-- **Decided:** D1. <title>: <only a choice this explanation made: its scope, its case>
-- **Assumed:** A1. <title>: <only a reading it rests on that the code doesn't show (what a value means, which caller is real), never a reason>
+The body is the explanation's why, so the reply has no Why line. It ends with these lines, those it has, in this order:
+
+- **Decided:** D1. <title>: <a choice this explanation made, such as its scope or its case>
+- **Assumed:** A1. <title>: <a reading the code doesn't show, such as what a value means or which caller is real>
 - **Verified:** <each run, step 6's check with its output where it ran>
-- **Unchecked:** <step 6's check where it didn't run, with what it should print; what else no run reached>
+- **Unchecked:** <step 6's check where it didn't run, with what it should print; any changed file not traced; what else no run reached>
 - **Waiting on:** <n>. <title>: <as the charter's>
-- **Suggestions:** <Waiting on's last new number + 1, else n>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
+- **Suggestions:** <n>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
 
-A reply in this form, every rule above holding in it:
+An example reply:
 
 <example>
 A failed upload is tried three times in all, waiting 1 then 2 seconds plus up to half a second of jitter, then its last error is raised.

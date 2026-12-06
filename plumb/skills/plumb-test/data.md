@@ -1,0 +1,10 @@
+# Plumb: test, data and existing tests
+
+Part of plumb-test, read whole before testing output other code reads, building a case from live data, or changing what the suite expects.
+
+## When the code meets these
+
+- **Data another component reads** (a response, a message, a stored record): test the bytes or schema it reads, against consumers' recorded expectations where the project keeps them. For a transform or report, run old and new code on the same realistic input and trace each difference. A value computed in two places gets a test that they agree.
+- **Test data:** make it for the test. A case from live data keeps only the shape that triggers the failure, every personal or secret value replaced (charter rule 17), and still fails with them replaced.
+- **Tests ahead of a change** (characterization): pin what the change can reach, expected values read from the code as it is. A pinned value the docs call wrong says so in the test's name or a comment citing its issue.
+- **An expected value already in the suite:** change it only where the request means that behaviour to change, each old and new value under Decided. Regenerate a snapshot only with the project's tool, never to turn a run green. A test that pins what no reader depends on is the defect: rewrite it first, in its own diff.

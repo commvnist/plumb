@@ -1,7 +1,25 @@
-# Plumb: operate, retiring
+# Plumb: operate, retiring and erasing
 
-Part of plumb-operate, read whole where its opening names it; the reply ends in its Output.
+Part of plumb-operate, read before retiring a system, feature or store, or erasing data.
 
 ## Retiring
 
-Retiring a system, feature or store first shows who still uses it, from its traffic, callers and scheduled jobs over a window that covers its slowest cycle, each mapped to the team holding its credential or code, any not mapped listed so, and tells them (plumb-plan's deprecation). It is then stopped in a way that can be undone (traffic refused, scaled to nothing) for a period the operator sets, before anything is destroyed. Its data is kept, archived or erased as the project's retention rules and any legal hold require: an archive counts only once restored, and an erasure is made as plumb-operate's Changing a live system says of erasing data. Each destroying step needs its own yes. Everything that pointed at it or granted it access is removed before what it points at is released: credentials, accounts, keys, certificates, DNS names, network rules, webhooks, schedules, alerts, dashboards, runbooks and docs. A name others could claim once released (a domain, a package or bucket name) is kept while anything may still use it. Its infrastructure is removed through its code, as Changing a live system says. The record of what was removed, where its data went and the evidence for each step is kept where the project keeps what shipped.
+Take these in order. Each step that destroys something needs its own yes, shown as irreversible.
+
+1. Find who still uses it from its traffic, callers and scheduled jobs, over a window covering its slowest cycle. Map each to the team holding its credential or code; list any you cannot map.
+2. Tell each of them, by plumb-plan's deprecation process.
+3. Stop it in a way that can be undone (traffic refused, scaled to nothing) for a period the operator sets.
+4. Keep, archive or erase its data as retention rules and legal holds require. An archive counts only once restored.
+5. Remove everything that points at it or grants it access: credentials, keys, certificates, DNS names, network rules, webhooks, schedules, alerts, dashboards, runbooks and docs.
+6. Keep any name others could claim once released (a domain, a package or bucket name) while anything may still use it.
+7. Remove its infrastructure through its code.
+8. Record what was removed, where its data went and the evidence for each step where the project keeps what shipped.
+
+## Erasing data
+
+- Read first the retention rules and legal holds that say what must be kept. State the erasure's deadline under the project's rules or the law.
+- Find every copy: replicas, backups, exports, caches, search indexes, logs, analytics stores, and each party it was sent to.
+- Erase each copy by a method that fits it. Where one can't be erased now, such as a backup, put it beyond use and state when its expiry removes it.
+- Keep no copy of what the erasure removes, not even to undo it.
+- Tell each party the data was sent to, on a yes.
+- The record lists each copy and how it was handled, naming the person only by a reference that can't be reversed.

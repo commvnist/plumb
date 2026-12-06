@@ -5,37 +5,92 @@ description: Use for "file a ticket", "create a Jira issue", "open a GitHub issu
 
 # Plumb: Jira and other trackers
 
-Load `plumb`, the charter, before this skill's first step if it isn't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill writes issues, comments, edits, links and transitions in any tracker, each readable whole by someone who later arrives with only the item.
 
-An issue outlives the work that raised it: its reader arrives later with only the issue, so each one, and each comment, reads whole without the conversation that produced it.
+Load `plumb`, the charter, before the first step if it isn't loaded.
 
-Writing to a tracker notifies people. Create, comment, edit, link, assign, mention or transition only on a yes that covers it (charter rule 2), on an item the operator's own words name or that this work created: a yes covers what the charter's yes does (a set listed in full shows each item's type, parent and links before any is made; a series is of one kind to one item, such as an incident's log); a write outside what it covers waits for its own yes. Before a write, read the audience the charter's Text to send names (a public repository, a customer on a service desk, the project's watchers, who it notifies); what only the team should read goes in an internal note where the tracker has one, else stays out. Before creating, search for the issue already filed, closed ones included, by the symptom's own words and error text, and add to it instead, the search reported under Verified with what it can't see (other projects, items hidden from this account); one problem per issue. A vulnerability not yet disclosed follows charter rule 21. Fields that rank or schedule the work (priority, sprint, fix version, assignee, estimate) are the team's call: set them only on a yes for that field, and state the impact that informs them.
+## Steps
 
-Before writing, read what the write depends on, never learning it by a trial write: the project's issue types, required fields, components and labels as they exist, never invented; for a transition, those the workflow offers from the item's status now and the fields each requires; for an edit, the field as it stands, changing only what was asked: by the tracker's add or remove operation where it has one, else by rewriting the field read just before, carrying over every part you weren't asked to change (another person's text, an embedded image, a link). A set of writes notes each key as it is made and, after a failure, goes on from what a read shows landed (charter rule 2), never from the start, reporting what was made under Done and what wasn't under Waiting on. Add to another person's description with a comment unless told to rewrite it.
+1. **Confirm the write and who will read it.** Write only on a yes that covers the write, to an item the operator's own words name or this work created.
+   - A yes for a set shows each item's type, parent and links before any is made.
+   - Read who can see the item and whom the write notifies. Put what only the team should read in an internal note where the tracker has one; else leave it out.
+   - Write an undisclosed vulnerability only in the private channel charter rule 17 names.
+   - Set fields that rank or schedule the work (priority, sprint, fix version, assignee, estimate) only on a yes for that field.
+2. **Search before creating.** Search open and closed issues by the symptom's own words and its error text, and add to a match instead of filing again.
+   - Report the search under Verified, with what it can't see (other projects, items hidden from this account).
+   - File one problem per issue.
+3. **Read what the write depends on.** Never learn it by a trial write.
+   - Read the issue types, required fields, components and labels as they exist. Invent none.
+   - For a transition, read those offered from the item's current status, and the fields each requires.
+   - For an edit, change only what was asked, by the tracker's add or remove operation where it has one. Else rewrite the field just read, keeping every other part.
+   - Add to another person's description with a comment, unless told to rewrite it.
+   - In a set of writes, note each key as it is made. After a failure, read what landed and go on from there.
+4. **Write in the markup the channel renders.** Learn it from the tool or the instance: a tool that converts Markdown, the Atlassian Document Format for Jira Cloud's REST API v3, wiki markup for v2 and Data Center.
+   - Read the item back once, to see it rendered and that nothing else changed.
+5. **Keep the description current.** The description states what is known now; comments say how it was learned.
+   - When the work settles or overturns a part (a cause confirmed, a scope changed, a summary naming the wrong symptom), propose the corrected part for a yes.
+   - Change it in place with a line naming the comment that holds the evidence. In another person's description, correct it by a comment that quotes the part.
 
-The description states what is known now; comments say how it was learned. When the work settles or overturns a part (a suspected cause confirmed or ruled out, narrower steps, a changed scope, a summary naming the wrong symptom), propose the corrected part for a yes, changed in place with one line naming the comment that holds its evidence; in another person's description the correction goes in a comment that quotes the part it corrects.
+## Issues
 
-Write in the markup the channel renders, learned from the tool or the instance, never assumed (a tool that converts Markdown, ADF for the Cloud REST API v3, wiki markup for v2 and Data Center), and read the item back once to see it rendered and that nothing else in it changed.
+**Type.** Use the type the operator names, in plain words too ("a task" is a Task). Else use the kind below that fits the work, mapped to the project's nearest type, keeping the kind's parts.
 
-## The format
+**Another project's tracker.** Follow its issue form and contribution guide. The reproduction stands alone: the least code that fails outside this project, at the versions named.
 
-Each issue type is one of the kinds below. An issue filed in another project's tracker follows that project's issue form and contribution guide, and its reproduction stands alone: the least code that fails outside this project at the versions named, carrying nothing of this project the yes didn't name. Use the type the operator names, in plain words too ("a task" is a Task), over the one whose kind seems to fit better; else the one whose kind fits the work, and where it is missing, the project's nearest, keeping the kind's shape.
+**Summary.** Write what a person searching would type, naming where, never a commit subject. A defect names the symptom and its trigger; a need, the outcome users get; work, the change, in the imperative; an incident, the impact now.
 
-- **Summary:** short, and what a person searching would type, naming where; never a commit subject. A defect names the symptom and what triggers it; a need, the outcome its users get; work, the change it makes, in the imperative, by its effect, naming the mechanism when the mechanism is the work ("Retry failed uploads in the nightly export"); a container, its outcome; a test, the behaviour it checks; a question, the question; an incident, the impact now; a problem, the recurring failure; a change, what changes where; a vulnerability, the weakness and where it is; a risk, the event feared.
-- **Description,** in this order, each part under the same heading every time (the project's issue form's label where it has one, else the name here, as a heading), leaving out an optional part with nothing known (a workaround) rather than holding its place. A part the kind depends on (a defect's steps to reproduce or expected result, a need's acceptance criteria) stays when nothing is known and says so, with what was seen ("not reproduced: seen twice in production logs, <where>"), since that gap is what the next reader must act on:
-  - a defect (bug, a defect found in testing): **Impact** (who meets it and what it costs them: wrong money, lost or exposed data, a blocked task, and how many; the symptom is Actual's); **Frequency and where** (how often; version or commit, environment; the last version without it when known); **Steps to reproduce** (numbered from a clean start, each one action with its exact input, the fewest that still fail, as this work followed them to see Actual on the version named; steps nobody followed are marked so); **Expected** (with what sets it: a spec, doc or contract line, the last release's behaviour, or the reporter's words; one this work proposes is marked proposed); **Actual**; **Evidence** (the run of those steps: its command, the commit it ran on and the output lines that show Actual); **Workaround**, when known; **Suspected cause** (one no run has proved, kept apart from what was observed).
-  - a need (story, feature, improvement): **Problem** (the problem and who has it, not an implementation); **Acceptance criteria** (what shows it done, specific to this item rather than the team's definition of done, each checkable by someone else); **Out of scope**. A story is one slice its users can use; one too large to finish soon is an epic.
-  - work (task, sub-task, technical debt): **Why** (for debt, the cost it carries now); **Done when**; **Out of scope**. A sub-task says only what its parent doesn't.
-  - a container (epic, initiative): **Outcome** (and the measure that shows it reached); **Out of scope**; its work is its child issues, linked as children and each whole without it, not a list kept in its text.
-  - a question (spike, research): **Question**; **Why it matters**; **Known so far**; **Settled by** (what would settle it); done is an answer recorded on the issue within the time the team allows, with its evidence and the work it implies, and its code is not shipped.
-  - a test (test case): **Requirement** (linked); **Starting state**; **Steps** (each with its expected result). A test run (execution, plan) names the build it ran on and each case's result, and links each failure's defect.
-  - operations: an incident, **Severity** (the project's scale); **Impact** (now, and since when); **Current state**; **Workaround**; **Next update** (when); **Timeline** (the incident's log, plumb-operate, with who took each action); a problem, **Incidents** (those it explains); **Causes** (the trigger and the contributing conditions, each with its evidence); **Workaround** (until the fix); **Fix**; a change, **What and why**; **Risk**; **Rollout**; **Verification** (what shows it worked); **Way back**; **Window**.
-  - a vulnerability (security issue, advisory), written, until the project discloses it, only in the channel charter rule 21 names (an operator who asks to make it public is first told that this discloses the hole): **Affected** (the component, the versions affected, and the first fixed once known; its advisory identifiers, CVE or GHSA, once assigned); **Weakness** (its CWE); **Severity** (the project's scale, else CVSS's vector, carrying its version prefix, and the score that version's calculator gives, marked base-only (CVSS-B) unless threat and environment were scored); **Impact** (what an attacker gains and what they need first); **Mitigation** (until the fix); **Fix**; **Disclosure** (the date agreed, and credit as the reporter wants it).
-  - a risk: **Risk** (cause, event, effect); **Likelihood** and **Impact** (on the project's scale); **Owner**; **Response** (avoid, reduce, transfer or accept, and who accepted it); **Trigger** (the sign it is turning into an issue); **Review by** (a date).
-- **A comment** does one job, laid out as the charter's reply, each run it cites naming its commit (plumb-ship); where its parts are the reply's own lines, it is approved and sent as plumb-ship's pull request description is: a sentence giving the result as it stands, then each part under the charter label that holds it, in the charter's order (a verdict under Verdict, what changed with its link and any defects filed with their keys under Done, what happens next and from whom under Waiting on, evidence under Verified in the charter's form); the kinds below say what each holds: an update, what the work changed, read from the work itself (the commit, the diff, the run) rather than the request, a link to that change, then what happens next or what is needed from whom; a blocker, what blocks, who can clear it and what is needed from them; a question, one question with what it takes to answer it; a handoff, the state, what is left and where the work is; a review or test result, the verdict, the build or commit it ran on, the evidence, and the defects it filed; a decision reached elsewhere, what was decided, by whom, what it beat and why as they gave it (or that no reason was given), its record where one exists, and what it changes here; a reopen, what is still wrong and where it was seen; a status update on a container, plumb-docs' status report for the period since the last one. A handoff gives what a reader with only the shared remote and this tracker needs to go on: the work as a ref they can fetch, with its base and the last check run on its tip and its result (work not pushed named so, its push under Waiting on), each step left in order, and each open question, assumption and choice from the work's record with its recommendation. An update for readers outside the engineering work says what changed for the people they answer for, from when, and what is needed from them, in their words, its evidence a link to the record that holds it; commands, hashes and labels stay in that record.
-- **A transition** says what changed to justify it, in a comment of the matching kind (to blocked, a blocker; to review, the link to what is reviewed). It reaches only the status the yes names, by one transition the workflow offers; where none leads there directly, the path is shown for a yes, since each step runs the workflow's own automation. A defect this work fixed moves only as far as the workflow's resolved or verification status where it has one, unless the project lets the fixer close it. One that closes an issue sets the resolution (in GitHub, the close reason) and its comment gives the change that resolved it, by pull request or full commit hash on the shared branch, and where that change can be had now (the first release, version or environment carrying it, or that none does yet; closing before release only where the project's definition of done allows it); then the evidence it works: the issue's own reproduction or acceptance criteria run again on that change, quoted with the commit it ran on. Or, instead of both, the resolution that applies with what supports it: won't fix or by design, with whose decision and why; cannot reproduce, with the steps followed, the commit and environment they ran on, and what would reopen it; a duplicate, linking the issue it duplicates.
-- **Links** point only at what lasts as long as the issue: a pull request, a commit by its full hash, a release or tag, another issue by the tracker's own link (in Jira one whose kind says how they relate); never a branch, a view of one, a chat message or a run whose log the host deletes. Evidence is quoted in the issue itself, within what its readers may see (the command, the commit it ran on and the lines of output that decide it), a fuller log linked only as a convenience; an attachment carries what can't be quoted, with what it shows stated beside it.
+**Description.** Put each part under its heading, in the order below, using the project's form's label where it has one.
+- Leave out an optional part with nothing known.
+- Keep a part the kind depends on (a defect's steps or expected result, a need's acceptance criteria), saying what was seen: "Not reproduced: seen twice in production logs, <where>."
 
-## Output
+The kinds and their parts:
+- **Defect** (bug). **Impact**: who meets it, what it costs them, how many. **Frequency and where**: how often, the version or commit, the environment, the last version without it. **Steps to reproduce**: numbered from a clean start, one action each with its exact input, the fewest that fail, as this work followed them. **Expected**, with what sets it (a spec, the last release, the reporter's words). **Actual**. **Evidence**: the command, the commit and the output lines that show Actual. **Workaround**. **Suspected cause**, kept apart until a run proves it.
+- **Need** (story, feature, improvement). **Problem**: who has it, not an implementation. **Acceptance criteria**: specific to this item, each checkable by someone else. **Out of scope**. A story too large to finish soon is an epic.
+- **Work** (task, sub-task, technical debt). **Why**: for debt, the cost it carries now. **Done when**. **Out of scope**. A sub-task says only what its parent doesn't.
+- **Container** (epic, initiative). **Outcome**, with the measure that shows it reached. **Out of scope**. Its work is its child issues, linked, never a list in its text.
+- **Question** (spike, research). **Question**. **Why it matters**. **Known so far**. **Settled by**. It is done when the answer is recorded with its evidence and the work it implies; its code is not shipped.
+- **Test** (test case). **Requirement**, linked. **Starting state**. **Steps**, each with its expected result. A test run names its build and each case's result, and links each failure's defect.
+- **Incident.** **Severity**, on the project's scale. **Impact**, now and since when. **Current state**. **Workaround**. **Next update**. **Timeline**, with who took each action.
+- **Problem.** **Incidents** it explains. **Causes**, each with its evidence. **Workaround**. **Fix**.
+- **Change.** **What and why**. **Risk**. **Rollout**. **Verification**. **Way back**. **Window**.
+- **Vulnerability.** **Affected**: component, versions, first fixed, CVE or GHSA once assigned. **Weakness**: its CWE. **Severity**: the project's scale, else a CVSS vector with its version and score, marked base-only unless threat and environment were scored. **Impact**: what an attacker gains and needs first. **Mitigation**. **Fix**. **Disclosure**: the agreed date and credit as the reporter wants it.
+- **Risk.** **Risk**: cause, event, effect. **Likelihood** and **Impact**, on the project's scale. **Owner**. **Response**: avoid, reduce, transfer or accept, and who accepted. **Trigger**. **Review by**.
 
-Done gives each item written, with its key and URL.
+## Comments
+
+A comment does one job. It opens with the result as it stands, then puts each part under the report label that holds it, in the report's order. Each run it cites names the commit it ran on.
+- **An update:** what changed, read from the commit, diff or run rather than the request, with its link; then what happens next, from whom.
+- **A blocker:** what blocks, who can clear it, and what they need.
+- **A question:** one question, and what it takes to answer it.
+- **A handoff:** the work as a ref others can fetch, its base, and the last check on its tip with its result; each step left, in order; each open question, assumption and choice with its recommendation.
+- **A review or test result:** the verdict, the commit or build it ran on, the evidence, and the defects filed.
+- **A decision made elsewhere:** what, by whom, what it beat and why as they gave it, its record if any, and what it changes here.
+- **A reopen:** what is still wrong, and where it was seen.
+- **A status update on a container:** a status report since the last one (plumb-docs).
+
+For readers outside engineering, say what changed for the people they answer for, from when, and what is needed from them. Leave commands and hashes in the linked record.
+
+## Transitions and closing
+
+- Justify a transition with a comment of the matching kind: a blocker when moving to blocked, the link to what is reviewed when moving to review.
+- Move only to the status the yes names. Where no single transition leads there, show the path for a yes, since each step runs the workflow's automation.
+- Move a defect this work fixed only to the resolved or verification status, where the workflow has one, unless the project lets the fixer close it.
+- On closing, set the resolution (on GitHub, the close reason). The closing comment gives:
+  - the change that resolved it, by pull request or full commit hash on the shared branch;
+  - where that change can be had now: the first release or environment carrying it, or that none does yet;
+  - the issue's own reproduction or acceptance criteria run again on that change, quoted with its commit.
+- Close without a change only with its reason: won't fix, with whose decision and why; cannot reproduce, with the steps followed, where they ran and what would reopen it; a duplicate, linking the original.
+
+## Links and evidence
+
+- Link only what lasts as long as the issue: a pull request, a commit by full hash, a release or tag, another issue by the tracker's own link type. Never link a branch, a chat message, or a run whose log expires.
+- Quote evidence in the issue, within what its readers may see: the command, the commit and the output lines that decide it.
+- Attach only what can't be quoted, stating beside it what it shows.
+
+## Report
+
+- **Done:** <each item written, by key and link, and what was written: created, commented, edited, linked, or moved from which status to which>
+- **Verified:** <the duplicate search with what it can't see; each read-back>
+- **Waiting on:** <n>. <title>: <each write awaiting a yes, given whole in the tracker's markup, with its readers; each write of a set that didn't land> (or none)
+
+Use the charter's other lines where they apply.

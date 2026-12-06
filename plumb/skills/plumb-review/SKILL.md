@@ -5,63 +5,109 @@ description: Use for "review this", "code review", "review my PR", "check my wor
 
 # Plumb: review
 
-Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+A review produces a verdict on one change or plan, at one commit or revision, with ranked findings that each show their failure and its fix.
 
-Approve a change that leaves the codebase better and safe to ship. A finding is Blocking when merging the commit judged would leave the code worse or unsafe: a defect the system can produce, a regression, a broken charter rule, or a claim the verdict rests on that neither the author's runs nor the review's own show true. A defect counts whether only a hostile input triggers it or the change copies it from existing code, since new code is judged on its own. A defect in code the change neither alters, copies nor newly reaches is no finding on it: it goes under Suggestions marked (pre-existing), offered as an issue for plumb-jira on a yes. A regression is an outcome a caller written against the base already gets (a value, an error's type, output a tool parses, a default) that the change alters unasked, however Decided or Risk and way back record it, or as asked with no old → new line under Risk and way back naming who meets it. Anything else is a Suggestion, a finding no input that can arrive turns into a failure, saying why it can wait; taste is no finding, and documenting or deferring a defect is no fix for it; a limit a plumb skill has Risk and way back name instead is a finding only while that line lacks it, its fix that line. An approval rests on no result the review left untraced (charter rule 14). Blocking findings come first, then the questions under Waiting on, then Suggestions, each ranked by the harm it prevents, in Output's line. Change no code. Asked to review work this session wrote, or a plan it made, send it to the plumb-reviewer agent with what that agent's description lists, and report its verdict as given; this skill is what that agent follows, reviewing here. Where no agent can start, or one reports it couldn't load its skills, review here (charter, on agents).
+Load `plumb`, the charter, and `plumb-test` before the first step if they aren't loaded.
+
+A review changes nothing it judges. Send work this session wrote, or a plan it made, to the plumb-reviewer agent with the brief its description lists, and report its verdict as given. Review here only where no agent can start or one couldn't load its skills, and say so under Reviewed.
 
 ## Steps
 
-1. **Learn the intent** from the request and what it cites (the operator's words, the issue, the plan), and state your reading of it before reading the change's own description and commit bodies, which are then judged against it as the change's record; where only the description states the intent, say so under Assumed. A change that delivers something else fails correctness.
-2. **Read the whole diff, then what it touches,** found by search from each changed name (its callers, its tests, its configuration keys); a commit a tool made is read by rerunning its command, as plumb-refactor says. A verdict covers only what was read whole: a change too large for one pass is judged area by area along the code's boundaries, each area named with what judged it, anything not read whole under Unchecked. Its size is a finding only where it can be split, the finding giving pieces that each pass alone, and it never replaces an answer to the question asked. Judge its design (step 5's first question) from that reading: where design blocks, the review is that finding with the reads that show it, step 4 runs only what that finding rests on, and code the redesign would replace gets no findings, said once under Unchecked.
-3. **Read what was said before:** each earlier finding of this review and each open thread on the change, then judge each against the head: withdrawn, citing the fix or evidence that answers it, or standing, with why. On a later round, judge only what the author changed since the commit last judged and what that touches, reading that diff and, of a file, only the regions it touches, since this agent's history holds the earlier rounds' reads. The commit last judged is fetched by its hash before the round, and the change read from it is the diff between the two where the head descends from it, else `git range-diff <old base>..<commit last judged> <new base>..<head>`, never a diff of the two heads, which holds the base's changes too. Where it can't be fetched, the round is a full one, said in the result sentence. Round 1 judges every class of input and runs every check the change's claims rest on before its verdict, so a later round judges only what changed. A new finding on code an earlier round passed is raised only if it blocks, saying why it was missed.
-4. **Run the project's checks** once the change's code may run (the charter's gate for code the operator hasn't vouched for; until then the review rests on reads, and what only a run would show goes under Unchecked).
-   - Run them on a checkout of the commit judged, in a scratch worktree of its own (`git worktree add --detach`), kept across the review's rounds with the scripts made there, moved to each new commit judged (`git -C <it> checkout --detach <commit>`), its path and the command that removes it under Done, and removed once a verdict approves or the author says no round follows.
-   - Nothing the review runs writes to the checkout it was given (a tracked file, the index, the stash, a file it didn't create): a restore there discards the author's uncommitted edits.
-   - Set it up by the project's own install from the commit's lockfile, from the package manager's local cache where it has one; where the lockfile and the install's inputs equal the author's tree, reuse its installed dependencies read-only instead. Name under Unchecked what still differs (an ignored file the change needs, a local service).
-   - Repeat the run each claim in the report, description, commits and changelog rests on. On a later round, run the checks once on the new commit and repeat only the claims whose runs it can change.
-   - Run a claim the review can't repeat from what is given by the review itself where it can; it is a finding only where neither run shows it true.
-   - First rerun the author's wrong-version run (plumb-test) on the commit judged, as a claim it repeats. Then, for each test the change adds or changes, make each plausible wrong version of each property the test, the report or a commit says it covers that the author's run lacks, all in round 1, and run them by plumb-test's form in the scratch worktree. A test that passes such a version is a Blocking proof finding. So is a new outcome left untested, or a property the request, the contract or Decided states that no test fails on for any of its plausible wrong versions (charter rule 17). A further wrong version of a property a test already fails on, and a point about how a wrong version's run was reported, are Suggestions, each with its edit, never a round.
-   - Check each claim marked (argued) step by step against the lines it cites, and run a case at each class edge it names; a step the code contradicts, or a class of input it leaves out, is a Blocking proof finding.
-   - Make each finding happen and try its fix in a scratch copy, with whatever the change allows (a render, a dry run, a script). A defect you can neither make happen nor trace from its input is a question, never Blocking.
-5. **Judge in order:** design, correctness, safety (charter rules 8, 11 and 21, 5 and 7), proof (charter rules 12 to 14 and 16 to 18), simplicity (5 to 7, 9, 10), scope (1 to 4), then the record (messages, description, changelog, and the report's lines it was sent). Design is whether it belongs here, at this layer, now, and agrees with the project's accepted decision records: a departure without a superseding record, or a choice expensive to reverse with no record, is a finding. Each is judged by every rule the change was bound by: the charter, its real conditions included, and in full each plumb skill the work followed and any governing work it does beyond them (a stored shape or contract, plumb-plan; what runs live, plumb-operate). The skills it followed are the brief's Followed, else each plumb skill whose description claims the work the change does, read as if that work were asked for, and plumb-ship for the record. In the record, a choice the change makes that Decided doesn't name, a stronger alternative than the one named, a reading the code shows false, or work beyond Followed is a finding. So is a question a later reader of the code or history would also need answered, its fix that answer written where that reader looks, a `(text fix)` where the review knows it. Trace each finding's input to where it enters. Correctness is judged against what each class of input must get (plumb-test), read from step 1's intent: a change is called correct only for the classes argued and run, never while a question under Waiting on leaves its intent open. A tool's planned changes to live infrastructure are judged as the change they are (plumb-operate): each replacement or destruction of what holds data is a finding unless the request asks for it, tied to the line that causes it, and each value the output hides goes under Unchecked. A plan is judged by plumb-plan in full, in order: whether it solves the stated problem, its decisions against their drivers, what can go wrong (plumb-plan, step 3), whether every outcome has a step and a check, then the order of the steps.
+1. **Learn the intent.** Read the request and what it points to (the operator's words, the issue, the plan). Write your reading of what the change is for before reading its description and commit messages, then judge those against it. A change that delivers something else fails correctness.
+2. **Read the whole diff, then what it touches.** Choose the depth first, by Depth below. Read every changed line, then find by search each caller, test and setting of every changed name.
+   - A verdict covers only what was read whole. Judge a change too large for one sitting area by area along the code's boundaries, naming each area.
+   - Judge the design before the lines. Where the design blocks, the review is that finding; code a redesign would replace gets no line findings.
+3. **Read what was said before.** Mark each earlier finding and each open thread on the change withdrawn, citing the fix or evidence, or standing, with why.
+   - A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
+   - Where the old commit can't be fetched, run a full round and say so in the first sentence.
+   - Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
+4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
+   - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
+   - Install by the project's own command from the commit's lockfile. Name under Unchecked what still differs from the author's setup.
+   - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
+   - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
+5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
+   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
+   - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
+   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it.
+   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15).
+   - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
+   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name is a finding.
+   - Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
+6. **Grade and write each finding.** Grade each by Grades and write it in the finding form. Rank each line by harm: who meets the failure, how many, how badly, and how easily it is reached.
 
-## Output
+## Depth
 
-The result sentence gives the verdict and why. The lines below are the reply's whole set, with Done first only where the review keeps a scratch worktree: a review has no Read first, Why, Decided or Risk and way back line.
+Take the deepest level that matches anything the change touches; when unsure, the deeper. Name the level and its reason in the Verdict line.
 
-A finding, in a reply, a review's or an audit's, is one line in this form, a defect in several places one finding listing them:
+- **Light.** The change touches nothing that runs (docs, comments), or is a local change with no new input and an obvious undo. Cover the diff, its direct callers, the checks over the touched files and each claim's run.
+- **Standard.** The change touches code that runs, with no Deep trigger. Cover every step in full: each class of input at each changed function, and each new test's wrong-version run.
+- **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
 
-<its number in the reply's menu>. <title>: <file:line>: <what goes wrong, in a case the system can produce; the principle it breaks, the project's rule where one states it> (<the run, or the trace from where the input enters>) — <smallest fix> [impact: <who and what>; likelihood: <how often>]
+## Grades
 
-For input a sender not entitled to its effect can choose, likelihood is what sending it takes, never how rarely honest use meets it. A severity is added only on the project's own scale, since a finding's line is its severity. A fix that changes only prose (a commit message, a description, a comment, a doc line), true without any other change, gives the new wording whole and ends `(text fix)`, so the author applies it without another round; a fix to code is never one. A proof finding whose whole fix is a test case the change passes and its wrong version fails, both run by the review, gives that case whole and the wrong version, and ends `(test fix)`. Each claim in the drafted lines is answered under Verified by its letter: repeated (the run), contradicted (the run that shows otherwise) or untraced (why it couldn't be run); a contradicted or untraced claim the verdict rests on is also a Blocking finding.
+A grade says what merging the commit judged would do. A style choice the project's rules don't settle is no finding.
 
-Asking for a review is not asking to post it: the reply gives the review complete and ready to post, and it is posted on a yes that names where (charter rule 2), only on the commit it judged; if the head has moved, what changed is reviewed first. A review posted to the host is a comment holding the verdict, unless the operator, having read this review, says to post it as an approval or a request for changes (charter rule 2). In a posted review each finding sits at its line, unnumbered, in charter rule 19's voice, as its label in the project's convention, else Conventional Comments' (`issue (blocking):`, `suggestion (non-blocking):`, `question:`), then what goes wrong as its subject, then the scenario, how it was shown and the principle, then the fix, as the host's suggested change where it replaces the lines the comment sits on. It repeats no location and carries no bracket, which stay in the reply. The body holds the reply's lines from Verdict to Suggestions in the same order, less Reviewed and the yes to post; since it is posted as shown, those lines are written in charter rule 19's voice in the reply itself, each finding still listed under its line by its location and a one-line summary. Its full text sits at its line where the host takes a comment on that line, and in the body otherwise. The body alone then gives the verdict and every finding, whatever happens to the line comments. The yes to post is the last item under Waiting on, numbered, naming where it posts; each line comment is given whole under that item with its location, as the charter's text to send.
+- **Blocking.** Merging it would cause a failure someone can meet: a wrong result, a crash, data lost or exposed, a security hole, a regression in what a caller already gets. Or it would ship a claim the verdict rests on that no run shows: a test passing on a wrong version, a fix or new outcome no test guards. The author fixes it before merge, or disproves it with a run or a line; the fix goes back for a round.
+- **Should fix.** Merging it would cause no failure now, but would make the next change costlier or likelier to break: copies that must change together, a misleading name or comment, a failure that would go unseen, a broken convention something depends on. The author fixes it in this change, or answers it with a checkable reason; approval does not wait for another look.
+- **Suggestion.** Merging it would lose nothing the change promised: an improvement beyond it, or a defect in code the change neither alters, copies nor newly reaches, marked (pre-existing) and offered as an issue. The author takes it or leaves it.
 
-- **Verdict:** approve | approve with suggestions | request changes | questions first (no verdict until the questions under Waiting on are answered), on <the commit, or the document's revision, judged>
-- **Intent:** <your reading of what the change is for>
-- **Assumed:** as the charter's
-- **Verified:** as the charter's (V1, V2, …), each finding citing the run or trace that shows it
-- **Reviewed:** <only where an agent gave this verdict or the change was written in this session: the plumb-reviewer agent, which names itself and the model it runs on; or, for this session's own change with no agent, that no independent review ran, offering one in a fresh session given only the operator's words and the change>
-- **Unchecked:** as the charter's
-- **Blocking:** <findings numbered from the charter's n, or none>
-- **Waiting on:** <numbered on from Blocking's last new number (Blocking 1, 2, so Waiting on 3): questions only the author can answer (for a session's own change, its operator, by their words in the brief) and the code, commits and description don't, each naming the verdict or finding its answer changes; then the yes to post>
-- **Suggestions:** <findings, numbered on from the last new number above, never from n again>
+- A defect counts even when only hostile input triggers it, or when the change copied it from existing code.
+- For input a sender not entitled to its effect can choose, how easily it is reached is what sending it takes, never how rarely honest use meets it.
+- Documenting or deferring a defect is no fix for it.
+- A question only the author or operator can answer goes under Waiting on, naming what its answer changes.
 
-A reply in this form, every rule above holding in it:
+## Finding form
+
+`<n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
+
+- A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
+- A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
+- Answer each drafted claim sent with the brief under Verified by its letter: repeated, contradicted or untraced, with the run or the reason. A contradicted or untraced claim the verdict rests on is also Blocking.
+
+## Posting
+
+Asking for a review is not asking to post it. Post only on a yes naming where, and only on the commit judged; if the head has moved, review what changed first.
+
+- Post the verdict as a comment, unless the operator, having read the review, says to approve or request changes.
+- Put each finding at its line, unnumbered, labelled in the project's convention, else Conventional Comments': Blocking `issue (blocking):`, Should fix `issue:`, Suggestion `suggestion (non-blocking):`, question `question:`. Give the fix as the host's suggested change where it replaces the lines commented on.
+- The body holds the reply's lines from Verdict to Suggestions, less Reviewed, each finding by location and one line, so the body alone is complete.
+- The yes to post is the last item under Waiting on, each line comment given whole under it.
+
+## Reply
+
+The first sentence gives the verdict and its main reason. A review has no Why, Decided or Risk and way back line.
+
+- **Done:** <the scratch worktree and the command that removes it, only while one is kept>
+- **Verdict:** <approve | approve with fixes | request changes | questions first>, on <the commit or revision judged>, <depth>: <why that depth>
+- **Assumed:** A1. Intent: <your reading of what the change is for, and its source>; <then each other reading taken without asking>
+- **Verified:** <each run, V1, V2, …, as the charter's Evidence says; each drafted claim answered by its letter>
+- **Reviewed:** <only for this session's own change: the plumb-reviewer agent and its model, or that no independent review ran and why>
+- **Unchecked:** <what the review did not read whole or run, and why>
+- **Blocking:** <findings in the finding form, or none>
+- **Should fix:** <findings in the finding form, or none>
+- **Waiting on:** <questions only the author or operator can answer; then the yes to post, or none>
+- **Suggestions:** <findings in the finding form, (pre-existing) ones last>
+
+The verdict is request changes while a Blocking finding stands, approve with fixes while only Should fix findings remain, approve when neither remains, and questions first while an answer under Waiting on decides it.
 
 <example>
-Request changes: the refresh token is written to the info log, so anyone who can read the logs can sign in as any user who refreshed.
+Request changes: each token refresh writes the new refresh token to the info log, so anyone who can read the logs can sign in as any user who refreshed.
 
 - **Done:** worktree /tmp/rv/wt, removed by `git worktree remove --force /tmp/rv/wt`
-- **Verdict:** request changes, on 3f9c2e1
-- **Intent:** refresh a session before its token expires
+- **Verdict:** request changes, on 3f9c2e1, deep: it changes how sessions are renewed
+- **Assumed:**
+  - A1. Intent: renew a session before its token expires, from the request and issue AUTH-212
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
-  - V2: `grep -n "refresh_token" auth/session.py` → 44: log.info("refreshed %s", refresh_token)
+  - V2: `grep -n "refresh_token" /tmp/rv/wt/auth/session.py` → 44: log.info("refreshed %s", refresh_token)
   - V3: `tests/test_session.py:30` → test_refresh asserts only the new expiry
+- **Unchecked:** the client retry path in web/auth.js, which no test or run reaches
 - **Blocking:**
-  1. Token in the log: auth/session.py:44: each refresh logs the new token's value, where a secret is named by where it lives, never by its value (V2) — log the session id instead [impact: every account that refreshed; likelihood: anyone with log access]
+  1. Token in the log: auth/session.py:44: every refresh writes the token's value to the info log, so anyone with log access can sign in as each user who refreshed (V2) — log the session id instead
+- **Should fix:**
+  2. Log untested: tests/test_session.py:30: no test reads the log line, so the leak could return unseen (V3) — assert the logged text holds the session id and not the token
 - **Waiting on:** none
 - **Suggestions:**
-  2. Refresh test: tests/test_session.py:30: no test asserts the log line, so the leak could return unseen (V3) — assert the logged text names the session id only [impact: every account that refreshes; likelihood: any later edit to the log call]
+  3. Password in the log (pre-existing): auth/login.py:18: the login path logs the raw request body, password field included (auth/login.py:18) — redact the body by field name; offered as an issue
 </example>

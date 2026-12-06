@@ -5,21 +5,61 @@ description: Use for "refactor", "clean up", "simplify", "extract", "rename", "r
 
 # Plumb: refactor
 
-Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill restructures the code the operator pointed at, keeping every observable behaviour, in small steps each seen green.
 
-A refactor changes structure, never behaviour, and only what was pointed at. Copies are merged only where they hold one fact: code that only looks alike can hold two (charter rule 9). Behaviour is whatever a caller, a stored record, a tool or an operator can observe: results, errors and their types, side effects and their order, iteration order, what is logged or measured for something to read, and the work done (queries, calls, allocations). A name is behaviour wherever it leaves the process (stored or serialized, sent, logged for a parser, configured, looked up at run time, exported); changing one is a change to a contract (charter rule 3), not a refactor. A step that would change any of them is not a refactoring step: it is undone, and that change is offered as its own diff, before or after the refactor, under the skill that owns it (plumb-debug for a bug, plumb-build otherwise).
+Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded.
+
+Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/review.md); read it whole before that step.
 
 ## Steps
 
 1. **Name the goal,** and check the code's history and users.
-2. **Pin the behaviour:** for each kind of behaviour above that the code being moved has, see a check go red under a wrong version of that kind (plumb-test); where none does, first add one, to plumb-test, expecting what the code does now, bugs included and marked as plumb-test says (here today's behaviour is the spec); the work done is pinned by plumb-test's bound on work. The pins land before the first move, as their own `test:` commit where the work is committed, else as step 3's first snapshot; Verified's before run is on that state.
-3. **Move in small steps,** each kept only once the checks are green after it; a step that turns one red is undone and taken in smaller steps, never fixed forward. Each green state is kept so it can be returned to exactly: a commit where the operator asked for commits, else a snapshot that moves no branch, index or file (a commit written through a temporary index, as plumb-build's step 7 writes the review commit), its hash in the Record. A red step is undone by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, a file that state lacks removed), never by editing back.
-4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, by plumb-build's step 7; then **report** as Output below says.
+   - Read the code's history for why it has its shape; a shape that looks wrong may hold a fix.
+   - Find every user: callers by the build tool's reverse-dependency query, then by search, including uses a compiler can't see (reflection, strings, configuration, templates).
 
-A change a tool makes (a formatter, a codemod, a rename by the language's tooling, a regeneration) is its command at the version the project pins. Its output lands as a commit holding only that output, its message giving the command, apart from the configuration that sets the tool up and from any hand edit, each its own commit. It is reviewed, whatever its size, by rerunning the command on that commit's parent and comparing the trees, identical showing it holds nothing else. A reformat of code others will blame is listed in the project's blame-ignore file where git reads one. One too large to land at once keeps the old name as an alias of the new until the last caller moves, then removes it.
+2. **Pin the behaviour:** for each kind of behaviour the moved code has (What counts as behaviour, below), see a check fail on a wrong version of that kind (plumb-test, Proof).
+   - Where no check does, first add one that expects what the code does now, bugs included and marked as plumb-test's characterization tests say. Here today's behaviour is the spec.
+   - Pin the work done by plumb-test's bound on work.
+   - Where the code can't be put under test as it stands, make a seam first, as plumb-test says.
+   - Land the pins before the first move: as their own `test:` commit where the work is committed, else as step 3's first snapshot. Verified's run before the refactor is on that state.
+   - A change made wholly by a tool (below) needs no new pins where the existing suite passes before and after, and step 1's search found no use the tool can't see.
 
-A test that reached into internals you moved is re-pointed at the same behaviour through the public surface, not deleted.
+3. **Move in small steps,** each kept only once the checks are green after it.
+   - Take each step as one named refactoring, by the language's refactoring tool where it has one.
+   - After each step, run the pins and the tests of the code moved; run the project's CI checks once, on the final state.
+   - Keep each green state so you can return to it exactly: a commit where the operator asked for commits, else a snapshot that moves no branch, index or file, made by review.md's review-state.sh. Note its hash.
+   - Undo a step that turns a check red, by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, removing a file that state lacks). Never edit back or fix forward. Retake it in smaller steps.
+   - Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it.
+
+4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, as plumb-build's step 7 says.
+
+## What counts as behaviour
+
+Behaviour is whatever a caller, a stored record, a tool or an operator can observe:
+- results, errors and their types;
+- side effects and their order, and iteration order;
+- what is logged or measured for something to read;
+- the work done: queries, calls, allocations.
+
+A name is behaviour wherever it leaves the process: stored or serialised, sent, logged for a parser, configured, looked up at run time, exported. Changing such a name is a contract change (charter rule 3), not a refactor.
+
+A step that would change any behaviour is not a refactoring step. Undo it, and offer that change as its own diff, before or after the refactor, under the skill that owns it: plumb-debug for a bug, plumb-build otherwise.
+
+Merge copies only where they hold one fact. Code that only looks alike can hold two, and merging it couples what will change apart.
+
+## Tool-made changes
+
+- A change a tool makes (a formatter, a codemod, a rename by the language's tooling, a regeneration) is its command, at the version the project pins.
+- Land its output as a commit holding only that output, with the command in its message. The tool's configuration and any hand edit land as commits of their own.
+- It is reviewed by rerunning the command on that commit's parent and comparing the trees; identical shows the commit holds nothing else.
+- List a reformat of code others will blame in the project's blame-ignore file, where git reads one.
+- A rename too large to land at once keeps the old name as an alias of the new one until the last caller moves, then removes it.
 
 ## Output
 
-Verified shows the pinned checks passing on the state before the first move and on the state after the last, each by its commit or snapshot hash.
+The reply ends in the charter's report, with these lines filled as follows:
+
+- **Done:** the structure before and after, one line each, after the commit subjects.
+- **Verified:** each pin's red run on its wrong version, then the pins passing on the state before the first move and on the state after the last, each state by its commit or snapshot hash.
+- **Unchecked:** each kind of behaviour the moved code has that no pin covers, and each use step 1's search could not see.
+- **Suggestions:** each behaviour change found and left out, as its own diff.

@@ -5,28 +5,79 @@ description: Use when the operator says to go on without them or won't be there 
 
 # Plumb: auto
 
-Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill carries a task to a finished, verified branch without waiting on the operator, and reports every choice it made in the operator's place.
 
-The operator's request to go on without them is their yes to every step of the task that stays on the task's own branch (its edits, its checks, each diff committed by plumb-ship), with charter rule 4's stops folded into one final report. It is a yes to nothing else charter rule 2 names unless the request names that step itself, and every other rule holds. A step past the branch that the request names in advance runs only as the charter's yes allows, on a task that finished: every step done, the checks passing on what the step would carry, an independent reviewer's verdict standing with no Blocking finding, and nothing under Waiting on that the step would decide or carry (a question, a proposed record, an unaccepted risk, an unmet exit criterion). The session's own review is no such verdict. A step that can't run waits under Waiting on with what stopped it. A named step covers what its skill makes part of it (opening a pull request covers marking it ready once ready) and nothing that skill asks a separate yes for, nor an effect its automation gives it that the request didn't name.
-
-The task works where it can't touch work it wasn't given: a checkout the host or the request gave it for this work, holding nothing else, on the branch they name; otherwise a worktree of its own (`git worktree add`), on a new branch from the one it will merge into, so the operator's checkout, uncommitted work and untracked files are never touched. Creating that worktree and branch is part of the request's yes; where the host's sandbox would ask before the task's own writes (its worktree, commits or record under git's directory), the task says so before starting, since an unattended task would stall on the first prompt. Nothing else outside it changes (the machine's configuration, global installs, other repositories, services; a package cache only as the project's own install fills it) unless the request names it. What the task starts, it stops, except its worktree and branches: Done names them with the command that removes each.
+Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded, with the plumb skill for the work itself.
 
 ## Steps
 
-1. **Read until nothing surprises you,** as plumb-build's step 1 says, and the versions in use.
-2. **Plan the diffs** by plumb-plan, loaded, once the work's own skill has settled what the plan rests on (a failure's cause confirmed by plumb-debug's steps 1 to 3; the behaviour a refactor keeps, pinned by plumb-refactor's step 2), reviewed by plumb-plan's step 5 before building; build once its verdict allows.
-3. **Pin done:** before building, write checks to plumb-test from the plan's key examples (for a fix, plumb-debug's locking test; for a refactor, the pinned behaviour), each traced to the words of the request it comes from, and see each fail as charter rule 16 says, against a stub where the code doesn't exist yet (for behaviour the request keeps, with it briefly broken). Commit the pinned checks before the code that makes them pass, under the project's mechanism for an expected failure where it has one (a strict expected-failure marker), so every commit stays green and the branch shows each check as pinned; the commit that makes one pass removes only its marker. Where there is no such mechanism, quote each check's red run in the body of the commit that makes it pass. A pinned check changed after it was pinned (what it asserts, its inputs, where it runs) goes under Decided with why.
-4. **Decide instead of asking** where a wrong guess is cheap to undo: take the reading the code and request best support and, where two are close, the one cheaper to undo. Record it with its support (the request's words, the file:line) and what the other reading would have built, in the body of each commit it shapes, under the same short title the report uses, so `git log --grep` finds every one. A reading whose wrong guess would be expensive to undo, or would change what the request delivers, is a question for the operator. Where the operator's words hand such questions to the task's recommendations, the task takes its recommended answer, builds it so that it stays the cheaper to undo, and lists it under Decided as taken by delegation, in Decided's form, the answer not taken as its alternative with what it would have built; delegation answers questions only, never standing in for a yes to a step charter rule 2 names, a record's acceptance or a risk's. Stop only where a rule asks for a person's word, which no reading of the task's own can stand in for: such a question, every yes the charter or a loaded skill requires (charter rule 2's steps, the charter's gate for code the operator hasn't vouched for, a new dependency, a breaking change, an owner's agreement or a risk accepted by name, and any other), or a premise of the request the code shows false (rule 14). Finish what doesn't depend on it first, then put each under Waiting on with the line or evidence that raised it.
-5. **Build each diff** by the matching plumb skill, loaded, checked by that skill's runs while it is built, and the project's full checks on each diff's commit.
-6. **Get an independent review:** each diff was reviewed by plumb-build's step 7 as it was built; send the branch's commits, base to head, to the same reviewer for what crosses diffs, by that step's protocol, a question it puts, in this review or the plan's, answered as step 4 says; report only after its verdict, a finding that protocol puts under Waiting on leaving the task reported as stopped short.
-7. **Record what was learned:** what charter rule 20 would offer is written as one commit on a branch of its own beside the task's (as stopping short keeps unfinished work), reviewed like any diff, and offered under Suggestions with that branch and its text whole; it reaches the branch the task merges into only by the operator's merge, since it instructs every later agent.
+1. **Read until nothing surprises you,** as plumb-build's step 1 says, including the versions in use.
+2. **Plan the diffs** by plumb-plan, once the work's own skill has settled what the plan rests on: for a bug, the confirmed cause; for a refactor, the pinned behaviour. Build once the plan's review allows. A task of one small diff needs no written plan.
+3. **Pin done:** before building, write checks from the request's key examples, each traced to the words it comes from. See each fail first, against a stub where the code doesn't exist yet. Commit them before the code, under the project's strict expected-failure marker where it has one; otherwise quote each red run in the body of the commit that makes it pass. A pinned check changed later goes under Decided, with why.
+4. **Decide instead of asking,** as "Instead of asking" below says. Stop only where a rule asks for a person's word. Record each reading with its support (the request's words, a file:line) and what the other reading would have built.
+5. **Build each diff** by its plumb skill, with that skill's checks while building, each diff committed by plumb-ship, and the project's full checks on each commit.
+6. **Get an independent review:** each diff is reviewed by plumb-build's [review.md](../plumb-build/review.md) before the next builds on it. With two or more diffs, send the whole branch, base to head, to the same reviewer for what crosses diffs. Answer its questions by step 4. Report only after its verdict.
+7. **Record what was learned:** offer what charter rule 19 would record under Suggestions, the text whole. Never commit it to the task's branch: it instructs every later session, so only the operator adds it.
 
-**Task state.** The task's record (the charter's Record, in git's directory that every worktree shares, so it is found from any checkout and outlives the worktree, and removed when the charter says) also holds, updated before each step's next action, the plan as reviewed, each step's state (pinned, built, committed as <hash>, reviewed) and the worktree's path, never a secret's value; what landed is in the commit bodies. Where the checkout ends with the session (a host's container), the plan and each step's state also go where the plan is kept (plumb-plan), else in one comment on the task's newest pull request, edited as each step's state changes, so a session that has only the branch can resume it, where the request's yes covers that push and comment. Else the report holds the task state whole, under Waiting on with the push that would keep it, and its opening sentence says the state ends with the session. After a compaction, the session reads its task state and the branch's commits, then what the worktree holds beyond its last commit and, for a held task, its second branch, taking that as the first unfinished step's partial work; it runs the checks again and goes on from that step, never from memory. A fresh session goes on with a task only when the operator's words in it ask for that task, renewing the request's yes no further than its recorded words. A session that finds state it wasn't asked to resume touches nothing: it names the state, its branch, the first step not done and whether the base already holds the branch's changes (by content, since a squash merge leaves the branch's tip unmerged), and offers to resume it or remove the state. Each assumption and choice in the state lists the commits that rest on it.
+## What going on alone allows
 
-**The operator's word during a task** outranks the request it amends. A stop ends the task before its next action: what is unfinished goes to a second branch as stopping short says, what the task started is stopped, and the report goes out at once. A hold does the same but keeps the task open, to go on from its task state when the operator says so. A choice or assumption they overturn is taken as the charter's challenge paragraph says, before any later step builds on it.
+Going on alone changes when the task asks, not what needs a yes.
 
-**Stopping short.** A step whose check still fails after an approach traced to its cause (charter rule 14) has disproved the plan: revise the plan once by plumb-plan and send it to review as in step 2. A step that then still fails, or a task that reaches a limit the operator set (time, spend, diffs), stops short. The task's branch then holds only commits whose checks pass; the unfinished step's work is kept as commits on a second branch the report names, never discarded and never mixed in. The opening sentence says where the task stopped, and Done gives its task state (its path, or the state itself where the path won't outlast the session) and the words that resume it; each approach tried and what it showed goes under Verified, and what would unblock it under Waiting on.
+- The request is a yes to the task's own worktree, branch, record and commits.
+- It is no yes to anything in the second or third row of the charter's "What needs a yes" table. Such a step runs only if the request names it, and only once the task is finished.
+- A named step covers what its skill makes part of it (opening a pull request covers marking it ready), but no effect of the project's automation that the request didn't name.
+- Words that hand questions to the task ("use your judgement") answer questions. They never stand in for a yes.
 
-## Output
+## Instead of asking
 
-The charter's report, with every commit under Done, after the branch, its base commit and the worktree's path (so `git log <base>..<branch>` is the whole task), every diff's choices under Decided, and under Done each step beyond the branch, or that none was taken; every reading taken without asking goes under Assumed and both reviews under Reviewed (the plan's and the change's), each with its verdict and every dispute.
+- **A reading whose wrong guess is cheap to undo:** take the best-supported reading, or of two close ones the cheaper to undo. List it under Assumed and in the body of each commit it shapes.
+- **A question the operator handed to the task:** take the recommended answer, built to stay cheap to undo. List it under Decided as delegated, with the answer not taken.
+- **A costly guess, or one that changes what is delivered:** finish all that doesn't rest on it, then hold that part under Waiting on with its evidence.
+- **A step that needs a yes the request didn't give** (a push, unvetted code, a new dependency, a breaking change): finish all else, then hold the step under Waiting on, shown whole.
+- **A stop condition** (charter rule 18) **or a limit the operator set:** stop short.
+
+An item keeps one short title in the commit bodies and the report, so `git log --grep=<title>` finds what rests on it.
+
+## Where the task works
+
+- Work in a checkout given for the task, else a new worktree on a new branch from the branch it will merge into. Never touch the operator's checkout, uncommitted work or untracked files.
+- Change nothing outside it (machine settings, global installs, other repositories, services) unless the request names it.
+- If the host would prompt before the task's own writes, say so before starting: an unattended task stalls at the first prompt.
+- Stop whatever the task started. Under Done, name its worktree and branches, each with the command that removes it.
+
+## Task state
+
+An unattended task keeps the charter's record from its first step: after a compaction there is no one to ask.
+
+- The record's head also holds the plan as reviewed, each step's state (pinned, built, committed as `<hash>`, reviewed) and the worktree's path.
+- Where the checkout ends with the session (a host's container), so does the record. If the request covers a push, keep the plan and step states in one comment on the task's pull request. Otherwise the report holds them whole.
+- After a compaction, read the record, the branch's commits and what the worktree holds uncommitted. Run the checks again and go on from the first unfinished step.
+- A new session resumes a task only when the operator's words in it ask for that task.
+
+## The operator's word during a task
+
+The operator's later words outrank the request. A stop ends the task before its next action and reports at once, as stopping short says. A hold does the same but keeps the task open. An overturned choice is redone as the charter's "When challenged" says, before anything else builds on it.
+
+## Stopping short
+
+When a step's check still fails after an approach traced to its cause, revise the plan once by plumb-plan and have it reviewed again. If the step still fails, or a stop condition or limit is met, stop short:
+
+- The task's branch keeps only commits whose checks pass.
+- The unfinished work goes as commits on a second branch, named in the report.
+- The first sentence says where the task stopped. Verified holds each approach and what it showed; Waiting on holds what would unblock it.
+
+## How it finishes
+
+The task is finished when every planned step is committed, the project's checks pass on the branch head, and the whole branch's review stands with no Blocking finding. Then it takes each named step beyond the branch that nothing under Waiting on would carry, and reports.
+
+## Report
+
+The charter's report, with these lines as given here:
+
+- **Done:** <the branch, its base commit and the worktree's path, so `git log <base>..<branch>` is the whole task; each commit; each step beyond the branch with its yes and its undo, or that none was taken; the record's path; the command that removes each worktree and branch>
+- **Decided:** D1. <title>: <each choice of every diff, those taken by delegation marked so, with the answer not taken>
+- **Assumed:** A1. <title>: <every reading taken without asking, its support, the commits that rest on it, and what changes if it is wrong>
+- **Verified:** <each run, V1, V2, …, the pinned checks' red and green runs included>
+- **Reviewed:** <the plan's review and the change's (each diff, then the whole branch), each with its verdict and every dispute>
+- **Waiting on:** <n>. <title>: <each step held for a yes, shown whole, and each costly question, with what is finished around it> (or none)
+- **Suggestions:** <n>. <title>: <as the charter's, with step 7's text whole>

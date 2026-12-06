@@ -1,6 +1,7 @@
 #!/bin/sh
-# Makes what plumb-build's step 7 sends the plumb-reviewer agent: the state it judges, and the path of a claims
-# file for the agent to write, never created here, since a host's write tool refuses a file it hasn't read.
+# Makes what plumb-build's step 7 (review.md) sends the plumb-reviewer agent: the state it judges, and the path
+# of a claims file for the agent to write. It never creates that file, since a host's write tool refuses to
+# overwrite a file it hasn't read. plumb-refactor also uses it to snapshot each green state.
 # Usage, from inside the repository: sh review-state.sh [<each path the change wrote or removed> ...]
 #   With paths (work left uncommitted): a commit of HEAD plus those paths alone, written through a temporary
 #   index, so no branch, index or file moves and the operator's staged work stays out. Without paths: HEAD.

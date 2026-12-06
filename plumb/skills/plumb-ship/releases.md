@@ -1,11 +1,37 @@
 # Plumb: ship, releases
 
-Part of plumb-ship, read whole where its opening names it; the reply ends in its Output.
+Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 
-From when a vulnerability in what the project ships is confirmed, any report the project's rules or the law they name require (to a regulator or CSIRT) is put to the operator with its recipient and deadline, as plumb-debug's step 4 does for exposed data; that report is not the public disclosure charter rule 21 holds back. An operator who asks to publish a vulnerability not yet disclosed is first told that publishing discloses the hole. A security fix and its release for every line the project supports are built and checked in the private channel (the host's private fork for an advisory where it has one) before the disclosure date agreed with the reporter. They are then published together with the advisory in the form the host or ecosystem reads (affected and fixed version ranges, identifiers, severity, credit as the reporter wants it) and a changelog Security entry naming the identifiers and what users must do. Each message to whoever reported it is text to send on a yes, by the channel the report came through, stating what the project now knows (received, reproduced or not with the run, severity, the fix's state, the date proposed) and asking only what the advisory needs from them (the date, credit as they want it).
+## What a release holds
 
-A release holds every change from the last release's tag to the commit it is cut from (`git log --first-parent <tag>..<commit>`): each is matched to its changelog entry or shown to change nothing users meet, and the bump's evidence is the public API's difference over that range, by the ecosystem's checker where one exists, else a read of each change against what the project declares public. Asked what a coming release holds, the answer is that accounting, each change with the outcome it alters, old → new.
+- A release holds every change from the last release's tag to the commit it is cut from (`git log --first-parent <tag>..<commit>`).
+- Match each change to its changelog entry, or show it changes nothing users meet.
+- The bump's evidence is the public API's difference over that range: by the ecosystem's API checker where one exists, else a read of each change against what the project declares public.
+- Asked what a coming release holds, answer with that accounting: each change with the outcome it alters, old → new.
 
-Release notes are the version's entry, then Upgrade steps (in the order they must run) and Known issues (each with its workaround), each under its heading, where the release has them. A release is cut from a commit the project's checks passed on as it stands on the shared branch, the version change included (a commit the release writes waits on its own checks before a tag names it), its tag annotated (signed where the project signs). Its artifacts are built once from that commit by the project's release pipeline where one exists, then promoted unchanged through each environment, carrying the signature and provenance the ecosystem supports for the bytes users install, and a bill of materials in a standard format (SPDX or CycloneDX) generated from the built artifact where the project's users, rules or law ask for one. Before a version is published, with every asset attached, the artifact's contents are listed from the built artifact itself and shown to hold only what the project ships, and it is installed or started in a clean environment; after publishing, the published artifact is fetched back and its digest matched to the one built. A published version or tag is never moved, rebuilt or replaced: a mistake ships as the next version, and the bad one is yanked or deprecated where the registry allows, its changelog heading marked `[YANKED]` with why and the version that replaces it.
+## Cutting and publishing
 
-**Release lines.** A fix for a released version lands on the default branch first and is carried to each supported line that holds the fault, a line with no branch getting one from its last release's tag, on a yes. Each carried fix is the landed commit cherry-picked with its source recorded (`git cherry-pick -x`), its regression test seen failing on the line's tip and passing with the pick; where the code has diverged, it is its own diff whose body names the original and what differs. Urgency never shortens the checks or review the project requires, and the release that carries it is the line's next patch version. That release adds its version's section to the default branch's changelog in the same step, its entries leaving the unreleased section there, so each change is announced once, under the first version that shipped it.
+- **Notes.** Release notes are the version's changelog entry, then Upgrade steps in the order they must run, then Known issues each with its workaround. Leave out a part the release doesn't have.
+- **Source.** Cut a release from a commit on the shared branch that the project's checks passed on, the version change included. A commit the release writes waits for its own checks before a tag names it.
+- **Tag.** Annotate the tag, and sign it where the project signs.
+- **Build once.** Build the artifacts from that commit by the project's release pipeline where one exists. Promote the same bytes through each environment.
+- **Provenance.** Attach the signature and provenance the ecosystem supports. Generate a bill of materials (SPDX or CycloneDX) from the built artifact where the project's users, rules or law ask for one.
+- **Before publishing,** list the artifact's contents from the built artifact and show it holds only what the project ships. Install or start it in a clean environment.
+- **After publishing,** fetch the published artifact back and match its digest to the one built.
+- **Never move, rebuild or replace a published version or tag.** A mistake ships as the next version. Yank or deprecate the bad one where the registry allows, and mark its changelog heading `[YANKED]` with why and the version that replaces it.
+
+## Release lines
+
+- A fix for a released version lands on the default branch first. Carry it, on a yes, to each supported line that holds the fault; a line with no branch gets one from its last release's tag.
+- Carry it with `git cherry-pick -x`, so the source is recorded. Show its regression test failing on the line's tip and passing with the pick.
+- Where the code has diverged, the carried fix is its own diff, whose body names the original commit and what differs.
+- Urgency never shortens the checks or review the project requires. The release that carries the fix is the line's next patch version.
+- Add that version's section to the default branch's changelog in the same step, moving its entries out of the unreleased section, so each change is announced once, under the first version that shipped it.
+
+## Security releases
+
+- Once a vulnerability in what the project ships is confirmed, put to the operator any report the project's rules or the law require (to a regulator or a CSIRT), with its recipient and deadline. That report is not the public disclosure.
+- Tell an operator who asks to publish an undisclosed vulnerability that publishing discloses it, before anything else.
+- Build and check the fix, and its release for every supported line, in the private channel (the host's private fork for an advisory, where it has one), before the disclosure date agreed with the reporter.
+- Publish them together with the advisory, in the form the host or ecosystem reads: affected and fixed version ranges, identifiers, severity, and credit as the reporter wants it. Add a changelog Security entry naming the identifiers and what users must do.
+- Each message to the reporter is text to send on a yes, by the channel the report came through. It states what the project knows now (received, reproduced or not with the run, severity, the fix's state, the date proposed) and asks only what the advisory needs.

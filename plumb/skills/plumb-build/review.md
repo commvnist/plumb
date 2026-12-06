@@ -1,0 +1,55 @@
+# Plumb: build, review
+
+Part of plumb-build, read whole before step 7 sends a change to the plumb-reviewer agent; plumb-debug, plumb-refactor and plumb-plan send theirs by it too.
+
+## Before the first round
+
+1. Read the diff itself (`git diff`, or the commit), never your memory of it.
+2. Make the state to judge with [review-state.sh](review-state.sh), beside this file. It prints the brief's Judge and Drafted lines; the Drafted path is the claims file, which your own write creates.
+   - Work left uncommitted: `sh <its path> <each path the change wrote or removed>`. It commits HEAD plus those paths through a temporary index, so no branch, index or file moves and the operator's staged work stays out. Where git can't write, it makes a patch on HEAD instead.
+   - A commit: `sh <its path>`, with no paths.
+   - A file that also holds the operator's own edits: leave it out of the paths, and stage only your hunks on such an index (`git apply --cached`).
+   - A plan: the plan's file is the state judged.
+3. Write into the claims file, for the reviewer to repeat, each Verified run and each claim under Why, Decided, Assumed and Risk and way back.
+4. Where the request includes the commit, plumb-ship writes it first, and the reviewer judges that commit with its message.
+
+## The brief
+
+Send this, filled, every round, and nothing else. Add no focus, no reply shape and no summary of the change or of a file the reviewer can read, since the reviewer judges the work, not your account of it.
+
+```
+Request: <the operator's words as written, then each later word of theirs on this work, as written>
+Pointed at: <each issue, document or plan they named: its path, or its text as read, marked with its source>
+Repository: <absolute path>   Skills: <path of plumb's skills folder>
+Judge: <as printed>   Round: <1 | n: each finding by its title, then the run or file:line answering it>
+Drafted lines: <as printed>
+Followed: <each plumb skill, and each file beside one, the work followed>
+```
+
+## Rounds
+
+- Start round 1 in the foreground where the host allows it (on Claude Code, `run_in_background: false`). Send each later round to the same agent by its id (on Claude Code, SendMessage), so it keeps what it already read and passed.
+- Where the host can only notify you of a round's end, make no call that waits or checks on it (a sleep, a poll, a listing of agents), and change nothing it judges. Reply in one sentence naming the agent, the commit it judges and what waits on it.
+- Fix each Blocking finding, or answer it with evidence (a run, a file:line), and send the answers to the same reviewer as the next round.
+- Fix each Should fix finding in the same diff, or answer it with a checkable reason. Where its fix would widen the diff's purpose, leave it for the reply's Should fix line.
+- Report each Suggestion and apply none, even one marked as a text or test fix.
+- Where the work is committed, make each fix a new commit (`git commit --fixup`), folded into the commit it fixes once the review stands. A squash that leaves the tree unchanged (`git rev-parse <old>^{tree} <new>^{tree}` equal) keeps the verdict, and Reviewed names both hashes.
+- Apply a finding marked `(text fix)` or `(test fix)` as given, with no further round. A test fix's case is shown under Verified passing, and failing on its wrong version. Any other edit beside it goes back as a round.
+- Answer a reviewer's question by a read or a run, sent back. A question about what the request means, or what callers or users should get, goes to the operator under Waiting on with the reviewer's recommendation. Until they answer, the change keeps what the base gives.
+- A run the reviewer was refused is a run it didn't make. Report it as the reviewer's Unchecked, never as your run in its place.
+- A claim the reviewer returns untraced or contradicted, or a run of its that yours contradicts, goes back as a round, never into the report as settled.
+- An edit or claim made after the last round goes back as a round before the report, except a fix applied as given.
+
+## When to stop
+
+- Stop at the second round on one finding. A finding still standing after round 2, or a Blocking finding from round 3 on in code an earlier fix added, goes under Waiting on with both sides' evidence.
+- Offer there the choice between a structure that removes that class of defect and the remaining risk, stated under Risk and way back.
+- Don't fix, resend or close such a finding yourself.
+
+## After the verdict
+
+- Put each Should fix finding left unfixed under the report's Should fix, with what its fix would add to the diff's purpose.
+- Put the reviewer's Suggestions under the report's Suggestions, unapplied.
+- The state Reviewed names is a commit on the work's branch, else the uncommitted change, a review hash only in parentheses.
+- For a change this work only packaged, Reviewed names the project's review before merge.
+- Remove the review's means (its commit, the claims file, a scratch worktree) before the report. One the host won't let you remove is named once under Done, with the command that removes it.
