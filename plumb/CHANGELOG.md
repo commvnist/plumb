@@ -2,6 +2,15 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Added
+- On Claude Code, each request you send after a reply that ended with a menu carries one line to the agent naming each menu number the session has given, with its item's title, and the first new number, "not 1". A later reply then numbers its menu right the first time more often, so you read it once instead of seeing it sent back by the end-of-turn check and written again: in follow-ups to a report and an audit answered by number, three runs per model and case, with the line placed by hand where Claude Code puts a hook's output and the end-of-turn check run on each reply afterwards, 6 of 12 would have been sent back without the line and 1 of 12 with it (Haiku 5.5 3 of 6 → 1 of 6, Sonnet 5.5 3 of 6 → 0 of 6; docs/reviews/2026-12-06-ux). The line also names each earlier item after a compaction has dropped the reply that gave it, so that "do 3" can still be read; no session that compacted has been run with it yet. It names at most the 20 highest numbers, saying how many lower ones it leaves out. The line reads the menus as the end-of-turn check does, from one shared script (`hooks/menu.sh`), each title whole as the check compares it. Codex's transcript layout and Copilot CLI, which drops this hook's text, get no line.
+
+### Changed
+- The end-of-turn check keeps an underscore inside a name when it reads a menu item's title: a later reply relisting `parse_price` as `parseprice` passed and is now sent back once; underscores used as emphasis are still dropped.
+- This release changes the hook scripts `hooks/user-prompt.sh` and `hooks/check-reply.sh` and adds `hooks/menu.sh`, so Codex asks to trust them again.
+
 ## 6.0.0 - 2026-12-05
 
 [Changes since v5.0.0](https://github.com/commvnist/plumb/compare/v5.0.0...v6.0.0)
