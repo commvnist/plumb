@@ -53,7 +53,7 @@ The kinds and their parts:
 - **Incident.** **Severity**, on the project's scale. **Impact**, now and since when. **Current state**. **Workaround**. **Next update**. **Timeline**, with who took each action.
 - **Problem.** **Incidents** it explains. **Causes**, each with its evidence. **Workaround**. **Fix**.
 - **Change.** **What and why**. **Risk**. **Rollout**. **Verification**. **Way back**. **Window**.
-- **Vulnerability.** **Affected**: component, versions, first fixed, CVE or GHSA once assigned. **Weakness**: its CWE. **Severity**: the project's scale, else a CVSS vector with its version and score, marked base-only unless threat and environment were scored. **Impact**: what an attacker gains and needs first. **Mitigation**. **Fix**. **Disclosure**: the agreed date and credit as the reporter wants it.
+- **Vulnerability.** **Affected**: component, versions, first fixed, CVE or GHSA once assigned. **Weakness**: its CWE. **Severity**: the project's scale, else a CVSS vector with its version and score, marked base-only unless the version's other groups were scored (4.0: threat and environmental; 3.1: temporal and environmental). **Impact**: what an attacker gains and needs first. **Mitigation**. **Fix**. **Disclosure**: the agreed date and credit as the reporter wants it.
 - **Risk.** **Risk**: cause, event, effect. **Likelihood** and **Impact**, on the project's scale. **Owner**. **Response**: avoid, reduce, transfer or accept, and who accepted. **Trigger**. **Review by**.
 
 ## Comments

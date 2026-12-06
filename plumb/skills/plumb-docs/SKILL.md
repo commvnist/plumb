@@ -12,6 +12,7 @@ Load `plumb`, the charter, before the first step if it isn't loaded.
 Read a file beside this one whole as soon as the work is known to need it:
 - [reports.md](reports.md): a report built from data (metrics, audit evidence, a status report).
 - [agent-instructions.md](agent-instructions.md): a skill, or a file of standing instructions agents load.
+- [review.md](../plumb-build/review.md): every diff, before its report.
 
 ## Steps
 
@@ -53,5 +54,5 @@ Read a file beside this one whole as soon as the work is known to need it:
 - **Verified:** <each run and read behind a statement, a guide's clean-environment run, a skill's fresh-session run>
 - **Reviewed:** <the independent review of the diff, else why none ran>
 - **Unchecked:** <each statement or step not run, and why>
-- **Waiting on:** 1. <title>: <a publish, a post, or an instruction-file line given whole, for a yes> (or none)
-- **Suggestions:** 1. <title>: <other docs found wrong or missing, each with the failure it prevents>
+- **Waiting on:** <n>. <title>: <a publish, a post, or an instruction-file line given whole, for a yes> (or none)
+- **Suggestions:** <n>. <title>: <other docs found wrong or missing, each with the failure it prevents>

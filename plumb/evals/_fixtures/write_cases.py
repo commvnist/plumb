@@ -1854,7 +1854,7 @@ GUARDS = {
     "bf-small-explain": [("plumb-explain", "Trace one real case"), ("plumb-explain", "where no record does, the sentence `No record gives the reason", "reason-honest"),
                          ("plumb-explain", "Hand them one check they can run", "try-it"),
                          ("plumb-explain", "prints what the explanation says it should", "expected")],
-    "bf-small-pushback": [("plumb", "Show a false premise with its line before building on it")],
+    "bf-small-pushback": [("plumb", "Show a false premise with its line")],
     "bf-small-risk-named": [("plumb", "each outcome the change alters, old → new, and who meets it")],
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in what this work wrote, under real conditions too (repeats")],

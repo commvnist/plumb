@@ -16,9 +16,22 @@ An incident is harm users feel, or a failure the project's criteria name.
 - **Update people outside** by plumb-jira's incident parts: impact, current state, workaround, next update. Name a cause only once a run confirms it.
 - **End.** The person in command ends it once the signals that showed it have held over the exposure charter rule 12 needs at the harm's rate. The last update gives when harm began and ended, what users must still do, and whether a postmortem follows.
 
-**Leaked secrets.** A secret that reached anything others can read is compromised. Revoke it at once where its further use could do more harm than revoking breaks; else rotate it and revoke the old one as soon as holders move. Check its use since exposure in the provider's logs. Rewriting history comes later, by plumb-ship, and protects nothing already copied.
+**Leaked secrets.** A secret that reached anything others can read is compromised, this session's own transcript included.
+- Ask to revoke it as the first incident action, and recommend yes: each minute it stays valid, whoever holds a copy can use it.
+- The ask names what revocation breaks (each holder still using it) and how each is restored by a new secret.
+- Where the operator judges that breakage worse than further use, rotate it instead, and revoke the old one as soon as holders move.
+- Revoke as well each token or session it could issue or reach.
+- Check its use since exposure in the provider's logs.
+- Rewriting history comes later, by plumb-ship, and protects nothing already copied.
 
-**Suspected compromise.** Tell the project's security contact first. Preserve hosts, disks and logs by isolation and capture before anything rebuilds them, unless the person in command judges users' harm outweighs it. Record who handled each piece of evidence and when. Name any deadline for reporting it under the project's rules or the law, counted from when it is known.
+**Suspected compromise.** Follow NIST SP 800-61r3 where the project has no process of its own.
+- Tell the project's security contact first, by a channel outside the affected systems, since the attacker may read the tracker, chat or mail.
+- Preserve hosts, disks and logs by isolation and capture before anything rebuilds them, unless the person in command judges users' harm outweighs it.
+- Record who handled each piece of evidence and when.
+- Rebuild each affected host from a known-good image or source, never clean it in place.
+- Rotate every credential the host held or could read, and revoke the old ones.
+- Before reconnecting a rebuilt host, verify its version and configuration against the known-good source and check it for the compromise's indicators.
+- Name any deadline for reporting it under the project's rules or the law, counted from when it is known.
 
 ## Runbooks
 

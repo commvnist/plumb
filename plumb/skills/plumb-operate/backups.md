@@ -6,9 +6,12 @@ Part of plumb-operate, read before work on backups, restores, recovery targets, 
 
 - Each store holding users' data has a recovery point (how much recent data a loss may cost) and a recovery time (how long users may wait). Use the project's, else propose them for a yes.
 - Take backups often enough to meet the recovery point.
+- Alert when the newest verified backup is older than the recovery point, since a backup job that stops is otherwise found only at the restore.
 - Keep at least one copy in another failure domain, such as another region or account.
 - Keep at least one copy that no credential able to delete the store can delete or change.
-- A backup counts only once a restore of it has run at full size within the recovery time. Record that run's date as the restore runbook's Last verified.
+- Encrypt backups, with keys and access credentials held apart from production's.
+- A backup scheme counts once a restore from it has run at full size within the recovery time. Record that run's date as the restore runbook's Last verified.
+- Run that restore as an automated test at the project's stated cadence, else propose one for a yes. Record each result.
 
 ## Restores
 

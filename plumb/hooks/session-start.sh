@@ -20,16 +20,22 @@ if [ -z "$gitdir" ]; then
     [ -e "$d.git" ] && (cd "$d" && g=$(git rev-parse --git-common-dir 2>/dev/null) && cd "$g" && pwd)
   done)
 fi
-# Where a host refuses writes under git's directory, a record goes under the system's temporary directory instead
-# (charter, record.md), in a folder named for the repository's folder: each "<root> <git dir>" pair to search.
-tmp=${TMPDIR:-/tmp}
+# Where a host refuses writes under git's directory, a record goes in the operator's own state directory instead
+# (record.md), in a folder named for the repository's folder: each "<root> <git dir>" pair to search.
+statedir=${XDG_STATE_HOME:-$HOME/.local/state}
 roots=$(printf '%s\n' "$gitdirs" | while IFS= read -r g; do
   [ -n "$g" ] || continue
   printf '%s %s\n' "$g/plumb" "$g"
   for n in "$(cd "$g/.." 2>/dev/null && pwd)" "$(cd "$g/.." 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"; do
-    [ -n "$n" ] && printf '%s %s\n' "${tmp%/}/plumb_records/${n##*/}" "$g"
+    [ -n "$n" ] && printf '%s %s\n' "${statedir%/}/plumb/records/${n##*/}" "$g"
   done
 done | awk '!seen[$1]++')
+# A record's opening lines reach the agent as context and its log as evidence, so a folder is read only where no
+# one else could have written it: a real directory, not a link, owned by the operator and writable by no group or
+# other user. find does not follow links below it, and a file another user put there can't be, since none can write.
+own() {
+  [ -d "$1" ] && [ ! -L "$1" ] && [ -O "$1" ] && [ -z "$(find "$1" -prune \( -perm -0020 -o -perm -0002 \) -print 2>/dev/null)" ]
+}
 # The hooks that reset on this line count it only in an entry the host wrote, never in a tool call or its
 # result, so neither reading nor running this file, nor quoting it, counts as a compaction; the source also
 # splits the phrase. Copilot CLI reports no compaction to sessionStart, so there this note never fires.
@@ -51,7 +57,7 @@ fi
 # quoted as data, so no session writes to or reports from another's.
 if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compact|resume|fork)"'; then
   list=$(printf '%s\n' "$roots" | while read -r r g; do
-    [ -d "$r" ] || continue
+    own "$r" || continue
     find "$r" -type f ! -name '*.claims' -exec ls -t {} + 2>/dev/null | head -n 5 | while IFS= read -r f; do
       b=${f#"$r/"}; b=${b%/*}
       git --git-dir="$g" show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"

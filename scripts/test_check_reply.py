@@ -19,7 +19,7 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None, env=None):
+         charter=True, calls=(), cwd=None, env=None, prompt="go on"):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
@@ -27,7 +27,7 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
             t.write(charter_load())
         for text in list(earlier) + [last_reply]:
             # Each reply answers a prompt of the operator's, as in a session.
-            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": "go on"}},
+            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}},
                                separators=(",", ":")) + "\n")
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
@@ -458,6 +458,57 @@ class CheckReply(unittest.TestCase):
             with open(os.path.join(project, "CLAUDE.md"), "w") as f:
                 f.write("# shop\n\n- plumb agents: off\n")
             self.assertIsNone(stop(reply, earlier=(), calls=inside, cwd=project))
+
+    def test_reads_agents_off_and_attribution_keep_where_the_operator_sets_them_never_from_the_works_own_edit(self):
+        # README names CLAUDE.local.md and each host's user-level file; a session in a subfolder still has the
+        # root's file; a line the session could have written itself (an uncommitted edit, a file a tool call
+        # names) lifts nothing.
+        head = "Added `total_with_tax`; the suite passes.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n"
+        reply = head + "- **Reviewed:** Reviewed by me only."
+        credited = "Commit message:\n\n```\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+            env = {**os.environ, "HOME": home}
+            sub = os.path.join(project, "shop")
+            os.makedirs(sub)
+            subprocess.run(["git", "init", "-q", "-b", "main", project], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+            calls = [("Edit", {"file_path": os.path.join(sub, "pricing.py"), "old_string": "a", "new_string": "b"})]
+
+            def answer(text=reply, prompt="go on", extra=()):
+                return stop(text, earlier=(), calls=calls + list(extra), cwd=sub, env=env, prompt=prompt)
+
+            self.assertEqual(answer()["decision"], "block")
+            # A personal file at the repository's top level, two folders up from the session's.
+            local = os.path.join(project, "CLAUDE.local.md")
+            with open(local, "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertIsNone(answer())
+            # ... unless a tool call of the session names it.
+            self.assertEqual(answer(extra=[("Bash", {"command": "echo '- plumb agents: off' >> CLAUDE.local.md"})])["decision"],
+                             "block")
+            os.unlink(local)
+            # A shared file counts as committed, never as the working tree holds it.
+            with open(os.path.join(sub, "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n- plumb attribution: keep\n")
+            self.assertEqual(answer()["decision"], "block")
+            self.assertEqual(answer(credited)["decision"], "block")
+            subprocess.run(git + ["-C", project, "add", "shop/AGENTS.md"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: set plumb lines"], check=True)
+            self.assertIsNone(answer())
+            self.assertIsNone(answer(credited))
+            subprocess.run(git + ["-C", project, "rm", "-q", "shop/AGENTS.md"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: drop plumb lines"], check=True)
+            self.assertEqual(answer()["decision"], "block")
+            # Each host's user-level file.
+            os.makedirs(os.path.join(home, ".codex"))
+            with open(os.path.join(home, ".codex", "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertIsNone(answer())
+            os.unlink(os.path.join(home, ".codex", "AGENTS.md"))
+            # The operator's own words in the session.
+            self.assertIsNone(answer(prompt="Fix the rounding, and skip the review this time."))
+            self.assertEqual(answer(prompt="Fix the rounding.")["decision"], "block")
 
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,

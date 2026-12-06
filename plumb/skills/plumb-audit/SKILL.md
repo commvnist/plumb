@@ -26,7 +26,7 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
    - **Pipelines:** against SLSA's build track: token scope, outside code run with secrets, anything fetched by a floating reference, and whether a build's output can be traced to its source.
    - **Defects:** bugs the system can produce, each shown by a run or a trace from its input.
    - **Dead code:** each item with the search that shows it unused and what that search can't see (reflection, outside callers, configuration).
-5. **Audit the tests,** in modes `tests` and `both`. Load `plumb-test`. Classify each test by plumb-test's "Keep, merge, rewrite or delete".
+5. **Audit the tests,** in modes `tests` and `both`. Load `plumb-test` and read its [pruning.md](../plumb-test/pruning.md) whole. Classify each test by plumb-test's "Keep, merge, rewrite or delete".
    - Find gaps by risk, not coverage: show each, where it can be, by a break the suite survives.
    - List each skipped, expected-failure or quarantined test with its issue and age; one without an open issue is a finding.
    - Where CI history is reachable, list each test that both passed and failed on one commit, and the slowest tests by their share of the run.

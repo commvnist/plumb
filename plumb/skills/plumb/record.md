@@ -7,7 +7,7 @@ A record is a file that holds long work's state and evidence outside the convers
 ## Where it lives
 
 - Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on.
-- If the host refuses writes there, use `plumb_records/<repository folder>/<branch>/<start time, UTC>` under the system's temporary directory instead.
+- If the host refuses writes there, use `plumb/records/<repository folder>/<branch>/<start time, UTC>` under the operator's state directory (`${XDG_STATE_HOME:-$HOME/.local/state}`) instead. Create its folders with `umask 077`, so only the operator can read or write them; never use the shared temporary directory, where another user can read the record or plant one.
 - Writing, updating and removing this file is part of the work and needs no yes. Change nothing else in that folder: other sessions keep their records there.
 - The first report after the record exists names its path under Done, so the operator can open it.
 

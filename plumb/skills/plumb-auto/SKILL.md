@@ -23,8 +23,8 @@ Load `plumb`, the charter, and `plumb-test` before this skill's first step if th
 
 Going on alone changes when the task asks, not what needs a yes.
 
-- The request is a yes to the task's own worktree, branch, record and commits.
-- It is no yes to anything in the second or third row of the charter's "What needs a yes" table. Such a step runs only if the request names it, and only once the task is finished.
+- The request is a yes to the task's own worktree, branch, record and commits, and to its own plan once the plan's review allows it.
+- It is no yes to anything under the charter's "Needs a yes" or "Needs a yes to an irreversible step". Such a step runs only if the request names it, and only once the task is finished.
 - A named step covers what its skill makes part of it (opening a pull request covers marking it ready), but no effect of the project's automation that the request didn't name.
 - Words that hand questions to the task ("use your judgement") answer questions. They never stand in for a yes.
 

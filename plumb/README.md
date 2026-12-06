@@ -48,48 +48,46 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
                  audit · explain · docs · jira any time · auto runs the whole line
 ```
 
-Every reply has one layout: a plain sentence with the result, then the body where the work needs one, then labelled lines that end the reply, in this order:
+Every reply has one layout: a plain sentence with the result, then the body where the work needs one, then labelled lines that end the reply. The labels are these thirteen, always in this order: Done, Verdict, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Blocking, Should fix, Waiting on, Suggestions. Each reply uses those its template needs:
 
-- the format's head lines: Done (what now exists; anything left is in the opening sentence); a review's or audit's Verdict
+- the head lines: Done, the commit subject and where it stops short of use (uncommitted, unpushed), and each step taken beyond the local repository, with the yes it ran on and how it is undone; Verdict, a review's or audit's judgement
 - **Why:** what is wrong or missing without the change
-- **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
+- **Decided:** each choice left open, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
 - **Risk and way back:** each outcome the change alters for callers or users, old → new, and who meets it (never a rating), how it's undone at each stage, and where that stops
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
-- **Reviewed:** who reviewed the work independently, on the state you find, what each finding came to, or why no one did (agents off, or none could start)
+- **Reviewed:** who reviewed the work independently, on which state, and what each finding came to, or why no one did
 - **Unchecked:** what nothing that ran exercised
-- a review's or audit's findings: Blocking, then Should fix
-- **Waiting on:** only what the work stopped for, the next step first, each step shown whole with the answer recommended and why, and any text to be posted in full under it
+- a review's or audit's findings: Blocking, those that stop a merge, then Should fix, those worth fixing that don't
+- **Waiting on:** only what the work stopped for, each step shown whole with the answer recommended and why, and any text to be posted in full under it
 - **Suggestions:** ranked, yours to take or leave
 
 A line holds only what you would act on or check beyond the opening sentence, never a project default, a rule followed or a step you didn't ask for; a line whose template gives a none says exactly none when it has nothing (Waiting on; Reviewed says why no review ran); the charter's Report (`skills/plumb/SKILL.md`) is the full definition.
 
-Work that reaches a second review round, a second diff or a wait on you keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed; `plumb_records/` under the system's temporary directory where the host refuses writes there), even when the work changes a repository elsewhere, which the file names. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed when the work ends.
+Work that reaches a second review round, a second diff or a wait on you keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed; `plumb/records/` under your state directory, `~/.local/state` or `$XDG_STATE_HOME`, in folders only you can read, where the host refuses writes there), even when the work changes a repository elsewhere, which the file names. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed when the work ends.
 
-An answer, explanation or diagnosis changes nothing, so it has no Done, Risk and way back or Reviewed to write. A pull request description uses the report's labels as headings, from Why to Unchecked with Reviewed aside, after a Where to start heading for a change with several parts to read. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. A later reply keeps each earlier item's number and title and numbers new items on from the highest the session has used, so a number you send names one item for the whole session, whichever reply you read it in. On Claude Code, each request you send carries the session's 20 highest menu numbers, with their titles, to the agent, so that "do 3" can still name its item after a long session has compacted the reply that gave it, while 3 is among those 20, which no session that compacted has yet been run to show. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; R1 and S1 a plan's requirements and steps, T1 an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
+An answer, explanation or diagnosis changes nothing, so it has no Done, Risk and way back or Reviewed to write. A pull request description uses the report's labels as headings, from Why to Unchecked with Reviewed aside, after a Where to start heading for a change with several parts to read. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. A later reply keeps each earlier item's number and title and numbers new items on from the highest the session has used, so a number you send names one item for the whole session, whichever reply you read it in. On Claude Code, each request you send also gives the agent the session's 20 highest menu numbers, with their titles. That way "do 3" still names its item after a compaction has removed the reply that gave it, as long as 3 is among those 20. Its tests pass, but no real session that compacted has yet been run to show it works there. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; R1 and S1 a plan's requirements and steps, T1 an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
 
-A report for a small change reads like this:
+A report for a small change reads like this. The work committed on a branch of its own, which needs no yes, and stopped before the push, which does:
 
-Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
+Typed prices with thousands separators, like 1,200.50, now parse instead of crashing; the fix is committed on `fix/parse-price` and not pushed.
 
-- **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted)
+- **Done:** fix(pricing): accept thousands separators in typed prices (4e1c0d2 on `fix/parse-price`, unpushed); record at `.git/plumb/fix/parse-price/2026-12-06T09-12Z`
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
 - **Decided:** D1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** A1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
 - **Risk and way back:** a typed price with grouping commas, such as 1,200.50, raised and now parses, for customers at checkout; a price without a comma reaches `Decimal` as the same text as before, since the only new step (shop/pricing.py:10) removes grouping commas alone (argued; V1 runs four such prices); reverting the commit undoes it
 - **Verified:**
-  - V1: `python3 -m unittest` → `Ran 6 tests`, `OK`
-  - V2: `git stash push shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator; git stash pop` → `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
-  - V3: `sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' shop/pricing.py && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma; sed -i 's/cleaned.replace(",", "")/_GROUPED.sub("", cleaned)/' shop/pricing.py` → `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
+  - V1: `python3 -m unittest > /tmp/v1.txt 2>&1; echo "exit=$?"` → `exit=0`, `Ran 6 tests`, `OK`
+  - V2: the fix reverted in a scratch worktree, so your checkout is untouched: `git worktree add -q --detach /tmp/pp-v2 4e1c0d2 && git -C /tmp/pp-v2 checkout -q 4e1c0d2~1 -- shop/pricing.py && (cd /tmp/pp-v2 && python3 -m unittest tests.test_pricing.PricingTest.test_parses_thousands_separator) > /tmp/v2.txt 2>&1; echo "exit=$?"` → `exit=1`, `decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]`, `FAILED (errors=1)`
+  - V3: every comma stripped, in a scratch worktree: `git worktree add -q --detach /tmp/pp-v3 4e1c0d2 && sed -i 's/_GROUPED.sub("", cleaned)/cleaned.replace(",", "")/' /tmp/pp-v3/shop/pricing.py && (cd /tmp/pp-v3 && python3 -m unittest tests.test_pricing.PricingTest.test_rejects_decimal_comma) > /tmp/v3.txt 2>&1; echo "exit=$?"` → `exit=1`, `AssertionError: InvalidOperation not raised`, `FAILED (failures=1)` (it read 150)
   - new test `test_parses_thousands_separator`: red with the fix reverted (V2)
   - new test `test_rejects_decimal_comma`: red with shop/pricing.py:10 stripping every comma (V3)
-- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on the uncommitted change exactly as it stands (judged as 4e1c0d2, on no branch); nothing to fix
+- **Reviewed:** the plumb-reviewer agent, on the session's model: approve, on 4e1c0d2; nothing to fix
 - **Unchecked:** the checkout form that calls `parse_price`, which no test drives
-- **Waiting on:** 1. Commit: commit the change with this message; recommended, since the suite (V1) and the review pass on it as it stands.
+- **Waiting on:** 1. Push and open a pull request: push `fix/parse-price` to `origin` and open a pull request into `main` titled `fix(pricing): accept thousands separators in typed prices`, with this description, which the reviewers read; recommended, since the suite (V1) and the review pass on 4e1c0d2.
 
-  ```text
-  fix(pricing): accept thousands separators in typed prices
-
+  ```markdown
   Without this, a typed price with grouping commas, such as 1,200.50,
   raises decimal.InvalidOperation: parse_price passed the text to
   Decimal with the commas still in it.
@@ -102,9 +100,9 @@ Typed prices with thousands separators, like 1,200.50, now parse instead of cras
   ```
 - **Suggestions:** 2. Format hint: the price field accepts any text; showing the expected format beside it would stop "1,50" before it reaches `parse_price`.
 
-The reply ends with everything you can order, numbered once: reply "do 1 2" to commit and take the format hint. Nothing moves until you answer Waiting on; overrule a choice or an assumption by its letter (D1, A1).
+The reply ends with everything you can order, numbered once: reply "do 1 2" to push, open the pull request and take the format hint. Nothing leaves your machine until you answer Waiting on; overrule a choice or an assumption by its letter (D1, A1).
 
-Every change's report has a `Decided` line for each choice the request, the project's rules and plumb left open, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by its letter and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits follow Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
+Every change's report has a `Decided` line for each choice the request, the project's rules and plumb left open, each with the strongest alternative it beat and what decided it, and an `Assumed` line for each reading taken without asking you; overturn either by its letter and the work built on it is redone. Decisions that are expensive to reverse are kept as decision records (ADRs in MADR's form in `docs/adr/`, proposed until their owner accepts them, kept when rejected, unless the project has its own format), and work that touches an accepted record reads it first and departs from it only by a superseding record. Commits take the form the project's configuration or its last 20 subjects use, else Conventional Commits, and commits and pull requests carry what the diff can't show, for a reviewer deciding whether to merge (see plumb-ship).
 
 ## What surprises people
 
@@ -113,8 +111,8 @@ Each of these is on purpose:
 - **It writes fewer tests than you asked for.** A general "add tests" gets the tests that would catch a realistic break, plus a line naming what it left untested and why. Name a test and you get it.
 - **It goes on only through the diffs you named.** Diffs your request names, or an accepted plan's steps, are built in order, each its own commit, reviewed before the next builds on it, with no stop between them unless a rule needs your word; a diff it proposes itself (a refactor first) waits for you. Ask for `plumb-auto` and it runs a whole task to the end, one commit per diff on a new branch in a worktree of its own, leaving your checkout alone, and reports every assumption it made in place of asking. It still stops wherever a rule needs your word (a push, a new dependency, running code you haven't vouched for, a breaking change, a costly guess, among others), finishing what doesn't depend on it first. A run that stops part way leaves its state in `.git/plumb/`; each later session names it to you, and resumes it only when you ask.
 - **It offers instead of fixing.** Cleanups, refactors and hardening come as suggestions, each with the failure it prevents. None lands until you pick it.
-- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines, and are committed under the identity of the person answerable for the work: where the configured git identity names a tool or a model, plumb asks you which identity to use before its first commit.
-- **It won't commit, push or deploy unasked,** and won't add a dependency without a yes.
+- **Nothing it writes says an AI wrote it.** Code, comments, commits and pull requests are written in a neutral technical voice, never "I" or "we" unless you ask for your own voice on a given text, never mention AI help or the agents, models or sessions behind the work (unless the work is itself about AI), carry no co-author or generated-by lines unless the project keeps them (see [Keeping an AI credit](../README.md#keeping-an-ai-credit)). Plumb commits under the identity git is configured with and never sets one itself. Where that identity names a tool, a model or a bot, the work's branch is committed under it, and plumb asks you which identity the merge carries, so nothing reaches the shared branch under a tool's name.
+- **It commits without asking, but only locally.** Commits on the work's own branch (a new one where you are on the branch it merges into) need no yes, since nothing has left your machine. It never pushes, opens a pull request, merges or deploys unasked, and won't add a dependency without a yes.
 - **It starts `docs/adr/` itself** in a project that keeps no decision records, in the record's own diff, and says so under Decided; decline it and the record goes in the commit body instead.
 - **It doesn't fold when you push back.** Question a choice and it checks again: if you're right it says what was wrong and where else the same mistake appears. If what you ask rests on a fact about the code that isn't true, it shows you the line and waits. Ask for something it can see failing and it follows you, naming the risk once.
 
@@ -143,7 +141,7 @@ Every reply that started an agent says which model each ran on, or that it ran o
 
 A model choice that is yours rather than the project's (your budget, your subscription) can go in your own instruction file instead of the shared one: `CLAUDE.local.md` in the project or `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), `~/.copilot/copilot-instructions.md` (Copilot CLI). Plumb reads the line wherever your tool loads it.
 
-To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it.
+To run without subagents, because your budget or tool has none, write `- plumb agents: off`. Plumb then does each agent's work in the session and says so, except when you name an agent yourself: it then starts that one. Asking for a skill that uses an agent (plumb-auto, plumb-audit) doesn't count as naming it. Saying so in the session ("skip the review") turns the review off for that session. On Claude Code, the end-of-turn check that asks for a missing review reads the line only where the work can't have written it: your user-level files, `CLAUDE.local.md` from the session's folder up to the repository's top level, and the shared files as committed on the default branch, never an uncommitted edit; [What the hooks run and read](../README.md#what-the-hooks-run-and-read) lists each.
 
 ## Status
 

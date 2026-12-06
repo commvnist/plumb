@@ -8,6 +8,7 @@ Part of plumb-build, read whole before adding, moving or removing a dependency (
 
 **Adding one.** Ask for the yes with the evidence that would sink it, gathered before anything is installed:
 - It is the package meant, not a similar name, and built from the source it claims: verify its provenance or signature where the registry publishes them.
+- It resolves from the registry meant. A private package's name is scoped to the organisation, and its scope pinned to the private registry, so a public package of the same name can't replace it.
 - Its upkeep and known vulnerabilities at the version pinned.
 - What it brings with it: the lockfile's diff, with every package it pulls in and every install-time script. Produce it with install and build scripts off (a lock-only resolve) where the package manager allows; else treat it as unvetted code, as the charter says.
 - Its licence, read from the package's own licence files at the version pinned, by its SPDX identifier, never from registry metadata alone. State its obligations for how the project uses the package (linked, modified, distributed, offered over a network), each cited to the licence's section. Whether the project can take it is for its licence policy, else its owner under Waiting on, never this work's verdict.

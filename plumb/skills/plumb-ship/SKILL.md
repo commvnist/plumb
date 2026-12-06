@@ -27,7 +27,8 @@ Before work of these kinds, load its file:
    - Let the project's hooks run, and sign where it signs. Fix a refused commit at its cause, or report it blocked.
    - Commit a change handed over only to be packaged as it stands. Say once, under Waiting on, what it lacks.
 3. **Commit as the person answerable.** Use the configured identity where it names that person, and never set one unasked.
-   - Where it names a tool, a model or a bot, commit the work's branch under it and ask under Waiting on which identity the merge carries. Nothing reaches the shared branch under a tool's identity.
+   - Where it names a tool, a model or a bot, commit on the local branch and ask under Waiting on which identity to use. Ask before the first push, since nothing leaves the local repository under a tool's identity.
+   - Once answered, re-author the unpushed commits under that identity (`git rebase --exec 'git commit --amend --no-edit --reset-author' <base>`, with that identity configured for the repository).
    - Add a trailer that certifies something in a person's name (`Signed-off-by`, `Reviewed-by`) only on their yes, after they have seen what it certifies.
 4. **Write the message,** as Commit messages says.
 5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there.
@@ -36,8 +37,9 @@ Before work of these kinds, load its file:
    - Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `git rebase --autosquash`), so no commit narrates the review.
    - Where the merge keeps commits, show each one passes the checks (`git rebase --exec '<check command>' <base>`).
    - Before a rewrite, keep the old tip under a ref. Show under Verified that `git diff <old tip> <new tip>` holds only what the rewrite was for.
-6. **Open the pull request,** as Pull requests says. Write the title and description to a file before asking for the yes.
-   - The yes shows both whole, title first. Send them from that file (`--body-file`), never retyped.
+6. **Open the pull request,** as Pull requests says. Write the title and description to a file, and send them from that file (`--body-file`), never retyped.
+   - Where the request named this step, its yes is given (charter). Open it once nothing it carries waits, and show the title and description whole under Done.
+   - Else ask under Waiting on, showing both whole, title first.
    - Open a draft where the host has drafts. Mark it ready under the same yes once checks pass on its head and the independent review (plumb-build, step 7) stands with no Blocking finding.
    - Set reviewers, labels and milestone as the project's rules say, else only on a yes that names them.
 7. **Read the checks after each push.** Read them once, without waiting.
@@ -148,9 +150,9 @@ Record what changes for users and what they must do, never the commit list. Use 
 
 ## Report
 
-- **Done:** <each commit by hash, subject and branch; a pull request by link, base and head; a merge by the full hash it left and its method; a release by version, tag, tagged commit, and each artifact's address and digest>
+- **Done:** <each commit by hash, subject and branch; a pull request by link, base and head, with its title and description whole where the request named it; a merge by the full hash it left and its method; a release by version, tag, tagged commit, and each artifact's address and digest>
 - **Reviewed:** <the independent review on the head shipped, else the project's review the merge still needs>
 - **Unchecked:** <each check that ran on no tree this commit holds, and each still running>
-- **Waiting on:** <n>. <title>: <the title and description, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
+- **Waiting on:** <n>. <title>: <the title and description where the request didn't name the pull request, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
 
 Add the charter's other lines where the work has something to say under them.

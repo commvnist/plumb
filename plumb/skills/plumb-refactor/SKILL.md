@@ -9,7 +9,7 @@ This skill restructures the code the operator pointed at, keeping every observab
 
 Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded.
 
-Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/review.md); read it whole before that step.
+Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/review.md); read it whole before that step. Step 2 points to three files beside plumb-test; read each whole before the part of step 2 that names it.
 
 ## Steps
 
@@ -18,9 +18,9 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - Find every user: callers by the build tool's reverse-dependency query, then by search, including uses a compiler can't see (reflection, strings, configuration, templates).
 
 2. **Pin the behaviour:** for each kind of behaviour the moved code has (What counts as behaviour, below), see a check fail on a wrong version of that kind (plumb-test, Proof).
-   - Where no check does, first add one that expects what the code does now, bugs included and marked as plumb-test's characterization tests say. Here today's behaviour is the spec.
-   - Pin the work done by plumb-test's bound on work.
-   - Where the code can't be put under test as it stands, make a seam first, as plumb-test says.
+   - Where no check does, first add one that expects what the code does now, bugs included and marked as "Tests ahead of a change" in plumb-test's [data.md](../plumb-test/data.md) says. Here today's behaviour is the spec.
+   - Pin the work done by a bound on work, as "Bound on work" in plumb-test's [failure.md](../plumb-test/failure.md) says.
+   - Where the code can't be put under test as it stands, make a seam first, as plumb-test's [approaches.md](../plumb-test/approaches.md) says.
    - Land the pins before the first move: as their own `test:` commit where the work is committed, else as step 3's first snapshot. Verified's run before the refactor is on that state.
    - A change made wholly by a tool (below) needs no new pins where the existing suite passes before and after, and step 1's search found no use the tool can't see.
 

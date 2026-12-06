@@ -13,6 +13,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 - [failure.md](failure.md): code with a speed or capacity bound, a trust boundary, repeats, partial failure or concurrency, or a call to another service.
 - [data.md](data.md): code whose output another component reads, a test built from live data, or a change that meets tests already in the suite.
 - [approaches.md](approaches.md): code not testable as it stands, an interface people reach by keyboard or assistive technology, a claim about inputs no run covers, or test-first work.
+- [pruning.md](pruning.md): merging, rewriting or deleting tests already in the suite, or auditing a suite.
 
 ## Steps
 
@@ -65,10 +66,6 @@ Make it the smallest realistic edit that lacks only that property, never code de
 **Where the project has a mutation tool, run it on the changed lines only.** Kill each surviving mutant with a test, or name it under Decided as equivalent or not worth a test.
 
 Make every wrong version in a scratch copy outside the checkout, because restoring an edit there can discard uncommitted work. Report each under Verified as a run on another state: the exact edit, the command, and the failing test with expected and actual values. If the test changes after its red run, see it fail again.
-
-## Keep, merge, rewrite or delete
-
-Merge near-duplicates. Rewrite a test that guards the right behaviour badly. Delete one that guards nothing anyone relies on. Keep the rest. Show a merge or delete safe by seeing another test fail on the removed test's wrong version; otherwise keep the case only it holds. In an audit, propose each with that run, or mark it unshown.
 
 ## Output
 

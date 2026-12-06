@@ -9,7 +9,7 @@ A review produces a verdict on one change or plan, at one commit or revision, wi
 
 Load `plumb`, the charter, and `plumb-test` before the first step if they aren't loaded.
 
-A review changes nothing it judges. Send work this session wrote, or a plan it made, to the plumb-reviewer agent with the brief its description lists, and report its verdict as given. Review here only where no agent can start or one couldn't load its skills, and say so under Reviewed.
+A review changes nothing it judges. Work you wrote or planned in this conversation is your own work; inside plumb-reviewer, the work under review never is. Send your own work to the plumb-reviewer agent with the brief its description lists, and report its verdict as given. Where its reviewer already judged the state asked about, report that verdict instead of a second review, and send only what changed since as a later round. Review here only where no agent can start or one couldn't load its skills, and say so under Reviewed.
 
 ## Steps
 
@@ -21,15 +21,17 @@ A review changes nothing it judges. Send work this session wrote, or a plan it m
    - A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
    - Where the old commit can't be fetched, run a full round and say so in the first sentence.
    - Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
+   - Round 3 is the last. In it, mark each finding still standing as for the operator, with both sides' evidence; the author puts it under Waiting on.
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
    - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
+   - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
    - Install by the project's own command from the commit's lockfile. Name under Unchecked what still differs from the author's setup.
    - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
    - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
    - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
-   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it.
+   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review.
    - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15).
    - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
    - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name is a finding.
@@ -78,7 +80,7 @@ Asking for a review is not asking to post it. Post only on a yes naming where, a
 
 The first sentence gives the verdict and its main reason. A review has no Why, Decided or Risk and way back line.
 
-- **Done:** <the scratch worktree and the command that removes it, only while one is kept>
+- **Done:** <the scratch worktree or directory and the command that removes it, only while one is kept>
 - **Verdict:** <approve | approve with fixes | request changes | questions first>, on <the commit or revision judged>, <depth>: <why that depth>
 - **Assumed:** A1. Intent: <your reading of what the change is for, and its source>; <then each other reading taken without asking>
 - **Verified:** <each run, V1, V2, …, as the charter's Evidence says; each drafted claim answered by its letter>
@@ -100,13 +102,12 @@ Request changes: each token refresh writes the new refresh token to the info log
   - A1. Intent: renew a session before its token expires, from the request and issue AUTH-212
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
-  - V2: `grep -n "refresh_token" /tmp/rv/wt/auth/session.py` → 44: log.info("refreshed %s", refresh_token)
-  - V3: `tests/test_session.py:30` → test_refresh asserts only the new expiry
+  - V2: `grep -n "refresh_token" /tmp/rv/wt/auth/session.py > /tmp/rv/grep.txt 2>&1; echo "exit=$?"` → exit=0, 44: log.info("refreshed %s", refresh_token)
 - **Unchecked:** the client retry path in web/auth.js, which no test or run reaches
 - **Blocking:**
   1. Token in the log: auth/session.py:44: every refresh writes the token's value to the info log, so anyone with log access can sign in as each user who refreshed (V2) — log the session id instead
 - **Should fix:**
-  2. Log untested: tests/test_session.py:30: no test reads the log line, so the leak could return unseen (V3) — assert the logged text holds the session id and not the token
+  2. Log untested: tests/test_session.py:30: test_refresh asserts only the new expiry and no test reads the log line, so the leak could return unseen (tests/test_session.py:30) — assert the logged text holds the session id and not the token
 - **Waiting on:** none
 - **Suggestions:**
   3. Password in the log (pre-existing): auth/login.py:18: the login path logs the raw request body, password field included (auth/login.py:18) — redact the body by field name; offered as an issue

@@ -5,7 +5,7 @@ Part of plumb-build, read whole when the work is started by a message, callback 
 ## Calls in
 
 Work a message or callback starts (a queue, a webhook, a scheduled trigger) holds when it arrives twice, late or out of order, unless its source promises otherwise:
-- Verify a webhook's signature and timestamp before acting on its body, and refuse one outside the sender's stated window.
+- Verify a webhook's signature and timestamp before acting on its body, and refuse one outside the sender's stated window. Compare signatures in constant time.
 - Key its effect so a repeat changes nothing, and acknowledge it only once that effect is committed.
 - A scheduled run that can overlap the one before holds a lock, or is safe to run twice.
 - Set aside a message that fails every attempt after a bounded number of tries, with a signal.

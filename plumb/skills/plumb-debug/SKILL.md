@@ -14,7 +14,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 While users are being hurt now, plumb-operate's mitigation comes first; this skill then finds the cause.
 
-**Proportion.** Every step applies to every failure, except three parts that apply only once the fault has run where users meet it: bisecting in step 2, step 4, and the release lines under Why. A failure in code that hasn't shipped needs none of the three.
+**Proportion.** Every step applies to every failure, except three parts that apply only once the fault has run where users meet it: bisecting in step 2, step 4, and the introducing commit and release lines under Why. A failure in code that hasn't shipped needs none of the three.
 
 ## Steps
 
@@ -41,7 +41,7 @@ While users are being hurt now, plumb-operate's mitigation comes first; this ski
    - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
    - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
 
-5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run.
+5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. Where the cause can't be forced, the test fails before the fix at step 1's rate over N runs; give N and the bound under Verified.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
    - Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
@@ -62,7 +62,7 @@ The result sentence gives, for the reported class of input, what it should get, 
 
 - **Why** carries:
   - the cause and the runs that confirmed it;
-  - the commit that introduced the fault, shown by the reproduction failing on it and passing on its parent, with `git bisect log` under Verified; else the search that found none;
+  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with `git bisect log` under Verified; else the search that found none;
   - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
   - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
 - **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
@@ -74,12 +74,16 @@ A reply in this form:
 A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; every valid date parses as before.
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
-- **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4), released in v2.3.0 and v2.4.0
+- **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4 to V6), released in v2.3.0 and v2.4.0 (V7)
 - **Verified:**
   - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
   - V3: `python3 -m unittest > /tmp/w/all.txt 2>&1; echo "exit=$?"` → exit=0, Ran 41 tests, OK
-  - V4: `git bisect log` → first bad commit 4e1c0d2a9b7f
+  - V4: `git bisect log > /tmp/w/bisect.txt 2>&1; echo "exit=$?"` → exit=0, first bad commit 4e1c0d2a9b7f
+  - V5: `git worktree add /tmp/w/bad 4e1c0d2a9b7f && cp tests/test_dates.py /tmp/w/bad/tests/ && cd /tmp/w/bad && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year
+  - V6: `git worktree add /tmp/w/parent 4e1c0d2a9b7f^ && cp tests/test_dates.py /tmp/w/parent/tests/ && cd /tmp/w/parent && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
+  - V7: `git tag --contains 4e1c0d2a9b7f > /tmp/w/tags.txt 2>&1; echo "exit=$?"` → exit=0, v2.3.0, v2.4.0
+  - V8: `psql "$STAGING_DB_URL" -c "EXPLAIN SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'" > /tmp/w/plan.txt 2>&1; echo "exit=$?"` → exit=0, Seq Scan on imports (rows=1180000)
 - **Reviewed:** independent review on Sonnet 5.5: approve, no findings
-- **Waiting on:** 1. Count what it already stored: run `SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'` read-only on the live store, one indexed scan; the fixed code repairs none of these rows
+- **Waiting on:** 1. Count what it already stored: run `SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'` read-only on the live store, a full scan of about 1.2 million rows by its plan on the staging copy (V8), since a leading wildcard uses no index; the fixed code repairs none of these rows
 </example>

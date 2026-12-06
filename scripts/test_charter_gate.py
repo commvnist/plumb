@@ -251,10 +251,10 @@ class CharterGate(unittest.TestCase):
         self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
 
     def test_holds_a_write_to_the_record_in_either_place_until_record_md_is_loaded(self):
-        # The record's second place, under the temporary directory where a host refuses git's (record.md).
+        # The record's second place, the operator's state directory, where a host refuses git's (record.md).
         with open(os.path.join(ROOT, "skills", "plumb", "record.md")) as f:
             record = {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
-        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/tmp/plumb_records/shop/main/2026-12-04T06-00Z"]:
+        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/home/u/.local/state/plumb/records/shop/main/2026-12-04T06-00Z"]:
             with self.subTest(path=path):
                 decision = run("Write", {"file_path": path}, [LOADED])
                 self.assertIn("record.md isn't loaded", decision["permissionDecisionReason"])
@@ -279,6 +279,61 @@ class CharterGate(unittest.TestCase):
         payload = {"tool_name": "Edit", "tool_input": {"file_path": "a.py"}}
         result = subprocess.run(["sh", HOOK], input=json.dumps(payload), capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+    def test_holds_a_push_whose_commits_add_what_looks_like_a_credential(self):
+        # A push is where a credential becomes leaked; the commit check after a commit sees only HEAD, and only
+        # for 120 s, so every commit the push would send is read here first.
+        key = "AKIA" + "ABCDEFGHIJKLMNOP"
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "--allow-empty", "-m", "chore: start"], check=True)
+            subprocess.run(["git", "-C", d, "remote", "add", "origin", remote], check=True)
+            subprocess.run(["git", "-C", d, "push", "-q", "-u", "origin", "main"], check=True, capture_output=True)
+            push = {"command": "git push"}
+            self.assertIsNone(run("Bash", push, [LOADED], extra={"cwd": d}))
+            # The credential sits in the older of two unpushed commits, which a check of HEAD alone misses.
+            with open(os.path.join(d, "settings.py"), "w") as f:
+                f.write("REGION = 'eu'\nKEY = '" + key + "'\n")
+            subprocess.run(git + ["-C", d, "add", "settings.py"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "-m", "feat: add settings"], check=True)
+            with open(os.path.join(d, "README"), "w") as f:
+                f.write("x\n")
+            subprocess.run(git + ["-C", d, "add", "README"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "-m", "docs: add readme"], check=True)
+            reason = run("Bash", push, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
+            self.assertIn("plumb held this push", reason)
+            self.assertIn("settings.py:2", reason)
+            self.assertNotIn(key, reason)
+            # Read in an earlier turn, the same push goes through: the match may be a fixture.
+            after = [LOADED,
+                     {"type": "assistant", "message": {"id": "t1", "content": [
+                         {"type": "tool_use", "id": "u1", "name": "Bash", "input": push}]}},
+                     {"type": "user", "message": {"content": [
+                         {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
+                     {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "A fixture."}]}}]
+            self.assertIsNone(run("Bash", push, after, extra={"cwd": d}))
+
+    def test_lets_a_credited_commit_through_where_the_project_keeps_the_credit(self):
+        trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
+        command = {"command": f"git commit -m 'feat: add tax' -m '{trailer}'"}
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            with open(os.path.join(d, "AGENTS.md"), "w") as f:
+                f.write("- plumb attribution: keep\n")
+            # Uncommitted, the line is the work's own edit and lifts nothing.
+            self.assertIn("credits an AI tool", run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"])
+            subprocess.run(git + ["-C", d, "add", "AGENTS.md"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "-m", "docs: keep the credit"], check=True)
+            self.assertIsNone(run("Bash", command, [LOADED], extra={"cwd": d}))
+
+    def test_matches_credential_shapes_as_the_commit_check_does(self):
+        def secret(name):
+            path = os.path.join(ROOT, "hooks", name)
+            return next(l.strip() for l in open(path) if l.strip().startswith("SECRET="))
+        self.assertEqual(secret("charter-gate.sh"), secret("check-commit.sh"))
 
     def test_charter_mark_reads_the_same_inside_json(self):
         # The hook finds the charter by this line in the JSON transcript, unescaped.

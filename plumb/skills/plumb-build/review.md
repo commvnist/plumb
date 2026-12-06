@@ -6,10 +6,10 @@ Part of plumb-build, read whole before step 7 sends a change to the plumb-review
 
 1. Read the diff itself (`git diff`, or the commit), never your memory of it.
 2. Make the state to judge with [review-state.sh](review-state.sh), beside this file. It prints the brief's Judge and Drafted lines; the Drafted path is the claims file, which your own write creates.
-   - Work left uncommitted: `sh <its path> <each path the change wrote or removed>`. It commits HEAD plus those paths through a temporary index, so no branch, index or file moves and the operator's staged work stays out. Where git can't write, it makes a patch on HEAD instead.
+   - Work left uncommitted: `sh <its path> <each path the change wrote or removed>`. It commits HEAD plus those paths through a temporary index, so no branch, index or file moves and the operator's staged work stays out. Where git can't write, it makes a patch on HEAD instead, which the reviewer applies to a copy of HEAD's tree.
    - A commit: `sh <its path>`, with no paths.
-   - A file that also holds the operator's own edits: leave it out of the paths, and stage only your hunks on such an index (`git apply --cached`).
-   - A plan: the plan's file is the state judged.
+   - A file that also holds the operator's own edits: leave it out of the paths. Write only your hunks of it, against HEAD, to a patch file outside the repository, and add `--hunks <that file>` before the paths.
+   - A plan: the plan's file is the state judged. A plan kept only in the reply is first written to a scratch file outside the repository.
 3. Write into the claims file, for the reviewer to repeat, each Verified run and each claim under Why, Decided, Assumed and Risk and way back.
 4. Where the request includes the commit, plumb-ship writes it first, and the reviewer judges that commit with its message.
 
@@ -28,7 +28,7 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 ## Rounds
 
-- Start round 1 in the foreground where the host allows it (on Claude Code, `run_in_background: false`). Send each later round to the same agent by its id (on Claude Code, SendMessage), so it keeps what it already read and passed.
+- Start round 1 in the foreground where the host allows it (on Claude Code, `run_in_background: false`). Send each later round to the same agent by its id, with the host's tool for messaging a running agent (on Claude Code, SendMessage), so it keeps what it already read and passed. Where the host can't continue an agent, start a fresh one with the same brief plus its findings, the commit it judged and the evidence answering each.
 - Where the host can only notify you of a round's end, make no call that waits or checks on it (a sleep, a poll, a listing of agents), and change nothing it judges. Reply in one sentence naming the agent, the commit it judges and what waits on it.
 - Fix each Blocking finding, or answer it with evidence (a run, a file:line), and send the answers to the same reviewer as the next round.
 - Fix each Should fix finding in the same diff, or answer it with a checkable reason. Where its fix would widen the diff's purpose, leave it for the reply's Should fix line.
@@ -43,6 +43,7 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 ## When to stop
 
 - Stop at the second round on one finding. A finding still standing after round 2, or a Blocking finding from round 3 on in code an earlier fix added, goes under Waiting on with both sides' evidence.
+- Stop the review after round 3. Every finding still standing then goes under Waiting on, with both sides' evidence.
 - Offer there the choice between a structure that removes that class of defect and the remaining risk, stated under Risk and way back.
 - Don't fix, resend or close such a finding yourself.
 

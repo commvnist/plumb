@@ -42,7 +42,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Plan a change charter rule 3 names in stages, by [staging.md](staging.md).
    - Every requirement is delivered by a step and proven by a check, else it is an open question.
 5. **Have it reviewed** before it is put to the operator. Send the plan, its decision records included, to the plumb-reviewer agent as plumb-build's [review.md](../plumb-build/review.md) says, the plan's file in place of a commit.
-6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes.
+6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes. Under plumb-auto, the request is that yes once the plan's review allows it.
    - Its status moves from draft to in review to approved, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
    - A step reads its line where the plan is kept, never from a pull request description. A plan kept only in a reply offers, with its first pull request's yes, to move into a tracking issue (plumb-jira).
    - When a step disproves an assumption or a requirement changes, revise the plan as a new version for its own yes, kept beside the old.
@@ -50,7 +50,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 ## The plan document
 
-Write the plan as a Markdown file where the project keeps design documents, else beside its decision records, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings.
+Write the plan as a Markdown file where the project keeps design documents, else beside its decision records, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
 
 It opens with its status, owner, approvers and dated changes. Then these headings, in this order, leaving out any with nothing in it:
 

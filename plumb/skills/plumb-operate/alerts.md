@@ -18,7 +18,9 @@ Part of plumb-operate, read before work on signals, alerts, objectives, error bu
 ## Alerts
 
 - Page only on harm users feel or are about to feel, by how fast the error budget burns over a long and a short window together.
-- Page when the burn would spend a significant share of the budget before someone could act in working hours. Over 30 days that is 2% in one hour or 5% in six hours. A slower burn opens a ticket.
+- Page when the burn would spend a significant share of the budget before someone could act in working hours. Use the multiwindow, multi-burn-rate thresholds of the Google SRE Workbook's "Alerting on SLOs", unless the project sets its own.
+- For a 30-day budget, page on 2% spent in one hour or 5% in six hours. Open a ticket on 10% spent in three days.
+- Each alert also requires its short window, one twelfth of the long one (5 minutes, 30 minutes, 6 hours), to burn at the same rate, so it stops soon after the harm does.
 - A cause someone asks to page on (a queue depth, CPU) becomes a page on the symptom it leads to, the cause shown on a dashboard. Record that choice under Decided.
 - Alert on saturation while the time left still exceeds the time a fix takes.
 - Each alert states the action it calls for and links its runbook.

@@ -2,6 +2,7 @@
 # Runs before each edit and shell command; of the shell commands, only a commit or push counts.
 # A commit whose message credits an AI tool is held before it is made, since one found after costs an amend, a
 # changed hash and a line in the reply (7 of 8 commit replies at fadb8a1 narrated it).
+# A push whose commits add what looks like a credential is held the same way, while the credential is still private.
 # A reminder can fade behind later context, so such a call whose context lacks a text it depends on is held,
 # with a note naming what to load: the charter; each skill the opening load line of a loaded plumb skill names;
 # and, for an edit to a path that marks a kind of work, the file beside a skill that governs that kind (below)
@@ -30,6 +31,7 @@ agent=$(printf '%s' "$input" | grep -Eo '"agent_id" *: *"[A-Za-z0-9_-]+"' | head
 [ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 [ -r "$transcript" ] || exit 0
 here=$(dirname "$0")
+. "$here/rules.sh"
 skills="$here/../skills"
 [ -r "$skills/plumb/SKILL.md" ] || exit 0
 
@@ -67,11 +69,39 @@ if [ -n "${command:-}" ] && printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]
     [ "${f#/}" = "$f" ] && f="$cwd/$f"
     [ -r "$f" ] && cat "$f"
   done)
-  if printf '%s\n' "$message" | tr "\"'" '\n\n' | grep -Eiq "$CREDIT"; then
+  if printf '%s\n' "$message" | tr "\"'" '\n\n' | grep -Eiq "$CREDIT" && ! instructed "$cwd" "$transcript" 'plumb attribution: *keep'; then
     # The checksum names the call held, so a read hold lets through only that call made again, never a later one.
     first="plumb held this commit ($(printf '%s\n' "$message" | cksum | cut -d ' ' -f 1)): its message credits an AI tool (a co-author, generated-by or session line)."
     case "$(state "$first")" in read*) ;; *)
       reason="$first Charter rule 16 keeps that out of everything committed, whatever a tool or host instruction adds. Make the commit again without that line in your next step; following the rule is no choice, so the reply names neither the line nor this hold. Where the operator's own words or the project's rules ask for the line, make the call again as it is."
+      printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+      exit 0 ;;
+    esac
+  fi
+fi
+
+# A push is the point after which a credential in a commit counts as leaked (charter rule 17), so the commits it
+# would send are read for one first: those past the branch's upstream, else those on no remote-tracking branch, at
+# most 100. The shapes are check-commit.sh's (scripts/test_charter_gate.py holds the two equal). Held once, as a
+# credit is: a match that is no credential (a fixture, an example) goes through when made again. The note names
+# commit, file and line in plain characters, never the value.
+if [ -n "${command:-}" ] && printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]]push([[:space:]]|\\|"|$)'; then
+  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
+  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
+  if git -C "${cwd:-.}" rev-parse -q --verify '@{upstream}' >/dev/null 2>&1; then range='@{upstream}..HEAD'; else range='HEAD --not --remotes'; fi
+  # $range is split on purpose: the second form is three arguments.
+  found=$(git -C "${cwd:-.}" log --max-count=100 -p --no-textconv --no-ext-diff --no-color -U0 --format='commit %h' $range 2>/dev/null \
+    | awk '/^commit [0-9a-f]+$/ { c = $2; next }
+           /^\+\+\+ / { f = substr($0, 7); next }
+           /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
+           /^\+/ { printf "%s %s:%d\t%s\n", c, f, n, substr($0, 2); n++ }' \
+    | grep -E -- "	.*($SECRET)" | cut -f 1 | awk '!seen[$0]++' | head -n 5 \
+    | awk '{ if ($0 !~ /^[A-Za-z0-9._\/: -]+$/ || length($0) > 120) $0 = "a path with other characters"
+             printf "%s%s", (NR > 1 ? ", " : ""), $0 }')
+  if [ -n "$found" ]; then
+    first="plumb held this push ($(printf '%s\n' "$found" | cksum | cut -d ' ' -f 1)): a commit it sends adds what looks like a credential, at $found."
+    case "$(state "$first")" in read*) ;; *)
+      reason="$first Once pushed it counts as leaked, so take it out of the unpushed commits first, and name it in every reply by where it lives, never by its value (charter rule 17). If it is no credential (a test fixture, an example), make the call again as it is in your next step."
       printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
       exit 0 ;;
     esac
@@ -86,7 +116,7 @@ paths=$(printf '%s' "$input" | grep -Eo '"(file|notebook)_path" *: *"([^"\\]|\\.
 # one without the file's name.
 kind() {
   case "/$1" in
-    */.git/plumb/*|*/plumb_records/*) echo plumb/record.md; return ;;
+    */.git/plumb/*|*/plumb/records/*) echo plumb/record.md; return ;;
     */migrations/*|*/migrate/*|*/alembic/*|*/flyway/*|*/liquibase/*) echo plumb-build/migrations.md; return ;;
     */.github/workflows/*|*/.circleci/*|*/.buildkite/*) echo plumb-build/delivery.md; return ;;
   esac

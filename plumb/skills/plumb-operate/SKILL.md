@@ -14,6 +14,7 @@ Read the file beside this skill that the work needs, whole, once its kind is kno
 - [backups.md](backups.md): backups, restores, recovery targets, failover and its drills.
 - [runbooks.md](runbooks.md): an incident or a leaked secret; writing, reviewing or following a runbook; a postmortem.
 - [retiring.md](retiring.md): retiring a system, feature or store; erasing a person's data or a whole store.
+- [review.md](../plumb-build/review.md): every change, before it is reported.
 
 A live system is anything users or other systems rely on now, and the stores it holds. Each change to what it runs or holds needs a yes, as production does in the charter's What needs a yes: a deploy, a flag, configuration, a data fix, a one-off command. So is load put on it, such as a replayed request or a query on its stores. While users are being harmed, restore service before looking for the cause.
 
@@ -79,5 +80,5 @@ Each kind below adds to steps 1 to 4.
 - **Verified:** <each run and read in the Evidence form; each signal as `<signal> (<query>, <share and window>, <events on the changed code>) → <before, or control> → <after>, at <time and zone>`>
 - **Reviewed:** <for code this work wrote, such as a data fix, the independent review>
 - **Unchecked:** <each ask part left unread; each difference between where it was proven and where it runs>
-- **Waiting on:** 1. <title>: <the ask from step 2, or the next incident action, whole> (or none)
-- **Suggestions:** 1. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>
+- **Waiting on:** <n>. <title>: <the ask from step 2, or the next incident action, whole> (or none)
+- **Suggestions:** <n>. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>

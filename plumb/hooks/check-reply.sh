@@ -55,6 +55,10 @@ LABELS='Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unc
 # A heading is held only for a label no ordinary answer uses as one: "## Why" or "## Done" in a how-to is not a report.
 HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked'
 . "$(dirname "$0")/menu.sh"
+. "$(dirname "$0")/rules.sh"
+cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
+# A project or operator that keeps the credit says so by the line rules.sh reads (README, "Keeping an AI credit").
+[ -n "$credit" ] && instructed "${cwd:-.}" "$transcript" 'plumb attribution: *keep' && credit=""
 prose=$(unfenced "$reply")
 # A reply the charter governs: one made with the charter in the agent's context since the last compaction,
 # else, where the transcript can't be read, one that already sets a listed label as a `- **Label:**` line. A
@@ -143,7 +147,6 @@ if [ -n "${governed:-}" ]; then
   # heredoc, by a relative path or one under the project) and starting no reviewer, and no instruction file sets
   # agents off: packaging, reviewing or answering is no change of this work's, and a reply that only words a
   # review oddly passes.
-  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
   wrote=""
   if [ -r "$transcript" ]; then
     wrote=$({ grep -Eo '"name" *: *"(Edit|Write|MultiEdit|NotebookEdit)" *, *"input" *: *\{ *"(file_path|notebook_path)" *: *"[^"]*' "$transcript" \
@@ -152,8 +155,13 @@ if [ -n "${governed:-}" ]; then
                 | grep -Eo '(cat|tee)( -a)? *>?>? *[^ <>&|;"\\]+ *<<' | sed -E 's/^(cat|tee)( -a)? *>?>? *//; s/ *<<$//'; } \
             | grep -Ev '^[/~$]' ; [ -n "$cwd" ] && grep -Eo '"(file_path|notebook_path)" *: *"[^"]*' "$transcript" | sed 's/.*"//' | grep -F "$cwd/")
   fi
+  # The operator turns the review off by `plumb agents: off` in an instruction file (rules.sh says which are
+  # read), or by their own words in a prompt of this session: an entry of the user's that is neither a tool's
+  # result, nor text the host adds, nor a plumb note.
   if [ -z "$wrote" ] || grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' "$transcript" \
-     || cat "${cwd:-.}/CLAUDE.md" "${cwd:-.}/AGENTS.md" "$HOME/.claude/CLAUDE.md" 2>/dev/null | grep -Eqi 'plumb agents: *off'; then
+     || grep '"type":"user"' "$transcript" | grep -v '"tool_result"' | grep -v '"isMeta":true' | grep -v 'plumb: ' \
+          | grep -Eiq 'plumb agents: *off|(skip|no|without|don.?t (run|start|want|need))( an?| the| any)? (independent )?review' \
+     || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
     unreviewed=""
   fi
 fi

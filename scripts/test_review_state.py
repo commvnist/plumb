@@ -68,9 +68,45 @@ class ReviewState(unittest.TestCase):
     def test_judges_head_when_given_no_paths(self):
         self.assertEqual(fields(self.run_script())["Judge"], git(self.repo, "rev-parse", "HEAD").strip())
 
+    def write_shared_file(self):
+        # A file holding both the operator's edit (line 1) and the change's (line 9), and a patch of the change's
+        # hunk alone, as review.md asks the author to write.
+        lines = [f"line {n}\n" for n in range(1, 10)]
+        with open(os.path.join(self.repo, "shared.py"), "w") as f:
+            f.writelines(lines)
+        git(self.repo, "add", "shared.py")
+        git(self.repo, "commit", "-qm", "shared", "--", "shared.py")
+        with open(os.path.join(self.repo, "shared.py"), "w") as f:
+            f.writelines(["line 1 operator's edit\n", *lines[1:8], "line 9 the change\n"])
+        hunk = os.path.join(self.tmp.name + "-hunks.patch")
+        self.addCleanup(lambda: os.path.exists(hunk) and os.remove(hunk))
+        with open(hunk, "w") as f:
+            f.write("--- a/shared.py\n+++ b/shared.py\n@@ -7,3 +7,3 @@\n line 7\n line 8\n-line 9\n+line 9 the change\n")
+        return hunk
+
+    def test_hunks_add_only_the_changes_lines_of_a_file_the_operator_also_edited(self):
+        hunk = self.write_shared_file()
+        before = open(os.path.join(self.repo, "shared.py")).read()
+        commit = fields(self.run_script("--hunks", hunk, "change.py"))["Judge"]
+        shared = git(self.repo, "show", f"{commit}:shared.py")
+        self.assertIn("line 9 the change", shared)
+        self.assertNotIn("operator's edit", shared)
+        self.assertEqual(git(self.repo, "show", f"{commit}:change.py"), "change.py v2\n")
+        self.assertEqual(open(os.path.join(self.repo, "shared.py")).read(), before)
+
+    def test_refuses_hunks_that_dont_apply_to_head(self):
+        hunk = self.write_shared_file()
+        with open(hunk, "w") as f:
+            f.write("--- a/shared.py\n+++ b/shared.py\n@@ -1,1 +1,1 @@\n-no such line\n+x\n")
+        run = subprocess.run(["sh", SCRIPT, "--hunks", hunk], cwd=self.repo, env=ENV, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("does not apply to HEAD", run.stderr)
+        self.assertNotIn("Judge", run.stdout)
+
     def test_gives_the_changes_patch_on_head_where_git_cant_write(self):
         # Objects are read from the repository and written nowhere, as in a sandbox that keeps .git read-only:
         # a read-only object store, or, for root, which ignores that, one in a directory no one can write.
+        hunk = self.write_shared_file()
         objects = os.path.join(self.repo, ".git", "objects")
         if os.geteuid() != 0:
             sandbox, dirs = ENV, [d for d, _, _ in os.walk(objects)]
@@ -82,7 +118,7 @@ class ReviewState(unittest.TestCase):
         else:
             self.skipTest("root, with no directory it can't write")
         try:
-            judge = fields(self.run_script("change.py", "new.py", env=sandbox))["Judge"]
+            judge = fields(self.run_script("--hunks", hunk, "change.py", "new.py", env=sandbox))["Judge"]
         finally:
             for d in dirs:
                 os.chmod(d, 0o755)
@@ -92,6 +128,7 @@ class ReviewState(unittest.TestCase):
             text = f.read()
         self.assertIn("+change.py v2", text)
         self.assertIn("+new.py v1", text)
+        self.assertIn("+line 9 the change", text)
         self.assertNotIn("operator's edit", text)
 
 

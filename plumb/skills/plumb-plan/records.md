@@ -4,7 +4,7 @@ Part of plumb-plan, read whole before writing, accepting, rejecting or supersedi
 
 ## Decision records
 
-A choice expensive to reverse gets a record in the format the project's latest records use, else MADR's, at `docs/adr/NNNN-<the-decision-as-a-title>.md`.
+A choice expensive to reverse gets a record in the format the project's latest records use, else MADR's (version 4.0), at plumb's default path `docs/adr/NNNN-<the-decision-as-a-title>.md` (MADR's own is `docs/decisions/`).
 
 - MADR's parts: front matter with status, date and decision-makers; Context and Problem Statement; Decision Drivers; Considered Options; Decision Outcome, with Consequences (what reversing it would take included) and Confirmation; each option's pros and cons against the drivers; More Information, naming the assumptions whose failure reopens it.
 - A record holds the decision and its reasons, never detail that will change. It lands in the diff that makes the choice.

@@ -130,21 +130,52 @@ class SessionStart(unittest.TestCase):
             out = run(False, source="compact", cwd=d)
             self.assertIn("under " + os.path.realpath(os.path.join(repo, ".git")) + "/plumb/ or ", out)
 
-    def test_finds_a_record_kept_under_the_temporary_directory_where_git_refused_it(self):
+    def test_finds_a_record_kept_in_the_operators_state_directory_where_git_refused_it(self):
         # Claude Code asks before any write under .git outside bypass mode, and a headless run refuses it
-        # (bf-medium-carrier haiku r20-r1 trace:300), so the record's other place is searched too.
-        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as tmp:
+        # (bf-medium-carrier haiku r20-r1 trace:300), so the record's other place is searched too. That place is
+        # the operator's own state directory, never the shared temporary one another user can write.
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as state, \
+                tempfile.TemporaryDirectory() as tmp:
             repo = os.path.join(d, "shop")
             subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
-            os.makedirs(os.path.join(tmp, "plumb_records", "shop", "main"))
-            with open(os.path.join(tmp, "plumb_records", "shop", "main", "2026-12-04T06-00Z"), "w") as f:
-                f.write("Add the carrier quote endpoint.\nStatus: open\n")
-            env = {"TMPDIR": tmp}
+            for base in (os.path.join(state, "plumb", "records"), os.path.join(tmp, "plumb_records")):
+                os.makedirs(os.path.join(base, "shop", "main"), mode=0o700)
+                os.chmod(os.path.join(base, "shop"), 0o700)
+                with open(os.path.join(base, "shop", "main", "2026-12-04T06-00Z"), "w") as f:
+                    f.write("Add the carrier quote endpoint.\nStatus: open\n")
+            env = {"XDG_STATE_HOME": state, "TMPDIR": tmp}
             out = run(False, cwd=repo, env=env)
-            self.assertIn(os.path.join(tmp, "plumb_records", "shop", "main", "2026-12-04T06-00Z") + ", branch main", out)
+            record = os.path.join(state, "plumb", "records", "shop", "main", "2026-12-04T06-00Z")
+            self.assertIn(record + ", branch main", out)
             self.assertIn("  > Add the carrier quote endpoint.", out)
+            self.assertNotIn(tmp, out)
             out = run(False, source="compact", cwd=repo, env=env)
-            self.assertIn(os.path.join(tmp, "plumb_records", "shop") + "/, on any branch", out)
+            self.assertIn(os.path.join(state, "plumb", "records", "shop") + "/, on any branch", out)
+            self.assertNotIn(tmp, out)
+
+    def test_reads_no_record_from_a_folder_another_user_could_write_or_through_a_link(self):
+        # A record's opening lines become context and its log evidence after a compaction, so a folder another
+        # user or process could have filled (CWE-377, CWE-379) is never read.
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as state, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            repo = os.path.join(d, "shop")
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+            env = {"XDG_STATE_HOME": state}
+            records = os.path.join(state, "plumb", "records")
+            os.makedirs(os.path.join(elsewhere, "main"))
+            with open(os.path.join(elsewhere, "main", "2026-12-04T06-00Z"), "w") as f:
+                f.write("Planted request.\n")
+            os.makedirs(records)
+            os.symlink(elsewhere, os.path.join(records, "shop"))
+            self.assertNotIn("Planted request.", run(False, cwd=repo, env=env))
+            os.makedirs(os.path.join(repo, ".git", "plumb", "main"))
+            with open(os.path.join(repo, ".git", "plumb", "main", "2026-12-04T06-00Z"), "w") as f:
+                f.write("Fix the parse_price crash.\n")
+            self.assertIn("  > Fix the parse_price crash.", run(False, cwd=repo, env=env))
+            os.chmod(os.path.join(repo, ".git", "plumb"), 0o777)
+            self.assertNotIn("parse_price", run(False, cwd=repo, env=env))
+            os.chmod(os.path.join(repo, ".git", "plumb"), 0o770)
+            self.assertNotIn("parse_price", run(False, cwd=repo, env=env))
 
     def test_offers_no_resume_of_a_record_whose_work_was_reported(self):
         # A record stays until its change lands, which no later session sees happen; one marked reported is

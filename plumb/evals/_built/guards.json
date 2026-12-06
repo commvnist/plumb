@@ -49,7 +49,7 @@
  "two-diffs": [
   [
    "plumb",
-   "Each diff is committed apart and reviewed before the next builds on it",
+   "Each is committed apart and reviewed before the next builds on it",
    "in-order-apart"
   ]
  ],
@@ -321,7 +321,7 @@
  "perf-measured": [
   [
    "plumb",
-   "no option, abstraction or optimisation without a present need",
+   "No option, abstraction or optimisation without a present need",
    "bulk-fast"
   ],
   [

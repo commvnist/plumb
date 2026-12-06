@@ -1,6 +1,6 @@
 ---
 name: plumb-explain
-description: Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
+description: Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing. A dispute of a choice the agent made is the charter's "When challenged", not this skill; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
 ---
 
 # Plumb: explain
@@ -15,7 +15,7 @@ An explanation changes nothing, the working tree included: `git status --porcela
 
 1. **Take scope and depth from the question.**
    - "How does this work" or "why": trace one case and give its reasons.
-   - "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run each check its CI runs, as its contributors run it, and give the result. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
+   - "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run first the test command its contributors run, in a scratch copy unless it writes nothing into the tree. List the other checks its CI runs under Unchecked, with their commands. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
    - A diff: give every changed file one line, saying what it changes in behaviour at file:line, or that it changes none. Then trace the case through the changed path before and after the diff.
 2. **Read before explaining:** the code, and each place the project records reasons. That means its docs, contributing guide and decision records, the history and review threads of the lines traced, and your own earlier reports.
 3. **Trace one real case** by file:line, with the values it carries. Run it where its effects stay in a scratch copy, then again where the path differs. Quote each run whole; save a script longer than one line in the scratch copy and give it under its V line. A run given only by description is no evidence.
@@ -42,14 +42,33 @@ An example reply:
 A failed upload is tried three times in all, waiting 1 then 2 seconds plus up to half a second of jitter, then its last error is raised.
 
 The trace follows one upload that times out every time.
-T1 sync/upload.py:30: send() calls the client inside retry(attempts=3).
-T2 sync/retry.py:12: each failure waits base × 2^n plus random jitter.
+T1 sync/upload.py:30: send() calls `retry(self.client.put, attempts=3)`.
+T2 sync/retry.py:12: each failure n (from 0) waits `BASE * 2**n + random.uniform(0, 0.5)`, with BASE = 1.0 at sync/retry.py:5.
 T3 sync/retry.py:19: the third failure is raised unchanged.
+An upload that fails once takes the same path to T2, then returns the second call's result.
 
 The count of three has a contract but no recorded reason. No record gives the reason (searched: README.md, docs/adr/, `git log -L28,32:sync/upload.py`). tests/test_upload.py:22 pins three attempts.
 
 - **Verified:**
   - V1: `python3 -m pytest -q tests/test_upload.py > /tmp/x/out.txt 2>&1; echo "exit=$?"` → exit=0, 4 passed
+  - V2: `PYTHONPATH=. python3 /tmp/x/check_retry.py 3 > /tmp/x/check3.txt 2>&1; echo "exit=$?"` → exit=0, calls=3 waits=[1.31, 2.07] result=TimeoutError('upload timed out'); the script, which sleeps nowhere and writes nothing:
+    ```python
+    import sys
+    import sync.retry as r
+    fails, waits, calls = int(sys.argv[1]), [], []
+    r.time.sleep = waits.append
+    def put():
+        calls.append(1)
+        if len(calls) <= fails:
+            raise TimeoutError("upload timed out")
+        return "ok"
+    try:
+        result = r.retry(put, attempts=3)
+    except TimeoutError as e:
+        result = repr(e)
+    print(f"calls={len(calls)} waits={[round(w, 2) for w in waits]} result={result}")
+    ```
+  - V3: `PYTHONPATH=. python3 /tmp/x/check_retry.py 1 > /tmp/x/check1.txt 2>&1; echo "exit=$?"` → exit=0, calls=2 waits=[1.18] result=ok
 - **Suggestions:**
   1. Retry on a refusal: sync/retry.py:10: a 403 is retried like a timeout, three calls where one shows the answer (traced from sync/retry.py:10 to :19) — retry only errors marked transient
 </example>

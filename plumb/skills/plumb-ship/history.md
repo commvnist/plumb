@@ -9,7 +9,7 @@ Part of plumb-ship, read before any merge, revert, base update, conflict resolut
 - **Use the project's merge method.** A merge that a queue or auto-merge will make later is reported as queued, by its link under Waiting on, never as merged.
 - **A protection the host enforces** (a required check or review, a queue) is bypassed only on a yes that names the bypass. List it under Decided.
 - **Write the merge commit** like any other: the pull request title as its subject. Its body is the description as it stands now, read from the host, less Where to start, never drafted again. Wrap prose at 72 columns, leaving code blocks, tables, list markers and URLs as they are. Add every footer the branch's commits carry, and never the host's list of commits.
-- **After the merge,** read the shared branch's checks on the merge commit as after a push. A failure there is this change's: fix it or revert it at once.
+- **After the merge,** read the shared branch's checks on the merge commit as after a push. Attribute a failure there by a rerun and the base's result on its last commit before the merge. Where it is this change's, propose the fix or the revert as the first Waiting on item.
 
 ## Updating a branch from its base
 
