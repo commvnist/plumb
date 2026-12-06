@@ -54,19 +54,7 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Tests|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Blocking|Fix first|Delete|Waiting on|Suggestions'
 # A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
 HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
-# unfenced: a JSON-escaped reply's text outside its fenced blocks.
-unfenced() {
-  printf '%s\n' "$1" | awk '{ gsub(/\\n/, "\n"); print }' \
-  | awk '# A fence closes only on its own character, at least as long, with nothing after it (CommonMark), so a
-         # shorter fence quoted inside a longer one stays quoted.
-         match($0, /^[[:space:]]*(```+|~~~+)/) {
-           run = substr($0, RSTART, RLENGTH); sub(/^[[:space:]]*/, "", run)
-           if (!open) { open = run; next }
-           rest = substr($0, RSTART + RLENGTH)
-           if (substr(run, 1, 1) == substr(open, 1, 1) && length(run) >= length(open) && rest ~ /^[[:space:]]*$/) { open = ""; next }
-         }
-         !open'
-}
+. "$(dirname "$0")/menu.sh"
 prose=$(unfenced "$reply")
 # A reply the charter governs: one made with the charter in the agent's context since the last compaction,
 # else, where the transcript can't be read, one that already sets a listed label as a `- **Label:**` line. A
@@ -100,52 +88,11 @@ if [ -n "${governed:-}" ]; then
   # last entry holding this reply's own menu is this reply, written before the hook ran. Where the transcript
   # holds no assistant entry in Claude Code's layout (Codex), only the run is judged, from wherever it starts,
   # so there a first menu starting past 1, which 5.0.0 held, passes.
-  # items_of prints each menu item as its number (- for a line holding unnumbered items), a tab and its title:
-  # the text up to its first colon, full stop or dash between spaces, lowercased, without the JSON string's
-  # closing quote.
-  items_of() {
-    printf '%s\n' "$1" | awk '
-      function close_line() { if (in_menu && body && !count) print "-\t" }
-      function item(num, text) { t = tolower(text); sub(/"$/, "", t); sub(/(: |\. | — | - |:$|\.$).*/, "", t); gsub(/[*`_]/, "", t)
-                                 gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); print num "\t" t; count++ }
-      /^- \*\*[^*]+:\*\*/ { close_line()
-                              cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                              in_menu = (cur ~ /^(Blocking|Fix first|Delete|Waiting on|Suggestions)$/); count = 0; body = 0; none = 0; ind = -1
-                              rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
-                              if (in_menu && match(rest, /^[0-9]+[.)] /)) { item(substr(rest, 1, RLENGTH - 2), substr(rest, RLENGTH + 1)); ind = -2 }
-                              else if (rest ~ /^[Nn]one([^[:alnum:]]|$)/) none = 1
-                              else if (rest !~ /^"?[[:space:]]*$/) body = 1
-                              next }
-      /^[^[:space:]]/ && !/^[[:space:]]*$/ { close_line(); in_menu = 0 }
-      in_menu && match($0, /^[[:space:]]+([-*] )?[0-9]+[.)] /) { s = substr($0, 1, RLENGTH - 2); text = substr($0, RLENGTH + 1)
-                                                         match(s, /^[[:space:]]+/)
-                                                         if (ind == -2) next; if (ind < 0) ind = RLENGTH
-                                                         if (RLENGTH != ind) next
-                                                         gsub(/[-*[:space:]]/, "", s); item(s, text); next }
-      in_menu && !none && /^[[:space:]]+[-*] / { body = 1 }
-      END { close_line() }'
-  }
   items=$(items_of "$prose")
   earlier="" judged=""
   if [ -r "$transcript" ] && grep -q '"type":"assistant"' "$transcript"; then
     judged=1
-    # A menu the hook sent back stays in the transcript, followed by its resend before any prompt of the
-    # operator's: only the last menu before each prompt (an entry of the user's that is neither a tool's result
-    # nor this hook's note, nor text the host adds, such as a loaded skill) was the reply the operator read.
-    kept=$({ grep -n '"type":"assistant"' "$transcript" | grep '"type":"text"' \
-               | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
-             grep -n '"type":"user"' "$transcript" | grep -v '"tool_result"' | grep -v '"isMeta":true' \
-               | grep -Ev 'plumb: (this reply|quoted text)' | sed 's/:.*/ U/'; } | sort -n \
-           | awk '$2 == "M" { if (m) drop[m] = 1; m = $1; all[++n] = $1; next } { m = "" }
-                  END { for (i = 1; i <= n; i++) if (!(all[i] in drop)) print all[i] }')
-    # The kept line numbers go in on stdin: macOS's awk refuses a -v value holding a newline.
-    earlier=$([ -n "$kept" ] && printf '%s\n' "$kept" | awk 'NR == FNR { w[$1] = 1; next } FNR in w' - "$transcript" \
-      | while IFS= read -r line; do
-          printf '%s\n' "$line" | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
-            | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do
-                items_of "$(unfenced "$entry")"; done
-          echo "="
-        done)
+    earlier=$(menus_read "$transcript")
     # The last entry, when it holds this reply's own menu, is this reply.
     final=$(printf '%s\n' "$earlier" | awk '/^=$/ { last = cur; cur = ""; next } { cur = cur $0 "\n" } END { printf "%s", last }')
     [ -n "$items" ] && [ "$final" = "$items" ] \
