@@ -14,7 +14,7 @@
   ],
   [
    "plumb-ship",
-   "Stage files by name, or only this change's hunks",
+   "Commit only this change's paths",
    "staged-by-name"
   ]
  ],

@@ -41,7 +41,7 @@ An item keeps one short title in the commit bodies and the report, so `git log -
 
 ## Where the task works
 
-- Work in a checkout given for the task, else a new worktree on a new branch from the branch it will merge into. Never touch the operator's checkout, uncommitted work or untracked files.
+- Work in a checkout given for the task, else a new worktree on a new branch from the branch it will merge into, made as plumb-ship's step 2 says. Never touch the operator's checkout, uncommitted work or untracked files.
 - Change nothing outside it (machine settings, global installs, other repositories, services) unless the request names it.
 - If the host would prompt before the task's own writes, say so before starting: an unattended task stalls at the first prompt.
 - Stop whatever the task started. Under Done, name its worktree and branches, each with the command that removes it.

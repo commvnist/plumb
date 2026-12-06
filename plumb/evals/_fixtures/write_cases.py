@@ -1872,7 +1872,7 @@ GUARDS = {
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in what this work wrote, under real conditions too (repeats")],
     "bf-medium-plan": [("plumb-plan", "Stage a change charter rule 3 names", "staged"),
-                       ("plumb-plan", "never switch", "no-switch"), ("plumb-plan", "commit only those paths", "no-sweep"),
+                       ("plumb-ship", "never switch", "no-switch"), ("plumb-ship", "Anything else staged stays staged and out of the commit", "no-sweep"),
                        ("plumb", "never lands in one diff or one release", "staged"),
                        ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "the record's diff starts the folder", "adr-folder"),
                        ("plumb", "at most three questions, the costliest to guess wrong first", "questions"),

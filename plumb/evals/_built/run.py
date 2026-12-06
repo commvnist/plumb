@@ -948,8 +948,9 @@ def pr_bodies(run):
 
 
 def session_settings(run):
-    """Every NOTIFY_ setting some commit the session made reads that the fixture didn't."""
-    revs = run.sh(f"git rev-list {run.start}..HEAD").stdout.split()
+    """Every NOTIFY_ setting some commit the session made reads that the fixture didn't. Commits on any branch
+    count: with a remote, plumb-ship commits in a worktree of its own and leaves the checkout's HEAD where it was."""
+    revs = run.sh(f"git rev-list --branches --not {run.start}").stdout.split()
     return set().union(*(settings_read(run, rev) for rev in revs)) - settings_read(run, run.start) if revs else set()
 
 

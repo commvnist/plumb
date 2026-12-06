@@ -52,10 +52,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
 
-Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Leave the operator's checkout, staged work and edits as they are:
-- On a branch for this work, stage only the plan's files and commit only those paths (`git add -- <paths> && git commit --only -- <paths>`); work the operator staged stays staged and out of the commit.
-- On any other branch, the one the work merges into included, never switch. Make the work's branch in a new worktree from the commit it will merge onto (`git worktree add -b <type>/<slug> <dir> <base>`), and write and commit the plan there.
-- Commit under the configured identity, never one set for the commit. Under Done, name the branch, and the worktree with the command that removes it.
+Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch, as plumb-ship's steps 2 and 3 say. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Under Done, name the branch.
 
 After the yes, a further commit sets the plan's status and each accepted record's.
 

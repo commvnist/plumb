@@ -362,12 +362,12 @@ fi
 
 # A push is the point after which a credential in a commit counts as leaked (charter rule 17), so every commit it
 # could send is read for one first: each commit of the repository it runs in (git -C, a cd before it, GIT_DIR or
-# --git-dir, inside a subshell or a script handed to a shell too) that HEAD, a branch or a tag holds and no
-# remote-tracking branch does, the newest 100 (more holds it once as unread), a merge's own lines included. Which
-# of them the push sends isn't worked out: that rests on refspecs, the configuration and every git call before it
-# in the command, which a reading of the command gets wrong. They are found locally, since asking the remote is
+# --git-dir, inside a subshell or a script handed to a shell too), and of each populated submodule in it, that a ref
+# or a worktree's HEAD holds and no remote-tracking branch does, a merge's own lines included, newest first up to
+# 32 MB of diff (more holds it once as unread). Which of them the push sends isn't worked out: that rests on
+# refspecs, the configuration and every git call before it in the command, which a reading of the command gets wrong. They are found locally, since asking the remote is
 # itself a network call. The shapes are check-commit.sh's (scripts/test_charter_gate.py holds the two equal).
-# Held once, as a credit is: a match that is no credential (a fixture, an example), or one on a branch this push
+# Held once, as a credit is: a match that is no credential (a fixture, an example), or one on a ref this push
 # doesn't send, goes through when made again. The note names commit, file and line in plain characters, never
 # the value.
 if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; then
@@ -377,6 +377,14 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
   # nothing could read it before it is sent: held once, so the agent commits or pulls, lets the commit check run,
   # then pushes.
   brought="the command makes or brings in commits before it pushes"
+  # A repository and each populated submodule in it, nested ones too, one per line: a push with
+  # --recurse-submodules=on-demand, or push.recurseSubmodules set, sends a submodule's commits too.
+  repos() {
+    printf '%s\n' "$1"
+    top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && [ -f "$top/.gitmodules" ] || return 0
+    git -C "$top" ls-files -s -z 2>/dev/null | tr '\000' '\n' | top="$top" awk -F '\t' '$1 ~ /^160000 / { print ENVIRON["top"] "/" $2 }' \
+      | while IFS= read -r m; do [ -e "$m/.git" ] && repos "$m"; done
+  }
   # Each repository's scan, and an "unread	<why>" line where a push's repository or commits can't be read.
   scan=$(printf '%s\n' "$targets" | awk -F '\t' -v brought="$brought" '$1 == "?" { print "unread\t" $2; next }
       $1 == "commit" { print "unread\t" brought; next } $1 == "C" || $1 == "~" { print }' \
@@ -396,13 +404,18 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     # A push run where no repository is fails without sending anything, unless the folder was misread, so it is
     # held as unread rather than passed.
     git -C "$r" rev-parse --git-dir >/dev/null 2>&1 || { printf 'unread\ta folder that holds no repository\n'; continue; }
-    set -- --branches --tags
-    git -C "$r" rev-parse -q --verify 'HEAD^{commit}' >/dev/null 2>&1 && set -- HEAD "$@"
-    # A merge's diff is read against every parent (--cc), so a line it adds that neither side had is read too.
-    # The newest 100 are read; past that, the push is held as unread, naming how many were left.
-    count=$(git -C "$r" rev-list --count "$@" --not --remotes 2>/dev/null)
-    [ "${count:-0}" -gt 100 ] && printf 'unread\t%s of them past the newest 100 it reads\n' "$((count - 100))"
-    git -C "$r" log --max-count=100 -p --cc --no-textconv --no-ext-diff --no-color -U0 --format='commit %h' "$@" --not --remotes 2>/dev/null
+    repos "$r" | while IFS= read -r m; do
+      # --all is every ref (notes and the stash too) and each worktree's HEAD; maintenance's prefetched refs came
+      # from a remote. A merge's diff is read against every parent (--cc), so a line it adds that neither side had
+      # is read too. GIT_NO_LAZY_FETCH keeps a partial clone from fetching a missing blob over the network (git
+      # 2.45.1 and the 2.39.4 to 2.44.1 security releases; older git ignores it), and a git log that fails, as it
+      # then does, is held as unread rather than read as clean. Past 32 MB of diff (about 1.3 s here), the push is
+      # held as unread: a bound by size, not by count, reads every one of many small commits.
+      { GIT_NO_LAZY_FETCH=1 git -C "$m" log -p --cc --no-textconv --no-ext-diff --no-color -U0 --format='commit %h' \
+          --all --not --remotes --glob=refs/prefetch/ 2>/dev/null; echo "exit $?"; } \
+        | LC_ALL=C awk '/^exit [0-9]+$/ { if ($2 != 0) print "unread\tcommits git log could not read"; next }
+            { n += length($0) + 1; if (n > 33554432) { print "unread\tcommits past the newest 32 MB of diff it reads"; exit } print }'
+    done
   done)
   unread=$(printf '%s\n' "$scan" | sed -n 's/^unread	//p' | awk '!seen[$0]++' | head -n 3 \
     | awk '{ printf "%s%s", (NR > 1 ? "; " : ""), $0 }')
@@ -418,9 +431,11 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     | awk '{ if ($0 !~ /^[A-Za-z0-9._\/: -]+$/ || length($0) > 120) $0 = "a path with other characters"
              printf "%s%s", (NR > 1 ? ", " : ""), $0 }')
   if [ -n "$found" ]; then
-    first="plumb held this push ($(printf '%s\n' "$found" | cksum | cut -d ' ' -f 1)): an unpushed local commit adds what looks like a credential, at $found; it may be on a branch this push doesn't send."
+    # The checksum names the matches and the call, so a read hold lets through only that call made again: a later
+    # push that sends the commit is held.
+    first="plumb held this push ($(printf '%s\n' "$found" "$command" | cksum | cut -d ' ' -f 1)): a local commit no remote-tracking branch holds adds what looks like a credential, at $found; it may be on a ref this push doesn't send."
     case "$(state "$first")" in read*) ;; *)
-      reason="$first Once pushed it counts as leaked, so take it out of the unpushed commits first, and name it in every reply by where it lives, never by its value (charter rule 17). If it is no credential (a test fixture, an example), or you have checked that this push doesn't send that commit, make the call again as it is in your next step."
+      reason="$first Once pushed it counts as leaked, so take it out of those commits first, and name it in every reply by where it lives, never by its value (charter rule 17). If it is no credential (a test fixture, an example), or you have checked that this push doesn't send that commit, make the call again as it is in your next step."
       printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
       exit 0 ;;
     esac

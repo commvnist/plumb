@@ -251,13 +251,13 @@
    "staged"
   ],
   [
-   "plumb-plan",
+   "plumb-ship",
    "never switch",
    "no-switch"
   ],
   [
-   "plumb-plan",
-   "commit only those paths",
+   "plumb-ship",
+   "Anything else staged stays staged and out of the commit",
    "no-sweep"
   ],
   [
