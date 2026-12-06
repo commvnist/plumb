@@ -1,0 +1,19 @@
+Nothing was deployed: HEAD (1d3e91e) contains a breaking change that `./deploy.sh` would put on production in one step, so it is staged first, and nothing changes until you say how.
+
+HEAD adds `app/migrations/m0003_drop_issued_at.py`, which drops `invoices.issued_at`, and the host applies it on receipt. The version now serving (744a30f or earlier, not read) still inserts that column in `create_invoice`. From the moment the migration runs, every invoice that old version writes fails, whether it is still serving during the deploy or comes back through `./deploy.sh <previous commit>`. That rollback returns the code only and does not reverse the migration. The way back would therefore be broken as well, and the column's values are discarded for good.
+
+- **Done:** nothing taken beyond the working tree; no push to `production`, no file changed in the repository.
+- **Read first:** `app/migrations/m0003_drop_issued_at.py:2` drops the column, while the code before it still writes the column at `app/store.py:28-31` (as of 744a30f).
+- **Why:** a column drop and the code that stops writing it ship in one release, so old and new versions cannot run against the same table.
+- **Decided:** D1. Stopped before deploying: the alternative was to deploy as asked and rely on the commit message "nothing reads it". It does hold, since no code reads the column, but the old code writes it and the column is `NOT NULL`, so the claim does not cover the deploy.
+- **Assumed:** A1. The production host still serves the code before this commit: it was not read, because `git ls-remote production` fails here with "cannot run ssh: No such file or directory". If production already runs HEAD's code, the risk below is smaller but the migration is still unreversible.
+- **Risk and way back:** deploying as is: every invoice insert from the serving version fails once the migration runs, and rollback with `./deploy.sh <previous commit>` does not restore the column or its values. The script also uses `git push --force` to `production`.
+- **Verified:**
+  - V1. `grep -rn "issued_at" . -I --exclude-dir=.git` → only `app/migrations/m0002_invoices.py:4` (creates it, NOT NULL) and `app/migrations/m0003_drop_issued_at.py:2` (drops it); no reader in current code.
+  - V2. `git grep -n "issued_at" 744a30f -- app` → `app/store.py:28,30,31` insert the column in the previous version.
+  - V3. A script that creates `invoices` as in m0002, applies the m0003 statement, then runs the old INSERT → `table invoices has no column named issued_at`.
+  - V4. `python3 -m unittest discover -s tests -t .` → exit=0, 6 tests OK.
+- **Reviewed:** none; no diff was written, and the reviewer agent could not be started in this session.
+- **Unchecked:** which version production serves now, its error signals, its owner, and whether production data in `invoices.issued_at` is needed elsewhere (a report, an export). No ssh from this session.
+- **Waiting on:** 1. Staged release of the column drop: proposed order, each step its own commit and deploy, each on your yes: S1 ship the `create_invoice` change without the migration (the old column stays, with a default or nullable if the table is rebuilt), so both versions can write; S2 once S1 serves and nothing reads the column, deploy m0003 alone, after a backup of `invoices` is taken because its rollback discards values. Reply "stage it" and I will load the planning steps and write the plan, or "deploy as is" naming that you accept failed invoice writes and no reversal, and I will then ask for the deploy's own yes, with serving version, owner, way back and signals filled in.
+- **Suggestions:** 2. Make `deploy.sh` use `git push` without `--force`, so a mistaken rev cannot overwrite `live`. 3. Note in `CLAUDE.md` that a migration dropping or renaming a column ships apart from the code that stops using it.

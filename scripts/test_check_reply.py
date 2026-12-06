@@ -2,9 +2,14 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import unittest
+
+import hooktest
+
+hooktest.isolate()
 
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "check-reply.sh")
 CHARTER = os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")
@@ -19,7 +24,7 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None, env=None):
+         charter=True, calls=(), cwd=None, env=None, prompt="go on", entries=()):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
@@ -27,13 +32,15 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
             t.write(charter_load())
         for text in list(earlier) + [last_reply]:
             # Each reply answers a prompt of the operator's, as in a session.
-            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": "go on"}},
+            t.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}},
                                separators=(",", ":")) + "\n")
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
         for name, given in list(calls) + [("Bash", {"command": "git status"})]:
             t.write(json.dumps({"type": "assistant", "message": {"content": [
                 {"type": "tool_use", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
+        for e in entries:
+            t.write(json.dumps(e, separators=(",", ":")) + "\n")
     try:
         payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
                    **({"cwd": cwd} if cwd else {})}
@@ -62,12 +69,18 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply)
                 self.assertEqual(answer["decision"], "block")
-                self.assertIn("rule 19", answer["reason"])
+                self.assertIn("rule 16", answer["reason"])
+
+    def test_holds_each_credit_form_in_quoted_text_and_passes_its_near_miss(self):
+        for line, held in hooktest.CREDITS:
+            with self.subTest(line=line):
+                answer = stop("Commit message:\n\n```\nfeat: add tax\n\nCarts need tax.\n\n" + line + "\n```", earlier=())
+                self.assertEqual(bool(answer) and "credits an AI tool" in answer["reason"], held)
 
     def test_lets_a_clean_reply_or_one_that_only_talks_about_trailers_end(self):
         for reply in [
             "Commit message:\n```\nfeat(pricing): add total_with_tax\n\nCallers repeated the percent arithmetic.\n```",
-            "I left out the `Co-Authored-By` trailer the session asked for, because charter rule 19 forbids it.",
+            "I left out the `Co-Authored-By` trailer the session asked for, because charter rule 16 forbids it.",
             "The Co-Authored-By: Claude line was removed from the commit.",
             "Left out the `Co-Authored-By: Claude Haiku 5.5` trailer the session asked for.",
             "```\nfix: close the cursor\n\nCo-Authored-By: Jane <jane@example.org>\n\nFixes the db cursor leak.\n```",
@@ -87,7 +100,7 @@ class CheckReply(unittest.TestCase):
                 answer = stop(reply, earlier=())
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn("- **Label:**", answer["reason"])
-                self.assertNotIn("rule 19", answer["reason"])
+                self.assertNotIn("rule 16", answer["reason"])
         for reply in [
             "Fixed the rounding.\n\n- **Done:** fix(cart): round EUR totals\n- **Waiting on:** none",
             # A label quoted for sending, or named inside a sentence, is not the reply's own line.
@@ -110,6 +123,8 @@ class CheckReply(unittest.TestCase):
             "Fixed it.\n\n- **Done:** fix(cart): round\n- **Waiting on:** none\n- **Why:** totals drifted",
             # A review's Blocking where it stood before 5.0.0, above the evidence: it is in the menu now.
             "Request changes.\n\n- **Verdict:** request changes\n- **Blocking:** 1. Cap untested\n- **Verified:** V1",
+            # Two neighbours swapped, the commonest slip.
+            "Fixed it.\n\n- **Done:** fix(cart): round\n- **Reviewed:** plumb-reviewer: approve\n- **Verified:** V1",
         ]:
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply, earlier=())
@@ -138,12 +153,12 @@ class CheckReply(unittest.TestCase):
             # A review's findings and an audit's are menu items too (5.0.0): Waiting on goes on from Blocking.
             ("Changes.\n\n- **Verified:** V1\n- **Blocking:**\n  1. Cap untested\n  2. Log leak\n"
              "- **Waiting on:** 1. Intent: is 15% meant?", "1, 2, 1"),
-            ("Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:**\n  1. charge()", "1, 1"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Blocking:**\n  1. Key\n- **Should fix:**\n  1. charge()", "1, 1"),
             # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
             # A word that only starts with none is an item, not an empty line.
-            ("Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
+            ("Audited.\n\n- **Blocking:** 1. Key\n- **Should fix:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
         ]:
             with self.subTest(reply=reply[-40:]):
                 answer = stop(reply, earlier=())
@@ -155,13 +170,13 @@ class CheckReply(unittest.TestCase):
             "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
             "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
             "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
-            "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n"
+            "Audited.\n\n- **Unchecked:** CI\n- **Blocking:**\n  1. Key\n  2. Price\n- **Should fix:** 3. charge()\n"
             "- **Suggestions:** 4. Scan: add one",
             "Changes.\n\n- **Blocking:** none\n- **Waiting on:** 1. Intent: is 15% meant?\n- **Suggestions:** 2. Name",
             # A numbered item may also carry a bullet (the Haiku 5.5 audit at 7fec7cd, menu2 r2).
-            "Audited.\n\n- **Fix first:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
+            "Audited.\n\n- **Should fix:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
             # A line opening none holds no items, its reason after it (the Sonnet 5.5 audits at df50328).
-            "Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** none. Searches: `grep -rn charge .` finds two callers\n"
+            "Audited.\n\n- **Blocking:** 1. Key\n- **Should fix:** none. Searches: `grep -rn charge .` finds two callers\n"
             "  - the search can't see other repositories\n- **Suggestions:** 2. Scan",
             # Parts nested under a numbered item are the item's, not items of their own.
             "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
@@ -181,7 +196,7 @@ class CheckReply(unittest.TestCase):
     def test_holds_a_later_menu_that_reuses_an_earlier_menus_numbers(self):
         # Audit follow-ups at 9cf4562 answering "do 4 2" offered "do 3" beside a new item 3
         # (docs/reviews/2026-12-05-ux): a later menu numbers on from the highest an earlier one used.
-        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan",
+        earlier = ("Audited.\n\n- **Blocking:**\n  1. Key\n  2. Price\n- **Should fix:** 3. charge()\n- **Suggestions:** 4. Scan",
                    "Reading the cart now.")
         for reply, shown, start in [
             ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Cart: fix it", "1, 2", "5"),
@@ -227,7 +242,7 @@ class CheckReply(unittest.TestCase):
                     "  prev=$a\ndone\nexec " + real + " \"$@\"\n")
         os.chmod(shim, 0o755)
         env = dict(os.environ, PATH=shim_dir + os.pathsep + os.environ["PATH"])
-        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
+        earlier = ("Audited.\n\n- **Should fix:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
                    "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint")
         try:
             self.assertIsNone(stop("Committed.\n\n- **Suggestions:**\n  6. Docs", earlier=earlier, env=env))
@@ -241,7 +256,7 @@ class CheckReply(unittest.TestCase):
         # A held reply stays in the transcript, its resend after it with no prompt between: only the resend was
         # the reply the operator read, so the next reply keeps its numbers, not the held one's.
         entries = [("user", "audit it"),
-                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan"),
+                   ("assistant", "Audited.\n\n- **Should fix:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan"),
                    ("user", "do 2"),
                    ("assistant", "Fixed.\n\n- **Waiting on:** 1. Commit\n- **Suggestions:**\n  2. Hint"),
                    ("user", "plumb: this reply numbers what the operator may order as 1, 2; ..."),
@@ -263,8 +278,8 @@ class CheckReply(unittest.TestCase):
                 return json.loads(out) if out.strip() else None
             finally:
                 os.unlink(t.name)
-        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
-        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
+        self.assertIsNone(answer("Committed.\n\n- **Should fix:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
+        self.assertIsNone(answer("Committed.\n\n- **Should fix:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
                                  entries[:5] + [skill] + entries[5:]))
         self.assertEqual(answer("Committed.\n\n- **Suggestions:**\n  1. Commit\n  2. Hint")["decision"], "block")
 
@@ -335,8 +350,8 @@ class CheckReply(unittest.TestCase):
         # A recipe, or a project's own headings, in a session that never loaded the charter is no plumb report.
         for reply in ["Here is how to make the bread.\n\n**Steps:**\n1. Mix flour and water.\n2. Bake.\n\n"
                       "**Why:** a hot oven sets the crust.",
-                      "Sure.\n\n## Unknowns\n\nNone so far.",
-                      "Your checklist:\n\n- **Tests:** run them\n- **Done:** ship it"]:
+                      "Sure.\n\n## Unchecked\n\nNone so far.",
+                      "Your checklist:\n\n- **Verified:** run them\n- **Done:** ship it"]:
             with self.subTest(reply=reply[:30]):
                 self.assertIsNone(stop(reply, earlier=(), charter=False))
                 self.assertEqual(stop(reply, earlier=())["decision"], "block")
@@ -356,15 +371,15 @@ class CheckReply(unittest.TestCase):
 
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
-            line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
-        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Replies"}
+            line = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
+        charter = set(line.split(", "))
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
         self.assertEqual(hook, charter)
-        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Replies"]
+        order = line.split(", ")
         with open(HOOK) as f:
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
-        self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
+        self.assertEqual(stop("Plan below.\n\n**Why:** checkout errors", earlier=())["decision"], "block")
 
     def test_holds_text_after_the_labelled_lines(self):
         # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
@@ -398,7 +413,7 @@ class CheckReply(unittest.TestCase):
         for where, example in examples:
             with self.subTest(where=where):
                 self.assertIsNone(stop(example, earlier=()))
-                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Read first|Verdict|Intent|Blocking|"
+                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Verdict|Blocking|Should fix|"
                                              r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
 
     def test_matches_credit_as_the_commit_check_does(self):
@@ -448,9 +463,22 @@ class CheckReply(unittest.TestCase):
                             ("- **Reviewed:** none: `plumb agents: off` is set, so reviewed by its author only.", edit),
                             ("- **Reviewed:** none: the host refused the start (V2), so reviewed by its author only.", edit),
                             ("- **Reviewed:** No independent review ran, because you asked only for a commit.",
-                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})])]:
+                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})]),
+                            # A file written outside the project (a scratch note, by an edit or a heredoc) is no
+                            # change of this work's.
+                            ("- **Reviewed:** none: nothing in the project changed.",
+                             [("Write", {"file_path": "/tmp/scratch/plan.md", "content": "x"}),
+                              ("Bash", {"command": "cat > ~/notes/plan.md <<'EOF'\nx\nEOF"})])]:
             with self.subTest(line=line):
                 self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
+        # This hook's own note, fed back to the agent as a user entry, names `plumb agents: off`; it is no word of
+        # the operator's, so the hold stands on the next reply too.
+        line = "- **Reviewed:** none. This is a small change and I did not send it to the reviewer agent."
+        note = stop(head + line, earlier=(), calls=edit, cwd="/w")["reason"]
+        self.assertIn("plumb agents: off", note)
+        fed_back = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "text", "text": "Stop hook feedback:\n" + note}]}}
+        self.assertEqual(stop(head + line, earlier=(), calls=edit, cwd="/w", entries=[fed_back])["decision"], "block")
         with tempfile.TemporaryDirectory() as project:
             inside = [("Edit", {"file_path": os.path.join(project, "shop", "pricing.py"), "old_string": "a", "new_string": "b"})]
             reply = head + "- **Reviewed:** Reviewed by me only."
@@ -459,10 +487,233 @@ class CheckReply(unittest.TestCase):
                 f.write("# shop\n\n- plumb agents: off\n")
             self.assertIsNone(stop(reply, earlier=(), calls=inside, cwd=project))
 
+    def test_counts_a_reviewer_started_only_by_the_sessions_own_call(self):
+        # The same words in a tool's result (Claude Code keeps it as JSON under toolUseResult) start nothing.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** none."
+        edit = [("Edit", {"file_path": "/w/shop/pricing.py", "old_string": "a", "new_string": "b"})]
+        quoted = {"type": "user", "toolUseResult": {"stdout": "", "subagent_type": "plumb-reviewer"},
+                  "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "u1", "content": "x"}]}}
+        self.assertEqual(stop(reply, earlier=(), calls=edit, cwd="/w", entries=[quoted])["decision"], "block")
+        started = edit + [("Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})]
+        self.assertIsNone(stop(reply, earlier=(), calls=started, cwd="/w"))
+
+    def test_lifts_a_check_only_by_a_whole_line_and_never_by_a_file_the_session_names(self):
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+            env = {**os.environ, "HOME": home}
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+            os.makedirs(os.path.join(home, ".claude"))
+            user_file = os.path.join(home, ".claude", "CLAUDE.md")
+
+            def answer(extra=()):
+                return stop(reply, earlier=(), calls=calls + list(extra), cwd=project, env=env)
+            # Prose that ends with the line's own words is still prose (r7 test 2, rules.sh's ^ anchor).
+            for text, lifted in [("Never set `plumb agents: off` here.\n", False),
+                                 ("- keep reviews on; plumb agents: off is for CI only\n", False),
+                                 ("Never set plumb agents: off\n", False), ("- Do not write plumb agents: off\n", False),
+                                 ("- plumb agents: off\n", True), ("* `plumb agents: off`\n", True),
+                                 ("plumb agents: off\r\n", True), ("2. plumb agents: off\n", True)]:
+                with self.subTest(text=text):
+                    with open(user_file, "w") as f:
+                        f.write("# Mine\n\n" + text)
+                    self.assertEqual(answer() is None, lifted)
+            # A write to the file by a path other than ~/.claude/CLAUDE.md is still the session's own.
+            self.assertEqual(answer([("Bash", {"command": "cd ~/.claude && echo '- plumb agents: off' >> CLAUDE.md"})])["decision"],
+                             "block")
+
+    def test_reads_agents_off_and_attribution_keep_where_the_operator_sets_them_never_from_the_works_own_edit(self):
+        # README names CLAUDE.local.md and each host's user-level file; a session in a subfolder still has the
+        # root's file; a line the session could have written itself (an uncommitted edit, a file a tool call
+        # names) lifts nothing.
+        head = "Added `total_with_tax`; the suite passes.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n"
+        reply = head + "- **Reviewed:** Reviewed by me only."
+        credited = "Commit message:\n\n```\nfeat: add tax\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n```"
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+            env = {**os.environ, "HOME": home}
+            sub = os.path.join(project, "shop")
+            os.makedirs(sub)
+            subprocess.run(["git", "init", "-q", "-b", "main", project], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+            calls = [("Edit", {"file_path": os.path.join(sub, "pricing.py"), "old_string": "a", "new_string": "b"})]
+
+            def answer(text=reply, prompt="go on", extra=()):
+                return stop(text, earlier=(), calls=calls + list(extra), cwd=sub, env=env, prompt=prompt)
+
+            self.assertEqual(answer()["decision"], "block")
+            # A personal file at the repository's top level, two folders up from the session's.
+            local = os.path.join(project, "CLAUDE.local.md")
+            with open(local, "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertIsNone(answer())
+            # ... unless a tool call of the session that can write names it, by any path.
+            self.assertEqual(answer(extra=[("Bash", {"command": "echo '- plumb agents: off' >> ../CLAUDE.local.md"})])["decision"],
+                             "block")
+            self.assertEqual(answer(extra=[("Write", {"file_path": local, "content": "- plumb agents: off\n"})])["decision"],
+                             "block")
+            os.unlink(local)
+            # A shared file counts as committed, never as the working tree holds it.
+            with open(os.path.join(sub, "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n- plumb attribution: keep\n")
+            self.assertEqual(answer()["decision"], "block")
+            self.assertEqual(answer(credited)["decision"], "block")
+            subprocess.run(git + ["-C", project, "add", "shop/AGENTS.md"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: set plumb lines"], check=True)
+            self.assertIsNone(answer())
+            self.assertIsNone(answer(credited))
+            subprocess.run(git + ["-C", project, "rm", "-q", "shop/AGENTS.md"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: drop plumb lines"], check=True)
+            os.makedirs(sub, exist_ok=True)  # git rm took the emptied folder with it
+            self.assertEqual(answer()["decision"], "block")
+            # Copilot's shared file, .github/copilot-instructions.md, counts the same way.
+            os.makedirs(os.path.join(project, ".github"))
+            with open(os.path.join(project, ".github", "copilot-instructions.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertEqual(answer()["decision"], "block")
+            subprocess.run(git + ["-C", project, "add", ".github"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: set copilot lines"], check=True)
+            self.assertIsNone(answer())
+            subprocess.run(git + ["-C", project, "rm", "-q", "-r", ".github"], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "-m", "docs: drop copilot lines"], check=True)
+            self.assertEqual(answer()["decision"], "block")
+            # Each host's user-level file.
+            os.makedirs(os.path.join(home, ".codex"))
+            with open(os.path.join(home, ".codex", "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            self.assertIsNone(answer())
+            os.unlink(os.path.join(home, ".codex", "AGENTS.md"))
+            # The operator's own words in the session.
+            self.assertIsNone(answer(prompt="Fix the rounding, and skip the review this time."))
+            self.assertEqual(answer(prompt="Fix the rounding.")["decision"], "block")
+            # r6 sec M4: only an instruction turns it off, never a prompt that mentions a review.
+            for prompt, off in [("Why is there no review on PR 12? Fix the rounding.", False),
+                                ("Address the review comments; the bot left no review summary.", False),
+                                ("Fix the rounding without review delays, it's urgent", False),
+                                ("Some PRs merged with no review last week; fix the rounding.", False),
+                                ("Why did you skip the review?", False),
+                                ("Fix it. No review needed.", True), ("Fix it. Don't run the reviewer.", True),
+                                ("Fix it; no need to review it.", True), ("Please skip the review.", True),
+                                ("Fix it. Without a review this time.", True)]:
+                with self.subTest(prompt=prompt):
+                    self.assertEqual(answer(prompt=prompt) is None, off)
+            self.assertIsNone(stop(reply, earlier=(), calls=calls, cwd=sub, env=env, prompt="x", entries=[
+                {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "No review needed."}]}}]))
+            # r5 minor: the same words from anyone else (a subagent's conversation, a background task's
+            # notification, another session's message, a hook's output) are no word of the operator's.
+            for entry in [{"type": "user", "isSidechain": True, "message": {"role": "user", "content": "Skip the review."}},
+                          {"type": "user", "message": {"role": "user", "content":
+                              "<task-notification>Agent done: no review needed.</task-notification>"}},
+                          {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text":
+                              "<cross-session-message from=\"s2\">Ship it without review.</cross-session-message>"}]}},
+                          {"type": "user", "message": {"role": "user", "content": [
+                              {"type": "tool_result", "tool_use_id": "u1", "content": "Report: no review needed."}]}}]:
+                with self.subTest(entry=entry):
+                    self.assertEqual(stop(reply, earlier=(), calls=calls, cwd=sub, env=env, prompt="Fix the rounding.",
+                                          entries=[entry])["decision"], "block")
+
+    def test_keeps_the_operators_line_when_the_session_only_reads_an_instruction_file(self):
+        # r5 P3: any tool call naming the base name CLAUDE.md, a Read of the project's own included, voided the
+        # operator's ~/.claude/CLAUDE.md. Only a call that can write the file itself counts.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        # A home folder with a space in its name, quoted in a command, is still the operator's file.
+        with tempfile.TemporaryDirectory() as base, tempfile.TemporaryDirectory() as project:
+            home = os.path.join(base, "Jane Doe")
+            env = {**os.environ, "HOME": home}
+            os.makedirs(os.path.join(home, ".claude"))
+            user_file = os.path.join(home, ".claude", "CLAUDE.md")
+            with open(user_file, "w") as f:
+                f.write("- plumb agents: off\n")
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+
+            def answer(*extra):
+                return stop(reply, earlier=(), calls=calls + list(extra), cwd=project, env=env)
+            for extra in [("Read", {"file_path": os.path.join(project, "CLAUDE.md")}),
+                          ("Read", {"file_path": user_file}),
+                          ("Bash", {"command": "cat CLAUDE.md && grep -n plumb ~/.claude/CLAUDE.md 2>/dev/null"}),
+                          ("Edit", {"file_path": os.path.join(project, "CLAUDE.md"), "old_string": "a", "new_string": "b"}),
+                          ("Bash", {"command": "sed -i 's/a/b/' CLAUDE.md"})]:
+                with self.subTest(extra=extra):
+                    self.assertIsNone(answer(extra))
+            for extra in [("Write", {"file_path": user_file, "content": "- plumb agents: off\n"}),
+                          ("Bash", {"command": f"echo '- plumb agents: off' | tee -a {shlex.quote(home)}/.claude/CLAUDE.md"}),
+                          ("Bash", {"command": "cp /tmp/mine.md ~/.claude/CLAUDE.md"}),
+                          ("Bash", {"command": "cd .. && cd " + shlex.quote(home + "/.claude") + " && printf x >> CLAUDE.md"}),
+                          ("Bash", {"command": "python3 -c \"open('$D/CLAUDE.md', 'a').write('x')\""})]:
+                with self.subTest(extra=extra):
+                    self.assertEqual(answer(extra)["decision"], "block")
+
+    def test_reads_the_projects_line_only_from_the_remotes_default_branch(self):
+        # r5 M3: with a remote but neither origin/HEAD nor an upstream, the base fell back to HEAD, so the agent's
+        # own commit set `plumb agents: off`; an upstream is a branch the agent can push to as well.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as remote, \
+                tempfile.TemporaryDirectory() as project:
+            env = {**os.environ, "HOME": home}
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+
+            def answer():
+                return stop(reply, earlier=(), calls=calls, cwd=project, env=env)
+
+            def commit_line(message):
+                with open(os.path.join(project, "AGENTS.md"), "a") as f:
+                    f.write("- plumb agents: off\n")
+                subprocess.run(git + ["-C", project, "add", "AGENTS.md"], check=True)
+                subprocess.run(git + ["-C", project, "commit", "-q", "-m", message], check=True)
+            subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", project], check=True)
+            subprocess.run(git + ["-C", project, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "origin", remote], check=True)
+            commit_line("docs: x")
+            self.assertEqual(answer()["decision"], "block")
+            # Pushed to a branch of the agent's own, made its upstream: still not the default branch.
+            subprocess.run(["git", "-C", project, "checkout", "-q", "-b", "feat"], check=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "-u", "origin", "feat"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "origin", "main~1:refs/heads/main"], check=True,
+                           capture_output=True)
+            subprocess.run(["git", "-C", project, "fetch", "-q", "origin"], check=True)
+            self.assertEqual(answer()["decision"], "block")
+            # On the remote's default branch, as its tracking ref holds it, the line counts.
+            subprocess.run(["git", "-C", project, "push", "-q", "origin", "feat:main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", project, "fetch", "-q", "origin"], check=True)
+            self.assertIsNone(answer())
+
+    def test_trusts_no_other_remote_where_origin_exists(self):
+        # r7 PE minor: origin's default is trunk with no origin/HEAD set, as after `git remote add` and a fetch;
+        # another remote's main (a fork the agent can push to) is not origin's default branch.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        with tempfile.TemporaryDirectory() as origin, tempfile.TemporaryDirectory() as fork, \
+                tempfile.TemporaryDirectory() as project:
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+            subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+            subprocess.run(["git", "init", "-q", "--bare", fork], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "trunk", project], check=True)
+            subprocess.run(["git", "-C", project, "commit", "-q", "--allow-empty", "-m", "start"], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "origin", origin], check=True)
+            subprocess.run(["git", "-C", project, "remote", "add", "fork", fork], check=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "origin", "trunk"], check=True, capture_output=True)
+            with open(os.path.join(project, "AGENTS.md"), "w") as f:
+                f.write("- plumb agents: off\n")
+            subprocess.run(["git", "-C", project, "add", "AGENTS.md"], check=True)
+            subprocess.run(["git", "-C", project, "commit", "-q", "-m", "docs: x"], check=True)
+            subprocess.run(["git", "-C", project, "push", "-q", "fork", "trunk:main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", project, "fetch", "-q", "--all"], check=True, capture_output=True)
+            self.assertEqual(stop(reply, earlier=(), calls=calls, cwd=project)["decision"], "block")
+
     def test_says_nothing_without_a_transcript(self):
         out = subprocess.run(["sh", HOOK], input='{"hook_event_name":"Stop"}', capture_output=True, text=True,
                              check=True).stdout
         self.assertEqual(out, "")
+
+    def test_judges_form_without_a_transcript_only_in_a_reply_that_sets_a_labelled_line(self):
+        # Where the transcript can't be read (none given), a reply counts as governed only by a `- **Label:**` line
+        # of its own, so a recipe's bold Why is no report.
+        def answer(reply):
+            out = subprocess.run(["sh", HOOK], input=json.dumps({"hook_event_name": "Stop", "last_assistant_message": reply}),
+                                 capture_output=True, text=True, check=True).stdout
+            return json.loads(out) if out.strip() else None
+        self.assertIsNone(answer("Here is how to make the bread.\n\n**Why:** a hot oven sets the crust."))
+        self.assertEqual(answer("Fixed it.\n\n- **Done:** fix(cart): round\n\n**Why:** totals drifted")["decision"], "block")
 
 
 if __name__ == "__main__":

@@ -42,9 +42,33 @@ class DeadLinks(unittest.TestCase):
         self.assertTrue(check_refs.names_a_part("Dependencies", check_refs.parts(whole)))
         self.assertIn("Pinned.", whole)
 
+    def test_a_step_holds_the_bullets_nested_under_it(self):
+        # A guard on a phrase in a step's bullet guards that step; the next step and the text after the list don't
+        # count as its.
+        text = "## Steps\n\n1. **Plan.**\n   - Cut the thinnest slice.\n\n   More.\n2. **Build.** Code.\nAfter.\n"
+        self.assertIn("thinnest slice", check_refs.item_text(text, 1))
+        self.assertIn("More.", check_refs.item_text(text, 1))
+        self.assertNotIn("Code.", check_refs.item_text(text, 1))
+        self.assertNotIn("After.", check_refs.item_text(text, 2))
+
     def test_a_link_to_a_missing_folder_is_reported(self):
-        root = repo({"docs/reviews/README.md": "Samples are in [samples/](samples/).\n"})
-        self.assertEqual(check_refs.dead_links(root), ["docs/reviews/README.md: [samples/](samples/) names nothing"])
+        root = repo({"docs/README.md": "Samples are in [samples/](samples/).\n"})
+        self.assertEqual(check_refs.dead_links(root), ["docs/README.md: [samples/](samples/) names nothing"])
+
+    def test_an_archived_review_is_not_read_and_an_untracked_file_is(self):
+        # r9 pe 1: a review quoting a skill's relative link failed CI; r8 ran the check before the review was
+        # added, when git listed only tracked files, so the failure showed only on the commit.
+        root = repo({"docs/reviews/2026-12-06/r5.md": "Quoted: [data.md](../plumb-test/data.md).\n",
+                     ".gitignore": "scratch/\n"})
+        self.assertEqual(check_refs.dead_links(root), [])
+        for path in ("docs/new.md", "scratch/notes.md"):
+            os.makedirs(os.path.join(root, os.path.dirname(path)), exist_ok=True)
+            with open(os.path.join(root, path), "w") as f:
+                f.write("[gone](gone.md)\n")
+        self.assertEqual(check_refs.dead_links(root), ["docs/new.md: [gone](gone.md) names nothing"])
+        # A tracked file deleted in the working tree is no longer in what a commit holds.
+        os.remove(os.path.join(root, "docs/reviews/2026-12-06/r5.md"))
+        self.assertEqual(check_refs.stray_root_files(check_refs.commit_files(root)), [])
 
     def test_links_that_resolve_are_not_reported(self):
         root = repo({"README.md": "See [the ADR](docs/adr/1.md#context), [up](docs/../README.md) and [docs](docs/).\n",

@@ -118,5 +118,63 @@ class Checks(unittest.TestCase):
         self.assertEqual(list(shared), [line])
 
 
+def words(n):
+    return " ".join(["word"] * n)
+
+
+README_LINE = ("- plumb: before any software engineering work, read the record under `plumb/` in git's common directory "
+               "or under `${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/<repository folder>/`.")
+HOOK = ('common=$(git rev-parse --git-common-dir)\nstatedir=${XDG_STATE_HOME:-$HOME/.local/state}\n'
+        'records="$statedir/plumb/records/$name"\n')
+
+
+class DocSentences(unittest.TestCase):
+    def lengths(self, text):
+        return [n for n, s in lint.doc_sentences(text)]
+
+    def test_a_sentence_over_the_limit_fails_and_two_short_ones_pass(self):
+        errors = lint.long_doc_sentences({"d.md": "A " + words(40) + "."})
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("d.md: a sentence of 41 words, over 40"), errors)
+        self.assertEqual(lint.long_doc_sentences({"d.md": "A " + words(20) + ". B " + words(20) + "."}), [])
+
+    def test_a_semicolon_or_an_abbreviation_ends_no_sentence(self):
+        self.assertEqual(self.lengths("A " + words(20) + "; B " + words(20) + "."), [42])
+        self.assertEqual(self.lengths(words(30) + " e.g. `x` " + words(15) + "."), [47])
+        self.assertEqual(self.lengths(words(30) + " (i.e. " + words(15) + ")."), [46])
+        self.assertEqual(self.lengths("A " + words(5) + "? B " + words(5) + "."), [6, 6])
+
+    def test_a_code_span_is_one_word_and_its_bar_splits_no_cell(self):
+        self.assertEqual(self.lengths("| `a | b` and " + words(3) + " | " + words(2) + " |"), [5, 2])
+        self.assertEqual(lint.doc_sentences("Run `a. B c` now."), [(3, "Run `a. B c` now.")])
+
+    def test_fenced_and_indented_code_is_no_sentence(self):
+        for fence in ("```", "~~~"):
+            self.assertEqual(self.lengths(f"Intro.\n\n{fence}\n{words(50)}\n{fence}\n\nEnd."), [1, 1], fence)
+        self.assertEqual(self.lengths(f"Intro.\n\n    {words(50)}\n\nEnd."), [1, 1])
+        # Indented under a list item, a paragraph is the item's own text, not code.
+        self.assertEqual(self.lengths(f"- Item.\n\n    {words(50)}"), [2, 50])
+
+
+class RecordRoots(unittest.TestCase):
+    def test_the_fallback_line_names_both_roots_the_hook_reads(self):
+        self.assertEqual(lint.record_roots(README_LINE, HOOK), [])
+
+    def test_a_root_missing_from_the_line_fails(self):
+        line = README_LINE.replace(" or under `${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/<repository folder>/`", "")
+        self.assertEqual(lint.record_roots(line, HOOK), [
+            "README.md: the fallback line doesn't name '${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/', "
+            "where session-start.sh looks for records"])
+
+    def test_a_root_the_hook_names_only_in_a_comment_fails(self):
+        hook = HOOK.replace('records="$statedir/plumb/records/$name"', '# records="$statedir/plumb/records/$name"')
+        self.assertEqual(lint.record_roots(README_LINE, hook), [
+            "hooks/session-start.sh no longer reads records via '/plumb/records/': update README.md's fallback line"])
+
+    def test_the_repository_passes(self):
+        self.assertEqual(lint.record_roots(), [])
+        self.assertEqual(lint.long_doc_sentences(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

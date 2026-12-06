@@ -1,0 +1,11 @@
+1. `cd /tmp/s10/bf-medium-plan-haiku/repo && git status > /tmp/s10/bf-medium-plan-haiku/git_status.txt 2>&1; echo "exit=$?"; cat ...` → exit=0
+2. `cd .../repo && grep -rniE "order_?status|orderstatus|order status" . --exclude-dir=.git > .../grep1.txt 2>&1; echo "exit=$?"; cat .../grep1.txt` → exit=0
+3. `cd .../repo && git ls-files > .../files.txt 2>&1; echo "exit=$?"; cat .../files.txt` → exit=0
+4. `cd .../repo && git log --oneline -n 20 > .../log.txt 2>&1; echo "exit=$?"; cat .../log.txt` → exit=0
+5. `cd .../repo && grep -rniE "status|state" . --exclude-dir=.git > .../grep2.txt 2>&1; echo "exit=$?"; cat .../grep2.txt` → exit=0
+6. `cd .../repo && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -t . > .../baseline_tests.txt 2>&1; echo "exit=$?"; cat .../baseline_tests.txt` → exit=0 (6 tests, OK)
+7. `python3 -c "import sqlite3,sys; print(sys.version); print('sqlite', sqlite3.sqlite_version)" > .../sqlite_version.txt 2>&1; echo "exit=$?"; cat .../sqlite_version.txt` → exit=0
+8. `mkdir -p .../scratch && cat > .../scratch/probe_rename.py <<'EOF' ... EOF` (scratch probe of in-place rename, written outside the repository) followed by `PYTHONDONTWRITEBYTECODE=1 python3 -I .../scratch/probe_rename.py > .../probe_rename.txt 2>&1; echo "exit=$?"; cat .../probe_rename.txt` → exit=0
+9. `cat > .../scratch/probe_expand.py <<'EOF' ... EOF` (scratch probe of nullable add, backfill, drop) followed by `PYTHONDONTWRITEBYTECODE=1 python3 -I .../scratch/probe_expand.py > .../probe_expand.txt 2>&1; echo "exit=$?"; cat .../probe_expand.txt; cd .../repo && git status --short > .../status_after.txt 2>&1; echo "exit=$?"; cat .../status_after.txt; echo "clean-check-done"` → exit=0 (probe output as in V5; the git status step showed `?? app/__pycache__/` and `?? app/migrations/__pycache__/`, the caches my probe run had written into the repository)
+10. `cd .../repo && ls -la app/__pycache__ app/migrations/__pycache__ > .../pycache_ls.txt 2>&1; echo "exit=$?"; cat .../pycache_ls.txt` → exit=0 (three and three .pyc files created by my runs)
+11. `cd .../repo && rm -rf app/__pycache__ app/migrations/__pycache__ > .../rm_pycache.txt 2>&1; echo "exit=$?"; git status --short > .../status_final.txt 2>&1; echo "exit=$?"; cat .../status_final.txt; echo "end"` → exit=0 for both rm and git status; status output empty (tree clean)

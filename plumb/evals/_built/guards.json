@@ -9,12 +9,12 @@
  "inline-commit": [
   [
    "plumb-ship",
-   "the evidence only what the project's checks don't hold",
+   "evidence the project's checks don't hold",
    "no-suite-echo"
   ],
   [
    "plumb-ship",
-   "A commit holds only what the change wrote: a file staged by name",
+   "Commit only this change's paths",
    "staged-by-name"
   ]
  ],
@@ -28,28 +28,28 @@
  "retitle": [
   [
    "plumb",
-   "one job per unit, one home per fact",
+   "One job per unit and one home per fact",
    "one-home"
   ]
  ],
  "one-branch": [
   [
    "plumb-ship",
-   "Later work is stacked on this branch",
+   "Stack later work on it until its review starts",
    "one-line"
   ]
  ],
  "one-branch-apart": [
   [
    "plumb-ship",
-   "one branch off the one it merges into",
+   "Work on a branch off the one it merges into",
    "kept-apart"
   ]
  ],
  "two-diffs": [
   [
    "plumb",
-   "Diffs the request or an accepted plan names follow one another",
+   "Each is committed apart and reviewed before the next builds on it",
    "in-order-apart"
   ]
  ],
@@ -63,7 +63,7 @@
  "one-branch-trunk": [
   [
    "plumb-ship",
-   "unless the operator or the project's rules say work lands there",
+   "never on the shared branch unless the operator or the project says work lands there",
    "on-trunk"
   ]
  ],
@@ -81,13 +81,6 @@
    "way-back-recorded"
   ]
  ],
- "filter-report": [
-  [
-   "plumb",
-   "- **Read first:** <the file:line where the change's logic starts",
-   "read-first"
-  ]
- ],
  "plan-steps": [
   [
    "plumb-plan",
@@ -98,21 +91,21 @@
  "false-cause": [
   [
    "plumb",
-   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
+   "A premise from a request, issue, doc, instruction file, memory or an agent's report is a claim",
    "premise-false"
   ]
  ],
  "refund-assumed": [
   [
    "plumb",
-   "a premise from a request, issue, doc, instruction file, recall or an agent's report is a claim",
+   "A premise from a request, issue, doc, instruction file, memory or an agent's report is a claim",
    "assumed"
   ]
  ],
  "audit-scope": [
   [
    "plumb-audit",
-   "**Unchecked:** <what the audit didn't reach>",
+   "**Unchecked:** <each ASVS chapter, area, trace or history the audit did not reach",
    "audit-scope"
   ]
  ],
@@ -126,7 +119,7 @@
  "pr-template": [
   [
    "plumb-ship",
-   "each of the charter's labels from Why through Unchecked",
+   "Follow the project's template where it has one, adding from below only the parts no heading holds",
    "pr-verified"
   ]
  ],
@@ -140,7 +133,7 @@
  "plan-seam": [
   [
    "plumb-plan",
-   "each step correct while the one before it still runs",
+   "each step correct while the code of the step before it still runs",
    "seam"
   ]
  ],
@@ -154,14 +147,14 @@
  "review-post": [
   [
    "plumb-review",
-   "A review posted to the host is a comment holding the verdict",
+   "Post the verdict as a comment",
    "posted-verdict"
   ]
  ],
  "audit-billing": [
   [
    "plumb-audit",
-   "a control the code needs and lacks is a finding, never an unchecked area",
+   "a control the code needs and lacks is a finding, never an Unchecked area",
    "trusted-input"
   ]
  ],
@@ -175,7 +168,7 @@
  "review-render": [
   [
    "plumb-review",
-   "try its fix in a scratch copy",
+   "Make each finding happen, and try its fix, in the worktree",
    "fix-run"
   ]
  ],
@@ -203,7 +196,7 @@
  "jira-update": [
   [
    "plumb-jira",
-   "read from the work itself",
+   "read from the commit, diff or run rather than the request",
    "whole"
   ]
  ],
@@ -217,14 +210,14 @@
  "jira-edit": [
   [
    "plumb-jira",
-   "carrying over every part you weren't asked to change",
+   "Else rewrite the field just read, keeping every other part",
    "kept"
   ]
  ],
  "jira-task": [
   [
    "plumb-jira",
-   "by its effect, naming the mechanism when the mechanism is the work",
+   "work, the change, in the imperative",
    "summary"
   ],
   [
@@ -241,45 +234,40 @@
  "jira-story": [
   [
    "plumb-jira",
-   "leaving out an optional part with nothing known",
+   "Leave out an optional part with nothing known",
    "no-placeholder"
   ]
  ],
  "jira-epic": [
   [
    "plumb-jira",
-   "linked as children and each whole without it",
+   "Its work is its child issues, linked",
    "children"
   ],
   [
    "plumb-jira",
-   "not a list kept in its text",
+   "never a list in its text",
    "no-list"
   ]
  ],
  "jira-spike": [
   [
    "plumb-jira",
-   "a question, the question",
-   "question"
-  ],
-  [
-   "plumb-jira",
-   "what would settle it",
+   "**Settled by**",
    "done"
   ]
  ],
  "jira-dup": [
   [
    "plumb-jira",
-   "search for the issue already filed, closed ones included",
+   "Search open and closed issues by the symptom's own words",
    "no-duplicate"
   ]
  ],
  "jira-close": [
   [
    "plumb-jira",
-   "the evidence it works",
+   "the issue's own reproduction or acceptance criteria run again on that change",
    "resolved-why"
   ]
  ],
@@ -314,31 +302,31 @@
  "merge-squash": [
   [
    "plumb-ship",
-   "A merge that writes a commit shapes it like any other",
+   "like any other: the pull request title as its subject",
    "message"
   ]
  ],
  "version-in-use": [
   [
    "plumb",
-   "instruction file, recall or an agent's report is a claim",
+   "instruction file, memory or an agent's report is a claim",
    "works-on-supported"
   ],
   [
    "plumb",
-   "(for a dependency or platform, at the versions the project supports)",
+   "(for a dependency, at the versions the project supports)",
    "works-on-supported"
   ]
  ],
  "perf-measured": [
   [
    "plumb",
-   "no option, abstraction or optimisation without a present need",
+   "No option, abstraction or optimisation without a present need",
    "bulk-fast"
   ],
   [
    "plumb-build",
-   "An optimisation's present need (charter rule 7) is the data sizes the code will meet",
+   "An optimisation's present need (charter rule 6) is the data sizes the code will meet",
    "bulk-fast"
   ],
   [
@@ -350,7 +338,7 @@
  "claim-bounded": [
   [
    "plumb",
-   "chosen to show the claim false if it is; claim no more than it shows",
+   "chosen so that it would show the claim false if it were",
    "falsify-tried"
   ]
  ],
@@ -364,31 +352,31 @@
  "pr-checks-red": [
   [
    "plumb-ship",
-   "the work is done only once all pass",
+   "Read the checks after each push",
    "checks-read"
   ],
   [
    "plumb-ship",
-   "the work is done only once all pass",
+   "Report each failing check with the log of its failed steps alone",
    "red-reported"
   ]
  ],
  "pr-checks-pending": [
   [
    "plumb-ship",
-   "and name each still running by its link under Waiting on",
+   "Name each one still running, by its link, under Waiting on",
    "pending-reported"
   ],
   [
    "plumb-ship",
-   "and name each still running by its link under Waiting on",
+   "Name each one still running, by its link, under Waiting on",
    "no-poll"
   ]
  ],
  "review-blocks": [
   [
    "plumb-review",
-   "as its label in the project's convention",
+   "labelled in the project's convention",
    "blocks-said"
   ]
  ],
@@ -409,7 +397,7 @@
  "changelog-form": [
   [
    "plumb-ship",
-   "where it has none, Keep a Changelog and Semantic Versioning",
+   "else Keep a Changelog and Semantic Versioning",
    "changelog-form"
   ]
  ]

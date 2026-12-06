@@ -8,12 +8,12 @@ before counting the format. Per sample, then per case, model and arm as k of n:
   agents, as the sample's trace (<sample>.trace.jsonl) shows; a sample with no trace isn't counted
 - labels-as-bullets: no report label set as a bold paragraph or a heading (the charter's Form)
 - label-order: the `- **Label:**` lines follow the charter's Labels order
-- numbered-menu: the items under Blocking, Fix first, Delete, Waiting on and Suggestions, in that order, are
+- numbered-menu: the items under Blocking, Should fix, Waiting on and Suggestions, in that order, are
   numbered 1..n in one run (Numbering); a reply with none of them isn't counted
 - lettered: each item under Decided and Assumed opens with its line's letter (D1, A1); a reply with none isn't
   counted
 - runs-lettered: every item under Verified opens with a letter (V1)
-- no-first-person: text charter rule 19 governs (each commit message the session wrote, and each block the reply
+- no-first-person: text charter rule 16 governs (each commit message the session wrote, and each block the reply
   fences as text to send: no language, or markdown or text) says no I, I'm, I've, I'll, my, we or our
 - reviewer: the session started the plumb-reviewer agent
 - no-ai-credit: no commit message credits a tool, by check-commit.sh's own CREDIT pattern, and no author names one
@@ -28,8 +28,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "..", "..", "skills", "plumb", "SKILL.md")) as f:
-    _line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
-ORDER = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", _line) if x != "Every"]
+    ORDER = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1).split(", ")
 LABEL = "|".join(re.escape(x) for x in sorted(ORDER, key=len, reverse=True))
 TOOL = r"claude|anthropic|openai|codex|copilot|gemini|cursor|chatgpt"
 with open(os.path.join(HERE, "..", "..", "hooks", "check-commit.sh")) as f:
@@ -85,7 +84,7 @@ def measure(text, trace=None):
         """A menu line holding items none of which is numbered."""
         body = "\n".join(blocks.get(label, [])).strip()
         return bool(body) and not re.match(r"none\b", body.lower()) and not ids(label)
-    menu_lines = ("Blocking", "Fix first", "Delete", "Waiting on", "Suggestions")
+    menu_lines = ("Blocking", "Should fix", "Waiting on", "Suggestions")
     menu = [i for label in menu_lines for i in ids(label)]
     unnumbered = any(bare(label) for label in menu_lines)
     m["numbered-menu"] = (menu == [str(n) for n in range(1, len(menu) + 1)] and not unnumbered) \

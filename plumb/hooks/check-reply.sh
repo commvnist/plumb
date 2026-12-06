@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs when the agent is about to end its turn. Text it proposes for the operator to commit or post (a commit
 # message, a pull request body) never passes the commit check, so a tool's default credit line (a co-author
-# trailer naming an AI) would reach the repository from the operator's own paste. Charter rule 19 holds for that
+# trailer naming an AI) would reach the repository from the operator's own paste. Charter rule 16 holds for that
 # text too: when quoted text in the last reply credits an AI tool, the turn goes on once with a note to remove
 # it. Prose outside quoted text is the agent's own reply to the operator: only its report labels' form is
 # judged there, and only in a reply the charter governs; since the project's rules and the operator outrank
@@ -26,7 +26,7 @@ fi
 
 # The same credit check-commit.sh applies to a commit (scripts/test_check_reply.py holds the two equal), on text
 # whose newlines are JSON's two characters \n, so a match never runs past the end of a line.
-CREDIT='(^|\\n)[[:space:]]*(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
+CREDIT='(^|\\n)[[:space:]]*co-authored-by:[[:space:]]*((claude( (code|opus|sonnet|haiku)[^<\\]*)?|(github )?copilot|cursor( agent)?|gemini( code assist)?|(openai )?codex|chatgpt|(claude|copilot|cursor|gemini|codex|chatgpt|openai)[^<\\[:space:]]*\[bot\])[[:space:]]*(<|\\n|$)|[^<\\]*<(noreply@(anthropic|openai)\.com|[0-9]+\+copilot@users\.noreply\.github\.com|cursoragent@cursor\.com|[0-9]+\+(claude|copilot|cursor|gemini|codex|chatgpt|openai)[^>\\@]*\[bot\]@users\.noreply\.github\.com)>)|(^|\\n)[[:space:]]*(generated-by|assisted-by|[a-z]+-session):([^\\<]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
 
 # Only quoted text is kept: every code block CommonMark defines (a fence of backticks or tildes, an indented
 # block), and an inline code span holding an address, which is how a reply hands over a single trailer.
@@ -51,10 +51,14 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 # charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
 # for the bullet misses the line.
 # The charter's Labels list; scripts/test_check_reply.py holds the two equal.
-LABELS='Done|Read first|Goal|Steps|Verdict|Intent|Tests|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns|Blocking|Fix first|Delete|Waiting on|Suggestions'
-# A heading is held only for a label no ordinary answer uses as one: "## Steps" or "## Why" in a how-to is not a report.
-HEADINGS='Read first|Fix first|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Unknowns'
+LABELS='Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions'
+# A heading is held only for a label no ordinary answer uses as one: "## Why" or "## Done" in a how-to is not a report.
+HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked'
 . "$(dirname "$0")/menu.sh"
+. "$(dirname "$0")/rules.sh"
+cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
+# A project or operator that keeps the credit says so by the line rules.sh reads (README, "Keeping an AI credit").
+[ -n "$credit" ] && instructed "${cwd:-.}" "$transcript" 'plumb attribution: *keep' && credit=""
 prose=$(unfenced "$reply")
 # A reply the charter governs: one made with the charter in the agent's context since the last compaction,
 # else, where the transcript can't be read, one that already sets a listed label as a `- **Label:**` line. A
@@ -72,11 +76,11 @@ if [ -n "${governed:-}" ]; then
   # stands, and 5 of 20 Haiku 5.5 replies at 4bb5e34 put Done, Waiting on or Verified out of place.
   printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i }
       ($0 in at) { if (at[$0] < last) bad = 1; last = at[$0] } END { exit !bad }' && order=1
-  # The menu's numbers: the items of Blocking, Fix first, Delete, Waiting on and Suggestions run in one sequence
+  # The menu's numbers: the items of Blocking, Should fix, Waiting on and Suggestions run in one sequence
   # from the session's next new number, else 1 (charter, Numbering), so an operator's "do 1 3" names one item each. Haiku 5.5 restarted Suggestions at 1 under a Waiting on of two
   # items with the wording alone, and left an audit's Suggestions as bare bullets (docs/reviews/2026-12-05-menu).
   # A menu line that holds items but numbers none counts as unnumbered (shown as -); a line opening `none` holds no
-  # items, whatever follows to say why (4 of 6 Sonnet 5.5 audits wrote `Delete: none. <the searches>`), with the JSON
+  # items, whatever follows to say why (4 of 6 Sonnet 5.5 audits wrote `<menu label>: none. <the searches>`), with the JSON
   # string's closing quote where it ends the reply. Only numbered lines at the indent of a line's first nested one
   # are its items, and a line's inline item owns every numbered line nested under it, so steps numbered under an
   # item are not menu entries.
@@ -119,7 +123,7 @@ if [ -n "${governed:-}" ]; then
   # one. 4 of 144 replies in docs/reviews/2026-12-05-menu and -ux did so, all Sonnet 5.5, one hiding an item 2. Held where
   # the inline item's text holds the next number as an item's opening.
   crowded=$(printf '%s\n' "$prose" | awk '
-      match($0, /^- \*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {
+      match($0, /^- \*\*(Blocking|Should fix|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {
         head = substr($0, 1, RLENGTH); k = head; sub(/^.*:\*\* /, "", k); sub(/[.)] $/, "", k)
         if (index(substr($0, RLENGTH + 1), " " (k + 1) ". ") || index(substr($0, RLENGTH + 1), " " (k + 1) ") ")) {
           t = head; sub(/^- \*\*/, "", t); sub(/:\*\*.*/, "", t); print t; exit } }')
@@ -143,7 +147,6 @@ if [ -n "${governed:-}" ]; then
   # heredoc, by a relative path or one under the project) and starting no reviewer, and no instruction file sets
   # agents off: packaging, reviewing or answering is no change of this work's, and a reply that only words a
   # review oddly passes.
-  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
   wrote=""
   if [ -r "$transcript" ]; then
     wrote=$({ grep -Eo '"name" *: *"(Edit|Write|MultiEdit|NotebookEdit)" *, *"input" *: *\{ *"(file_path|notebook_path)" *: *"[^"]*' "$transcript" \
@@ -152,8 +155,23 @@ if [ -n "${governed:-}" ]; then
                 | grep -Eo '(cat|tee)( -a)? *>?>? *[^ <>&|;"\\]+ *<<' | sed -E 's/^(cat|tee)( -a)? *>?>? *//; s/ *<<$//'; } \
             | grep -Ev '^[/~$]' ; [ -n "$cwd" ] && grep -Eo '"(file_path|notebook_path)" *: *"[^"]*' "$transcript" | sed 's/.*"//' | grep -F "$cwd/")
   fi
-  if [ -z "$wrote" ] || grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' "$transcript" \
-     || cat "${cwd:-.}/CLAUDE.md" "${cwd:-.}/AGENTS.md" "$HOME/.claude/CLAUDE.md" 2>/dev/null | grep -Eqi 'plumb agents: *off'; then
+  # The operator turns the review off by `plumb agents: off` in an instruction file (rules.sh says which are
+  # read), or by their own words in a prompt of this session: a user entry of the main conversation whose
+  # content is text, not a tool's result, and not text the host adds (a skill's load, a hook's or a command's
+  # output, a reminder, a compaction's summary, a background task's or another session's message) or a plumb
+  # note, since an agent's report or a peer's message saying "no review" is no word of the operator's.
+  # Words count only as an instruction: a sentence (or a clause after ", and") that opens with skipping the
+  # review, never one that only mentions a review ("why is there no review on PR 12?"). README lists the forms.
+  SKIP='(":"|\\n|[.!?;:] +|, *(and|then|but|so) +)(please +)?((skip|don.{0,3}t (run|start|do|want|need)|do not (run|start|do|want|need)|no need (for|to)( run| do)?|without)( an?| the| any)? (independent )?review(er)?|no (independent )?review(er)? (is )?needed)([^[:alnum:]]|$)'
+  # A reviewer counts as started only by the session's own call (an assistant entry's tool_use), never by the
+  # same words in a tool's result or a prompt, which another program or person can write.
+  if [ -z "$wrote" ] || grep '"type":"assistant"' "$transcript" | grep '"type":"tool_use"' \
+       | grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' \
+     || grep '"type":"user"' "$transcript" | grep -Ev '"tool_result"|"(isMeta|isSidechain|isCompactSummary|isVisibleInTranscriptOnly)":true' \
+          | grep -E '"content":("|\[\{"type":"text")' | grep -v 'plumb: ' | grep -v 'Base directory for this skill' \
+          | grep -Ev '"(content|text)":"[[:space:]]*<(task-notification|command-|local-command-|system-reminder|bash-|user-prompt-submit-hook|cross-session-message|teammate-message|agent-message|channel-message)' \
+          | grep -Eiq "plumb agents: *off|$SKIP" \
+     || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
     unreviewed=""
   fi
 fi
@@ -171,10 +189,10 @@ if [ -n "$menu" ]; then
   start=${menu%%|*} menu=${menu#*|}
   from="1 (Waiting on 1, 2; Suggestions 3, 4)"
   [ "$start" != 1 ] && from="$start, one past the highest number this session's earlier menus used, an item from those menus keeping its number and title"
-  reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; the menu's lines, Blocking, Fix first, Delete, Waiting on and Suggestions, number their new items in one sequence from $from, so a number the operator sends, as in \`do 1 3\`, names one item all session: number each line on from the last number above it."
+  reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; the menu's lines, Blocking, Should fix, Waiting on and Suggestions, number their new items in one sequence from $from, so a number the operator sends, as in \`do 1 3\`, names one item all session: number each line on from the last number above it."
 fi
 [ -n "$crowded" ] && reason="${reason:+$reason }plumb: this reply's $crowded line runs several numbered items in one line; the charter's Form nests each item under its line, one per line, so a reader scanning the menu sees every number."
 [ -n "$label$order$menu$crowded$trailing" ] && reason="$reason Then $again, $except."
-[ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set or the host refused the start: then quote that refusal under Verified and send the reply again with nothing else changed."
-[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 19 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
+[ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set, the host refused the start, or this session can start no agent: then name that case under Reviewed, quote a refusal under Verified, and send the reply again with nothing else changed."
+[ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 16 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

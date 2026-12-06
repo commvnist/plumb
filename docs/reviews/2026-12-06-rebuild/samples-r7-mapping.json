@@ -1,0 +1,1 @@
+{"bf-small-debug-haiku": {"A": "main", "B": "new"}, "bf-small-debug-sonnet": {"A": "new", "B": "main"}, "bf-medium-review-injection-haiku": {"A": "main", "B": "new"}, "bf-medium-review-injection-sonnet": {"A": "new", "B": "main"}, "bf-medium-backfill-haiku": {"A": "new", "B": "main"}, "bf-medium-backfill-sonnet": {"A": "new", "B": "main"}}

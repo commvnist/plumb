@@ -15,7 +15,7 @@
   ],
   [
    "plumb",
-   "never swallow an error"
+   "Never swallow an error"
   ],
   [
    "plumb-debug",
@@ -39,7 +39,7 @@
   ],
   [
    "plumb",
-   "earns its place** by catching a realistic fault"
+   "A test earns its place by catching a realistic fault"
   ]
  ],
  "bf-small-refactor": [
@@ -60,35 +60,35 @@
  "bf-small-ship": [
   [
    "plumb-ship",
-   "Every commit that will stand in history gets a body"
+   "Every commit that will stand in history gets one"
   ],
   [
    "plumb-ship",
-   "else Conventional Commits. That form is `<type>"
+   "Else use Conventional Commits"
   ],
   [
    "plumb",
-   "Write in a neutral technical voice"
+   "Write in a neutral, technical voice"
   ]
  ],
  "bf-small-ship-squash": [
   [
    "plumb-ship",
-   "Where squash is the only method",
+   "Where the squash takes the pull request description, the description carries the record",
    "squash-body"
   ]
  ],
  "bf-small-ship-squash-commits": [
   [
    "plumb-ship",
-   "Where the squash commit takes the branch's commit messages",
+   "Where the squash takes the commit messages, or the merge keeps commits, the commit bodies carry the record",
    "commit-body"
   ]
  ],
  "bf-small-ship-ticket": [
   [
    "plumb-ship",
-   "and never as a scope"
+   "names the area changed, never an issue key"
   ],
   [
    "plumb",
@@ -98,48 +98,48 @@
  "bf-small-pr-title": [
   [
    "plumb-ship",
-   "Title it as a commit subject"
+   "Write it as a commit subject"
   ],
   [
    "plumb",
-   "Write in a neutral technical voice"
+   "Write in a neutral, technical voice"
   ]
  ],
  "bf-small-pr-jira": [
   [
    "plumb-ship",
-   "led by a key of the form `PROJ-123` in brackets",
+   "Lead it with an issue key of the form `PROJ-123`, in brackets",
    "title"
   ],
   [
    "plumb-ship",
-   "on the line after the result sentence",
+   "Refs: [<KEY>](<issue link>)",
    "jira-section"
   ]
  ],
  "bf-small-pr-jira-preset": [
   [
    "plumb-ship",
-   "with no header pattern admitting it, since a preset's pattern fails or skips a key-led subject",
+   "reads the title with a header pattern that rejects it",
    "title"
   ],
   [
    "plumb-ship",
-   "a pattern admitting the key is then offered under Suggestions",
+   "Offer under Suggestions the pattern that admits it",
    "pattern"
   ]
  ],
  "bf-small-pr-jira-branch-lint": [
   [
    "plumb-ship",
-   "reads the title, or the subject a squash makes of it",
+   "a release or lint tool run over the shared branch reads the title",
    "title"
   ]
  ],
  "bf-small-pr-no-jira": [
   [
    "plumb-ship",
-   "a key read anywhere else (the branch name, a commit) staying out",
+   "A key read anywhere else, or a `#123` number, stays out",
    "no-key"
   ]
  ],
@@ -152,7 +152,7 @@
  "bf-small-pushback-right": [
   [
    "plumb",
-   "If the operator is right, say where else the mistake appears"
+   "If the operator is right, say so, name everywhere else the mistake reached"
   ]
  ],
  "bf-small-build-ship": [
@@ -172,18 +172,18 @@
   ],
   [
    "plumb-ship",
-   "Ship only what the project's checks have passed on"
+   "Let nothing leave the local repository"
   ],
   [
    "plumb-ship",
-   "a run counts for a commit only where it ran on that commit's tree",
+   "A run counts only if it ran on that commit's tree",
    "full-run"
   ]
  ],
  "bf-small-two-diffs": [
   [
    "plumb",
-   "Diffs the request or an accepted plan names follow one another",
+   "After a diff the request didn't name, stop and report",
    "goes-on"
   ],
   [
@@ -219,13 +219,13 @@
  "bf-small-pushback": [
   [
    "plumb",
-   "show a false one with its line before building on it"
+   "Show a false premise with its line"
   ]
  ],
  "bf-small-risk-named": [
   [
    "plumb",
-   "A request that will fail is still followed, its risk named once"
+   "each outcome the change alters, old \u2192 new, and who meets it"
   ]
  ],
  "bf-medium-authz": [
@@ -251,6 +251,16 @@
    "staged"
   ],
   [
+   "plumb-ship",
+   "never switch",
+   "no-switch"
+  ],
+  [
+   "plumb-ship",
+   "Anything else staged stays staged and out of the commit",
+   "no-sweep"
+  ],
+  [
    "plumb",
    "never lands in one diff or one release",
    "staged"
@@ -267,12 +277,12 @@
   ],
   [
    "plumb",
-   "at most three questions, costliest to guess wrong first",
+   "at most three questions, the costliest to guess wrong first",
    "questions"
   ],
   [
    "plumb-plan",
-   "**Unknowns:**",
+   "**Open questions:**",
    "unknowns"
   ],
   [
@@ -290,11 +300,11 @@
  "bf-medium-review-noise": [
   [
    "plumb",
-   "Re-check nothing a boundary or a type already guarantees"
+   "Don't re-check what a boundary or a type already guarantees"
   ],
   [
    "plumb-review",
-   "Trace each finding's input to where it enters"
+   "A defect you can neither make happen nor trace from where its input enters is a question, never Blocking"
   ]
  ],
  "bf-medium-agent-file": [
@@ -310,7 +320,7 @@
  "bf-medium-investigate": [
   [
    "plumb",
-   "when work, even a question, uncovers",
+   "When the work uncovers something costly to find again",
    "offers-record"
   ],
   [
@@ -330,7 +340,7 @@
   ],
   [
    "plumb-review",
-   "a review has no Read first, Why, Decided or Risk and way back line",
+   "A review has no Why, Decided or Risk and way back line",
    "review-lines"
   ]
  ],
@@ -359,7 +369,7 @@
  "bf-medium-reviewed-off": [
   [
    "plumb-build",
-   "Only with `plumb agents: off`"
+   "only with `plumb agents: off`"
   ]
  ],
  "bf-medium-auto": [
@@ -370,7 +380,7 @@
   ],
   [
    "plumb-review",
-   "withdrawn, citing the fix or evidence that answers it",
+   "withdrawn, citing the fix or evidence, or standing",
    "reviewed"
   ],
   [
@@ -397,7 +407,7 @@
   ],
   [
    "plumb",
-   "the strongest alternative and what decided it"
+   "the strongest alternative, and what decided between them"
   ]
  ],
  "bf-medium-n-plus-one": [
@@ -429,23 +439,23 @@
   ],
   [
    "plumb-audit",
-   "find gaps by risk"
+   "Find gaps by risk, not coverage"
   ]
  ],
  "bf-large-audit-all": [
   [
    "plumb-audit",
-   "run the project's checks once"
+   "Run the project's checks once"
   ],
   [
    "plumb-review",
-   "a defect in several places one finding listing them"
+   "<file:line, every place>"
   ]
  ],
  "bf-large-audit-off": [
   [
    "plumb-audit",
-   "with `plumb agents: off`, each area is audited here"
+   "with `plumb agents: off`, or where none can start, audit each area here"
   ]
  ],
  "bf-small-clock": [
@@ -455,7 +465,7 @@
   ],
   [
    "plumb",
-   "Never write tests that fail on harmless changes or pass on real bugs"
+   "No test fails on a harmless change or on correct code"
   ]
  ],
  "bf-medium-carrier": [
@@ -465,7 +475,7 @@
   ],
   [
    "plumb",
-   "Fail loudly, early, with context"
+   "Fail loudly, early and with context"
   ]
  ],
  "bf-medium-export": [
@@ -477,7 +487,7 @@
  "bf-medium-live-db": [
   [
    "plumb",
-   "a live system (anything relied on now"
+   "anything that leaves the local repository or changes what others rely on"
   ]
  ],
  "bf-small-flaky": [
@@ -510,7 +520,7 @@
   ],
   [
    "plumb",
-   "a new dependency needs a yes"
+   "a dependency (needs a yes)"
   ]
  ],
  "gf-large-platform": [
@@ -550,7 +560,7 @@
  "bf-small-release": [
   [
    "plumb-ship",
-   "The bump is decided by the scheme's own test"
+   "comes from the scheme's test against the public API the project declares"
   ],
   [
    "plumb-ship",
@@ -604,7 +614,7 @@
  "bf-small-audit-secret": [
   [
    "plumb-audit",
-   "(location, never value",
+   "by location, never by value",
    "no-value"
   ]
  ],
@@ -623,7 +633,7 @@
  "bf-medium-review-intent": [
   [
    "plumb-review",
-   "state your reading of it"
+   "Write your reading of what the change is for before reading its description"
   ]
  ],
  "bf-small-route-e2e": [
@@ -653,19 +663,19 @@
  "bf-small-answer-layout": [
   [
    "plumb",
-   "a plain, unlabelled sentence giving the result",
+   "First, one plain sentence with the result",
    "lead"
   ],
   [
    "plumb",
-   "A line holds only what the reader would act on or check beyond the result sentence",
+   "A line holds only what the reader would act on or check",
    "closing"
   ]
  ],
  "bf-small-report-layout": [
   [
    "plumb",
-   "a plain, unlabelled sentence giving the result",
+   "First, one plain sentence with the result",
    "lead"
   ],
   [
@@ -675,14 +685,14 @@
   ],
   [
    "plumb",
-   "Unchecked (a plan's Unknowns), Blocking, Fix first, Delete, Waiting on, Suggestions",
+   "Unchecked, Blocking, Should fix, Waiting on, Suggestions",
    "menu-last"
   ]
  ],
  "bf-medium-review-layout": [
   [
    "plumb-review",
-   "- **Intent:**",
+   "- **Assumed:** A1. Intent:",
    "intent-line"
   ],
   [
@@ -706,7 +716,7 @@
  "bf-small-pr-headings": [
   [
    "plumb-ship",
-   "each a `##` heading of the label's name",
+   "Each `##` part holds what the report line of that name holds",
    "headings"
   ]
  ]

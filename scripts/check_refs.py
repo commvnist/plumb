@@ -14,15 +14,17 @@ write_cases.py), optionally with the grader that measures it. The cases that gra
 name theirs by hand in plumb/evals/_built/guards.json. When that text is gone, the check fails until the
 case is changed or removed with it.
 
-Every numbered rule and step that no case guards is listed in scripts/unguarded.txt, so a new line
+Every numbered rule and step (its line and the bullets nested under it) that no case guards is listed in scripts/unguarded.txt, so a new line
 without a case is seen in review: the check fails until the list matches, which --update rewrites.
 An unguarded line is owed a case, not first to cut.
 
 A skill's reference files (any other .md beside its SKILL.md, read where the SKILL.md links them) count as
 part of that skill for a citation of its parts and for a case's guard, never for its numbered steps.
 
-Every relative link in the repository's tracked Markdown names a file or folder that exists, so committed
-text never points a reader at something the commit doesn't hold.
+Every relative link in the repository's Markdown names a file or folder that exists, so committed text never
+points a reader at something the commit doesn't hold; an archived review under docs/reviews/ quotes other trees'
+links and is not read. Files are what a commit of the working tree would hold: tracked files, and untracked ones
+no ignore rule excludes, so a run before `git add` sees what CI will.
 
 Usage: python3 scripts/check_refs.py [--update]
 """
@@ -45,13 +47,25 @@ DASH = r"[–-]"
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
 
+# An archived review quotes text from the tree it reviewed, links included, which resolve only there.
+ARCHIVED = "docs/reviews/"
+
+
+def commit_files(root, *pattern):
+    """The files git would commit from root's working tree: tracked ones still present and untracked ones no
+    ignore rule excludes, so a local run reads the tree a commit would hold, as CI reads the commit."""
+    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", *pattern], cwd=root,
+                         capture_output=True, text=True, check=True).stdout.split()
+    return sorted({p for p in out if os.path.lexists(os.path.join(root, p))})
+
+
 def dead_links(root):
-    """Each relative link in a tracked Markdown file under root whose target doesn't exist, as
+    """Each relative link in a Markdown file under root, outside ARCHIVED, whose target doesn't exist, as
     "<file>: [text](target) names nothing". Links in code (fenced blocks, inline code) aren't read."""
-    files = subprocess.run(["git", "ls-files", "*.md"], cwd=root, capture_output=True, text=True,
-                           check=True).stdout.split()
     dead = []
-    for name in files:
+    for name in commit_files(root, "*.md"):
+        if name.startswith(ARCHIVED):
+            continue
         with open(os.path.join(root, name), encoding="utf-8") as f:
             text = re.sub(r"`[^`\n]*`", "", re.sub(r"(?ms)^\s*(```|~~~).*?^\s*\1", "", f.read()))
         for m in LINK.finditer(text):
@@ -100,6 +114,19 @@ def numbered(text, section):
     return items
 
 
+def item_text(text, n):
+    """The text of the numbered item n: its numbered line and the indented lines nested under it, since a step's
+    bullets are part of that step."""
+    lines = text.splitlines()
+    start = next(i for i, l in enumerate(lines) if NUMBERED.match(l) and l.startswith(f"{n}. "))
+    body = [lines[start]]
+    for line in lines[start + 1:]:
+        if line.strip() and not line[0].isspace():
+            break
+        body.append(line)
+    return "\n".join(body)
+
+
 def headings(text):
     return {line.lstrip("#").strip() for line in text.splitlines() if line.startswith("#")}
 
@@ -137,10 +164,8 @@ def main(update):
     rules = numbered(texts["plumb"], "Rules")
     steps = {name: numbered(text, "Steps") for name, text in texts.items()}
     errors = []
-    listed = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True)
-    if listed.returncode == 0:
-        errors += [f"{p}: tracked at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, "
-                   "or add it there with what names it" for p in stray_root_files(listed.stdout.split())]
+    errors += [f"{p}: at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, ignore it, "
+               "or add it there with what names it" for p in stray_root_files(commit_files(ROOT))]
 
     sources = [(name, files[name], text) for name, text in texts.items()]
     for name, path in files.items():
@@ -189,8 +214,8 @@ def main(update):
     unguarded = []
     for name, items in [("plumb", rules)] + sorted(steps.items()):
         for n, title in sorted(items.items()):
-            line = next(l for l in texts[name].splitlines() if NUMBERED.match(l) and l.startswith(f"{n}. "))
-            if not any(e[0] == name and e[1] in line for entries in guards.values() for e in entries):
+            body = item_text(texts[name], n)
+            if not any(e[0] == name and e[1] in body for entries in guards.values() for e in entries):
                 unguarded.append(f"{name} {n}: {title}")
 
     current = {"charter rules": {str(k): v for k, v in rules.items()},
@@ -214,16 +239,16 @@ def main(update):
                           "re-read every reference to it, then run with --update")
 
     # The README's key to the report lists the labels in the charter's order, so it can't drift from it.
-    labels = re.search(r"\*\*Labels:\*\*.*?(Why.*?Suggestions)\.", texts["plumb"])
+    labels = re.search(r"\*\*Labels[:.]\*\*.*?in this order: .*?(Why.*?Suggestions)\.", texts["plumb"])
     if labels:
         order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
         # A review's and an audit's menu lines are named in one plain bullet of the key, as the head lines are.
-        order = [x for x in order if x not in ("Blocking", "Fix first", "Delete")]
+        order = [x for x in order if x not in ("Blocking", "Should fix")]
         shown = re.findall(r"^- \*\*([^:*]+):\*\* ", texts["README"].split("A report for a small change")[0], re.M)
         if shown != order:
             errors.append(f"plumb/README.md lists the report's labels as {shown}, but the charter's order is {order}")
     else:
-        errors.append("plumb/SKILL.md: the Labels line's list after \"then\" can't be read")
+        errors.append("plumb/SKILL.md: the Labels line's list after \"in this order:\" can't be read")
 
     errors += dead_links(ROOT)
 

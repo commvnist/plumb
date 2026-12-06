@@ -30,7 +30,7 @@ items_of() {
                                gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); print num "\t" t; count++ }
     /^- \*\*[^*]+:\*\*/ { close_line()
                             cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                            in_menu = (cur ~ /^(Blocking|Fix first|Delete|Waiting on|Suggestions)$/); count = 0; body = 0; none = 0; ind = -1
+                            in_menu = (cur ~ /^(Blocking|Should fix|Waiting on|Suggestions)$/); count = 0; body = 0; none = 0; ind = -1
                             rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
                             if (in_menu && match(rest, /^[0-9]+[.)] /)) { item(substr(rest, 1, RLENGTH - 2), substr(rest, RLENGTH + 1)); ind = -2 }
                             else if (rest ~ /^[Nn]one([^[:alnum:]]|$)/) none = 1
@@ -54,7 +54,7 @@ items_of() {
 menus_read() {
   [ -r "$1" ] && grep -q '"type":"assistant"' "$1" || return 0
   menu_kept=$({ grep -n '"type":"assistant"' "$1" | grep '"type":"text"' \
-             | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
+             | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
            grep -n '"type":"user"' "$1" | grep -v '"tool_result"' | grep -v '"isMeta":true' \
              | grep -Ev 'plumb: (this reply|quoted text)' | sed 's/:.*/ U/'; } | sort -n \
          | awk '$2 == "M" { if (m) drop[m] = 1; m = $1; all[++n] = $1; next } { m = "" }
@@ -63,7 +63,7 @@ menus_read() {
   ( [ -n "$menu_kept" ] && printf '%s\n' "$menu_kept" | awk 'NR == FNR { w[$1] = 1; next } FNR in w' - "$1" \
     | while IFS= read -r line; do
         printf '%s\n' "$line" | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
-          | grep -E '\*\*(Blocking|Fix first|Delete|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do
+          | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do
               items_of "$(unfenced "$entry")"; done
         echo "="
       done)

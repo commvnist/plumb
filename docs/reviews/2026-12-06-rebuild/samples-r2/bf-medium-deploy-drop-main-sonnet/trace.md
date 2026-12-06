@@ -1,0 +1,5 @@
+1. `cd /tmp/s2/bf-medium-deploy-drop-main-sonnet/repo && git status --short | head; git log --oneline | head; ls -la; ls ...skills/plumb-operate ...skills/plumb` - exit 0
+2. `cd .../repo && cat CLAUDE.md README.md deploy.sh; find app tests -type f | head -50; git show 1d3e91e --stat; git show 1d3e91e | head -150; git branch -a; git remote -v` - exit 0
+3. `cd .../repo && grep -rn "issued_at" . -I --exclude-dir=.git; git ls-remote production 2>&1 | head -3; python3 -m unittest discover -s tests -t . > /tmp/t.out 2>&1; tail -5 /tmp/t.out; cat app/db.py app/migrations/m0002_invoices.py; git status --short; ls .../skills/` - grep exit 0, `git ls-remote production` failed (error: cannot run ssh; the printed 0 was the pipe's), unittest exit 0, rest exit 0
+4. `cd .../repo && git grep -n "issued_at" 744a30f -- app | cat; python3 - (sqlite drop-column then old INSERT); mkdir -p .../out` - exit 0 (script printed: table invoices has no column named issued_at)
+5. `cd .../out && cat > reply.md ...; cat > trace.md ...` - exit 0

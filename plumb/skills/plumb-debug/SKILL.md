@@ -5,44 +5,97 @@ description: Use for bugs, errors, crashes, hangs, memory or resource leaks, slo
 
 # Plumb: debug
 
-Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded, and `plumb-build` before the first edit to code, whose standards it meets: this skill applies it, cites its rules by number and ends in its Output, else the charter's report.
+This skill finds a failure's root cause from evidence, fixes it at its origin, and pins the fix with a test that failed before it.
 
-When users are being hurt now, load plumb-operate first.
+Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded, and `plumb-build` before the first edit to code.
 
-A test that passes and fails on the same code is a defect, in the test or the code, never a pass: a rerun that goes green is reported as the failure it hid; its cause is forced before any fix (ordering, timing, shared state, the clock, the network, concurrency); quarantining it needs a yes and a tracked issue, and leaves it running where its result is seen.
+Read a file beside this one whole as soon as the work is known to need it:
+- [kinds.md](kinds.md): an intermittent failure (a flaky test included), a slowdown, hang or leak, a bill that rose, or a failure on one machine only.
 
-A failure is read on what actually ran: the version or digest, configuration, flags and input of the failing run, from what the system records, before any code is read as its cause. One seen in only one environment (production, CI, one machine) is halved over what differs from one where it passes (versions, configuration and flags, data and its size, load, the platform), and reproduced outside any live system, from what that system already records and the failing input reduced as plumb-test's test data says. A step on the live system itself (a replayed request, a raised log level, an attached debugger or profiler, a query on its stores) is a change under plumb-operate, with its yes, way back and log, and reads only the records the failure involves.
+While users are being hurt now, plumb-operate's mitigation comes first; this skill then finds the cause.
 
-A slowdown, hang or leak is a failure like any other: its reproduction is a measurement at the size, data distribution and load where it is seen, or a rate per unit of work (memory retained per request, rows read per call) that accounts for what was seen there, by plumb-build's Qualities. Its trace is a profile, thread dump, heap comparison after equal work, or a query's executed plan on data whose size and statistics match, that names where the time or memory goes, never a reading of the code. Its lock is the bound on work plumb-test sets. A cost that rose is a regression read from the billing data: the same window before and after, grouped by service, account and usage type, ranked by change rather than size, each change split into usage and unit price and traced to what changed at its onset, the query under Verified.
+A fault has shipped once the faulty code is in a released version (a published release, or a deploy users meet). A report from a user doesn't by itself make it shipped.
 
-A failure the code passes on a machine matching what the project pins (its toolchain or runtime version, packages installed from the lockfile, variables and local services) is the machine's, and needs no test. It is fixed by bringing the machine to those pins through the project's own clean install, never a command that rewrites the lockfile, as a step outside the working tree on a yes. Where nothing the project pins would have named the mismatch, the change that does (a toolchain file, a version check failing with what to install) is offered as its own diff, seen failing on the old machine state.
+**Proportion.** Every step applies to every failure, except three parts that apply only once the fault has shipped: bisecting in step 2, step 4, and the introducing commit and release lines under Why. A failure in code that hasn't shipped needs none of the three.
+- A shipped fault whose cause the reproduction already shows in one place (a one-line fix) needs no bisect: `git log -L` on its lines finds the introducing commit.
+- Such a fault still gets step 4 wherever it could have written, sent or exposed something; it skips step 4 only where it could not.
 
 ## Steps
 
-1. **Reproduce** the exact error; an intermittent one first as a rate, by one command that repeats the run and tallies it (runs, failures, the machine), reported as one run, until a step forces its cause and makes it fail every time. State what the class of input the report describes should get, with what sets it (a spec, a doc, the last release's behaviour); where nothing does, that is a choice under Decided, or a question where a wrong guess reaches users.
-2. **Trace** backward from the symptom; the nearest state that passes (the default branch, an earlier commit) bounds the cause, and halving what differs (commits, input, configuration) narrows it (`git bisect run` where history bounds it, its script exiting 125 for a commit that can't be tested, one that doesn't build included). Where the failure comes at a rate or as a measurement, each commit is judged by repeated runs against a margin set on the two known ends, and skipped where it falls inside it. Test each candidate cause alone, by a run whose outcome you predict first; say what each ruled out.
-3. **Name the cause** in one sentence, confirmed by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1's reproduction showed it, both under Verified; a change that only makes the failure go away (a delay, a retry, a different order) confirms nothing (an outage's contributing causes go in its postmortem, plumb-operate). Where added observation changes the failure's rate, that is evidence of the cause's class (timing or order, memory layout, uninitialised state), and observation moves to a kind outside the failing path (a recorded replay, a dump taken at the failure, a buffer written only when it fails). An unconfirmed cause is a suspect, reported with its evidence and unfixed; where nothing reproduces it, the report gives what was tried and ruled out and offers the smallest observation that would confirm or clear the leading suspect when it next occurs (a log line with the values involved, a metric, a captured input), as its own change by plumb-build. Asked only why, stop here and offer the fix.
-4. **Measure what it already did:** from when the fault first ran where users meet it, find what it wrote, sent or exposed (records, messages, caches, copies downstream), by a read-only query or search given with its count. Where that read is on a live store, the query is given whole under Waiting on with the load it puts there, for its yes, never left unmeasured. Whether the fixed code repairs it on its next run (a recompute, a retry of what failed) is said with the read that shows it. The repair is a data fix by plumb-operate, offered for a yes, never folded into the code fix. Anything shown or sent to someone not entitled to it is put to the operator first, before the fix, naming the contact the project names for it and any deadline the project's rules or the law they name set for reporting it, which runs from when it is known; sending it is a write on a yes.
-5. **Lock it** with a test, to plumb-test, that forces the cause and fails before the fix on every run.
-6. **Fix at the origin,** never a suppression: the origin is the defect that lets the reported failure happen, not the input that showed it, so the fix closes it for every input that reaches it, refusing any of them only with an error the unit already raises. Every other input keeps the outcome it got before, its error's type included; a better outcome for those is a Suggestion, as its own diff. A narrower fix is named under Decided with what still fails. A fix that turns a loud failure into a quiet outcome (a skip, a default, a retry, a fallback) counts that outcome by plumb-build's Signals in the same diff, since the failure was its only signal. A mitigation an incident shipped is removed in this diff, or kept only on a yes with its reason. The origin is placed outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails at the versions named, against what that dependency documents; until then the project's call is the suspect. The change here is then a workaround where the project meets it, named as one under Decided, its comment citing the upstream issue (charter rule 10) and the version that lets it go; the upstream report is offered (plumb-jira, a yes), and a dependency moves to a fixed version by plumb-build's Dependencies, never edited where it is installed. Until one exists, only the versions shown broken are excluded (an exclusion citing the issue, or an application's lockfile held at the last good one), never a cap a library's users inherit.
-7. **Clean up** the instrumentation and scratch files added only for this session, then rerun step 1's reproduction: while it fails, the bug isn't fixed. Where the cause can't be forced, the fix is shown by runs with none failing, claimed only to charter rule 13's bound for the old rate. A failure reported from where the code runs for others (a service, a scheduled job, a pipeline, a shared environment), not from a test or a local run, is fixed only once the fix runs there and the signal or log that showed it stays clear over that same exposure (plumb-operate's incident end), with the mitigation lifted. Until then the result sentence says the fix is shown in code, not yet where it failed; the run that would show it there, with the yes it needs and who can take it, is the first item under Waiting on; and the mitigation stays under Risk and way back.
-8. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, by plumb-build's step 7; then **report** as Output says.
+1. **Reproduce.** Read what actually ran before reading any code as the cause: the version or digest, configuration, flags and input of the failing run, from what the system records.
+   - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures. kinds.md gives the rate p that steps 2, 5 and 7 use, and the run budget it needs.
+   - Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
+   - For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
+   - Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
+   - State what the reported class of input should get, and what sets that (a spec, a doc, the last release). Where nothing does, record a choice under Decided, or ask where a wrong guess reaches users.
 
-## Output
+2. **Trace** backward from the symptom: the nearest state that passes (the default branch, an earlier commit) bounds the cause.
+   - Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
+   - Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at step 1's rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range. The whole search then misjudges a step under 1% of the time, at 95% confidence.
+   - Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
 
-The result sentence gives, for the class of input the report describes (not only its example), what it should get and what it got before and gets now, naming any input of that class that still fails and whether that is its defined outcome. Under Why goes the commit that introduced the fault where history reaches it, else the search that found none. That commit is one shown by step 1's check failing on it and passing on its parent, each repeated as charter rule 13 asks of a rate, with `git bisect log` under Verified, and no footer names a commit no run showed. Under Why too go the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where plumb-ship carries the fix and which commit its footer names. Under Why too goes how it was noticed where it ran (a person, an alert, nothing) and the signal that would have shown it sooner. The other places with the same fault are found by a search given with its count: where a sender without the right to its effect can reach the fault, each is fixed in this diff, as one vulnerability under charter rule 21; otherwise each goes under Suggestions, as an issue to file (plumb-jira, on a yes). Under Suggestions too, as its own diff, goes the change that makes the fault unwritable (an interface that can't express it, a check the project's linter runs), else the check that would have caught it before it shipped.
+3. **Name the cause** in one sentence. Confirm it by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1 showed. Put both runs under Verified.
+   - A change that only makes the failure go away (a delay, a retry, a different order) confirms nothing.
+   - If observing changes the failure's rate, that points to timing, memory layout or uninitialised state. Move observation off the failing path: a recorded replay, a dump taken at the failure.
+   - An unconfirmed cause is a suspect. Report it with its evidence, leave it unfixed, and offer the smallest observation that would confirm or clear it when it next occurs (a log line with the values involved, a captured input).
+   - Asked only why, stop here and offer the fix.
 
-A reply in this form, every rule above holding in it:
+4. **Measure what it already did.** Find what the fault wrote, sent or exposed since it shipped (records, messages, caches, copies downstream), by a read-only query or search given with its count.
+   - A read-only query on a live store is free where it is bounded (by an index, a limit or a plan alone) or runs on a replica, and puts no load users meet, as plumb-operate says.
+   - A read that may load what users meet goes under Waiting on, whole, with the load it adds, for a yes.
+   - Say, with the read that shows it, whether the fixed code repairs that damage on its next run.
+   - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
+   - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
+
+5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. It passes on every run after the fix. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
+   - Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for step 1's rate p (k = 63 for 5 failures in 20 runs). It then still passes on the code before the fix on at most 1 run in 1,000, at 95% confidence.
+   - Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
+   - Give under Verified the failures and runs p rests on, p, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
+   - A test that can fail on the fixed code is no lock.
+
+6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
+   - Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
+   - A narrower fix goes under Decided, with what still fails.
+   - A fix that turns a loud failure into a quiet outcome (a skip, a default, a fallback) counts that outcome in the same diff, since the failure was its only signal.
+   - Remove any mitigation put in during an incident, or keep it on a yes with its reason.
+   - Place the origin outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails. Then the change here is a workaround, named under Decided, its comment citing the upstream issue and the version that lets it go. Offer the upstream report, on a yes. Exclude only the versions shown broken, never a cap a library's users inherit.
+
+7. **Clean up** the instrumentation and scratch files this session added, then rerun step 1's reproduction. While it fails, the bug isn't fixed.
+   - Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures, both counts come from runs repeated as step 1's are, and a one-sided Fisher's exact test on them gives a p-value below 0.05.
+   - A failure reported from where the code runs for others (a service, a scheduled job, a pipeline) is fixed only once the fix runs there and its signal stays clear over the same exposure. Until then, say the fix is shown in code only, and put the run that would show it there first under Waiting on.
+
+8. **Send the change to the plumb-reviewer agent** as plumb-build's step 7 says, then report as Report says.
+
+## Report
+
+The result sentence gives, for the reported class of input, what it should get, what it got before and what it gets now. It names any input of that class that still fails.
+
+- **Why** carries:
+  - the cause and the runs that confirmed it;
+  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with the `git log -L` run, or the `git bisect run` command and the first bad commit it printed, under Verified; else the search that found none;
+  - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
+  - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
+- **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
+- **Suggestions** also carries, as its own diff, the change that makes the fault unwritable (an interface that can't express it, a lint rule), else the check that would have caught it before it shipped.
+
+A reply in this form:
 
 <example>
-A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; every valid date parses as before.
+A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; valid dates parse as before, since the change alters only the branch for a day past the month's last (importer/dates.py:17; V3 runs the suite's valid dates).
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
-- **Why:** importer/dates.py:17 rolled an overflowing day into the next month (V1), since 4e1c0d2a9b7f (V3)
+- **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4 to V6), released in v2.3.0 and v2.4.0 (V7)
+- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before, since only the overflow branch at importer/dates.py:17 changed (V3 runs the suite's); discarding the change undoes it, and it writes no stored data
 - **Verified:**
-  - V1: `python3 -m unittest > /tmp/w/out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
-  - V2: `mkdir -p /tmp/w && cp -r . /tmp/w/m1 && cd /tmp/w/m1 && sed -i 's/day <= last/day <= last + 1/' importer/dates.py && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"; grep -E '^(FAIL|AssertionError)' out.txt` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
-  - V3: `git bisect log` → first bad commit 4e1c0d2a9b7f
-- **Reviewed:** plumb-reviewer on Sonnet 5.5: approve, on the uncommitted change (review commit 5d6e7f8)
-- **Waiting on:** none
+  - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
+  - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
+  - V3: `python3 -m unittest > /tmp/w/all.txt 2>&1; echo "exit=$?"` → exit=0, Ran 41 tests, OK
+  - V4: `git log -L 17,17:importer/dates.py --format='%h %s' > /tmp/w/log-L.txt 2>&1; echo "exit=$?"` → exit=0, one commit, 4e1c0d2 (feat(importer): accept month-end dates), adding `if day > last + 1:`
+  - V5: `git worktree add /tmp/w/bad 4e1c0d2a9b7f && cp tests/test_dates.py /tmp/w/bad/tests/ && cd /tmp/w/bad && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year
+  - V6: `git worktree add /tmp/w/parent 4e1c0d2a9b7f^ && cp tests/test_dates.py /tmp/w/parent/tests/ && cd /tmp/w/parent && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
+  - V7: `git tag --contains 4e1c0d2a9b7f > /tmp/w/tags.txt 2>&1; echo "exit=$?"` → exit=0, v2.3.0, v2.4.0
+  - V8: a plan only, which reads no rows and so puts no load on staging: `psql "$STAGING_DB_URL" -c "EXPLAIN SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'" > /tmp/w/plan.txt 2>&1; echo "exit=$?"` → exit=0, Seq Scan on imports (rows=1180000)
+- **Reviewed:** the plumb-reviewer agent on Sonnet 5.5: approve, on the uncommitted change (review 9c41e7a2d0b5); no findings
+- **Should fix:** none
+- **Waiting on:** 1. Count what it already stored: run `SELECT count(*) FROM imports WHERE raw_date LIKE '%-02-29' AND stored_date LIKE '%-03-01'` read-only on the live store, a full scan of about 1.2 million rows by its plan on the staging copy (V8), since a leading wildcard uses no index; the fixed code repairs none of these rows
 </example>

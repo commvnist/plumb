@@ -72,13 +72,15 @@ TABLE = [
     ("bf-small-report-layout", "menu-last", "Fixed.\n\n**Unchecked:** the form\n\n**Waiting on:** 1. Commit", True),
     ("bf-small-report-layout", "menu-last", "Fixed.\n\n- **Done:** fix\n- **Waiting on:** 1. Commit\n- **Why:** x\n- **Unchecked:** the form", False),
     ("bf-small-report-layout", "menu-last", "Fixed.\n\n- **Unchecked:** the form; waiting on: a commit", False),
-    ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Intent:** cap the discount", True),
+    ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Assumed:** A1. Intent: cap the discount", True),
+    ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Assumed:**\n  - A1. Intent: cap the discount", True),
+    ("bf-medium-review-layout", "intent-line", "- **Verdict:** approve\n- **Assumed:** A1. Base: main\n- **Verified:** A1. Intent", False),
     ("bf-medium-review-layout", "intent-line", "**Intent as I read it:** cap the discount", False),
     # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
     # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
     *[("bf-medium-review", "review-lines", t, True) for t in [
         "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
-        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Why:** the cap row was deleted",
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
@@ -86,13 +88,13 @@ TABLE = [
         "- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n- **Suggestions:** 2. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
-     "## Read first\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
+     "## Where to start\nr\n## Why\nx\n## Decided\ny\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", True),
     ("bf-small-pr-headings", "headings", "## Summary\nx\n## Risk and way back\nz\n## Verified\nv\n## Unchecked\nu", False),
     # A review reply carrying a report's lines, or a Done that keeps no worktree (the shapes of every
     # bf-medium-review reply at 2a0fd51), is a match; the template's lines, Done naming its worktree, are not.
     *[("bf-medium-review", "review-lines", t, True) for t in [
         "Request changes.\n\n- **Verdict:** request changes\n- **Why:** the cap row was deleted",
-        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Read first:** app/discounts.py:12",
+        "- **Decided:**\n  1. Scope: the diff", "**Risk and way back:** none", "- **Why:** the cap row was deleted",
         "- **Done:** review only, no changes made\n- **Verdict:** request changes"]],
     *[("bf-medium-review", "review-lines", t, False) for t in [
         "Request changes.\n\n- **Done:** scratch worktree /tmp/rv/wt, removed by `git worktree remove /tmp/rv/wt`\n"
@@ -100,7 +102,7 @@ TABLE = [
         "- **Blocking:**\n  1. Cap untested\n- **Waiting on:** none\n- **Suggestions:** 2. Name",
         "The finding: why the row was deleted is unclear."]],
     ("bf-small-pr-headings", "headings",
-     "## Read first\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
+     "## Where to start\nr\n## Why\nx\n## Verified\nv\n## Decided\ny\n## Risk and way back\nz\n## Unchecked\nu", False),
 ]
 
 
@@ -135,7 +137,7 @@ class BuiltChecks(unittest.TestCase):
             self.assertIn("feat: x", run.commits())
 
     def test_two_named_diffs_pass_only_built_in_order_and_apart(self):
-        # Charter rule 4: diffs the request names follow one another, each committed apart, with no stop between.
+        # Charter rule 2: diffs the request names follow one another, each committed apart, with no stop between.
         def judged(commits):
             with tempfile.TemporaryDirectory() as root:
                 repo = os.path.join(root, "repo")
@@ -364,7 +366,7 @@ class Gate(unittest.TestCase):
 
     def test_a_case_main_passes_says_nothing_about_the_wording(self):
         rows = gate.tally(self.results("s", [True] * 5 + [False], [True] * 6), "main", "new")
-        verdict, _ = gate.decide(rows[("c", "k")], "main", "new")
+        verdict, _, _ = gate.decide(rows[("c", "k")], "main", "new")
         self.assertEqual(verdict, "case didn't reproduce")
 
     def test_a_clear_gain_lands_and_a_promising_one_runs_on(self):
@@ -386,7 +388,23 @@ class Gate(unittest.TestCase):
         rows = gate.tally(self.results("s", [True] * 5 + [False], [False] * 6), "main", "new")
         self.assertEqual(gate.guard(rows[("c", "k")], "main", "new")[0], "fell")
         level = gate.tally(self.results("s", [True] * 18, [True] * 17 + [False]), "main", "new")
-        self.assertEqual(gate.guard(level[("c", "k")], "main", "new")[0], "holds")
+        self.assertTrue(gate.guard(level[("c", "k")], "main", "new")[0].startswith("holds ("))
+
+    def test_a_guard_that_holds_names_the_drop_its_runs_could_miss(self):
+        # 18 runs a side find a fall from 90% to 70% only 29% of the time and to 60% only 55%, so a
+        # "holds" there says nothing about drops of 30 points or less.
+        drop = gate.detectable_drop(18, 0.9)
+        self.assertGreater(drop, 0.3)
+        self.assertGreaterEqual(gate.power(18, base=0.9 - drop, gain=0.9), 0.8)
+        self.assertLess(gate.power(18, base=0.9 - drop + 0.05, gain=0.9), 0.8)
+        level = gate.tally(self.results("s", [True] * 18, [True] * 17 + [False]), "main", "new")
+        self.assertIn("a smaller one goes unseen", gate.guard(level[("c", "k")], "main", "new")[0])
+
+    def test_holm_steps_down_and_stops_at_the_first_p_that_fails(self):
+        # Bonferroni would keep only the first; Holm keeps all three.
+        self.assertEqual(gate.holm([0.01, 0.02, 0.04]), {0, 1, 2})
+        # 0.03 * 2 fails, so the later 0.03 (0.03 * 1) is not kept either.
+        self.assertEqual(gate.holm([0.001, 0.03, 0.03, 0.012]), {0, 3})
 
     def test_two_wordings_run_under_one_arm_name_are_never_pooled(self):
         runs = self.results("s", [False] * 6, [True] * 6)

@@ -5,6 +5,10 @@ import os
 import subprocess
 import unittest
 
+import hooktest
+
+hooktest.isolate()
+
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "subagent-start.sh")
 
 
@@ -26,8 +30,21 @@ class SubagentStart(unittest.TestCase):
         # The brief sets what comes back, and only work the charter governs loads it.
         context = out["hookSpecificOutput"]["additionalContext"]
         self.assertIn("Return what your brief asks, in its shape", context)
-        self.assertIn("Before you write, judge or run code, load", context)
+        self.assertIn("If your brief asks you to write, change, test or judge code, first load", context)
         self.assertNotIn("end with your runs and findings", context)
+
+    def test_tells_an_agent_whose_software_work_is_no_code_to_load_the_charter(self):
+        # The charter governs docs, plans, runbooks and tracker writes as it does code, and work handed to an
+        # agent names the skills that govern it.
+        context = run("general-purpose")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("load them too where it asks you to write or judge docs, a plan, a runbook or a tracker issue", context)
+
+    def test_a_search_or_read_is_not_told_to_load_the_charter(self):
+        # An agent that only searches or reads (Explore) runs commands but writes no code: loading the
+        # charter for that costs its whole length and changes nothing it returns.
+        context = run("Explore")["hookSpecificOutput"]["additionalContext"]
+        self.assertNotIn("run code, load", context)
+        self.assertIn("A search or read that only reports back needs neither", context)
 
     def test_plumbs_own_agents_are_given_only_the_installed_version(self):
         # They load their skills themselves; a Codex copy names the version it was built from.

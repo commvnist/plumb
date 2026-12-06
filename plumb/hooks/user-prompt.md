@@ -1,1 +1,1 @@
-plumb: before acting on software work (deciding, code, tooling, tracking, docs or running systems), load the charter whole and the skills the session-start map names for each phase it reaches, if not loaded; plumb-auto too when told not to stop.
+plumb: before acting on software work (deciding, code, tooling, tracking, docs or running systems), load the charter whole if it isn't loaded, then the skills the session-start map names for each phase the work reaches; plumb-auto too when told not to stop.

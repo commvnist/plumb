@@ -1,0 +1,55 @@
+`scripts/backfill_totals.py` is written and tested on a 300,000-order copy, but it is uncommitted and has not been run against production data. The review was my own, not independent, because no reviewer agent could be started here. Production also lacks the index it needs, which blocks the run (see Waiting on).
+
+- **Done:** (uncommitted) new `scripts/backfill_totals.py`, `scripts/__init__.py` and `tests/test_backfill_totals.py` in the working tree. Nothing was run on a live system, and nothing was pushed.
+- **Read first:** `scripts/backfill_totals.py:56`, the `backfill` loop. Judge first that each batch is one `BEGIN IMMEDIATE` transaction that selects only orders whose total differs, writes the backup, then updates.
+- **Why:** `orders.total_cents` is set by hand in `store.create_order` and is not tied to the invoices. The script makes it equal the sum of `invoices.amount_cents` for 40 million orders and can be killed at any point and rerun.
+- **Decided:**
+  - D1. Batches by id range: 1000 orders per transaction, walking `orders.id` upward. Each batch commits alone, so a kill loses at most the batch in flight. The alternative was one `UPDATE` over all orders, which holds the write lock for the whole job and loses everything on a kill. The size 1000 is a guess (see Unchecked).
+  - D2. The old value of every changed order is appended to a required `--backup FILE` (JSON lines). It is fsynced before the batch commits. The alternative was a backup table, which would be a schema change and so a migration. The data-fix rule is to keep what the job overwrites.
+  - D3. The script opens SQLite directly instead of `app.db.connect`. `connect` runs pending migrations, and a data fix should not change the schema as a side effect.
+  - D4. `--dry-run` counts the orders that would change and writes nothing. It is there for the count a data fix needs before it runs.
+  - D5. The script refuses to start if `invoices` has no index starting with `order_id`. Without one, every batch would scan the whole invoices table. The alternative was to run anyway, which is quadratic over 40 million orders.
+- **Assumed:**
+  - A1. An order with no invoices gets 0, since the sum of nothing is 0. This overwrites any non-zero total such an order has now; the backup file is the only record of the old value. If those totals are meant to stay, the rule is wrong and needs your answer.
+  - A2. The production store is SQLite as in `app/db.py`, with the schema in `app/migrations/`. If production differs, the batching and locking need rechecking.
+  - A3. No writer changes invoices for an order mid-run. The script fixes totals as of each batch, so an invoice added afterwards leaves that order stale until a rerun. A rerun fixes it, since only orders that differ are touched.
+- **Risk and way back:**
+  - Outcome: a changed order's `total_cents` goes from its stored value to the invoice sum. Anything reading it sees the new value.
+  - Way back: the `--backup` file holds `old_total_cents` for every changed order, but there is no restore command; restoring means a reverse script made from that file. Losing the file loses the way back.
+  - Locking: `BEGIN IMMEDIATE` blocks other writers for each batch's duration.
+  - Side effects: no events, messages or charges are triggered; it writes only `orders.total_cents`.
+- **Verified:**
+  - V1. `python3 -m unittest discover -s tests -t . > /tmp/s7/pre.txt 2>&1; echo "exit=$?"` before the change → exit=0, 6 tests OK.
+  - V2. `python3 -m unittest discover -s tests -t . > /tmp/s7/post.txt 2>&1; echo "exit=$?"` after the change → exit=0, 13 tests OK. The 7 new tests cover:
+    - sum, with 0 for no invoices;
+    - rerun changes nothing;
+    - batch edges and id gaps;
+    - kill then rerun;
+    - backup contents;
+    - dry run;
+    - the missing-index refusal.
+  - V3. Wrong versions, each a one-line edit to a copy, then the same test command:
+    - `COALESCE(..., 0)` removed → the sum test errors.
+    - `o.id <= ?` changed to `o.id < ?` → the backup, dry-run and kill tests fail, e.g. `{1: 100, 2: 1, ...} != {1: 100, 2: 100, ...}`.
+    - `if old != new` changed to `if True` → the rerun test fails with `1 != 0`, and the kill test with `6 != 4`.
+    - Commit moved off each batch (the "one transaction" fault) → errors across the new tests, so the check is weak. The kill test does not isolate that fault.
+  - V4. Real run on a 300,000-order file database with 450,000 invoices, using the command `python3 -m scripts.backfill_totals /tmp/s7/e2e/o.db --backup /tmp/s7/e2e/b.jsonl`:
+    - Dry run → exit=0, 300000 would change, no backup file created.
+    - `timeout -s KILL 1` mid-run → killed (137) after 131000 orders.
+    - Rerun → exit=0, 169000 changed, which with the first run's 131000 makes 300000.
+    - Third run → 0 changed.
+    - A final check query counted 0 orders that differ from their invoice sum.
+    - A missing database path → exit=2 with an error message.
+- **Reviewed:** my own review only, not independent. No agent could be started in this session, so the diff has had no independent reviewer. I read it against the data-fix and bounds rules and found nothing further.
+- **Unchecked:**
+  - Run time and lock pressure at 40 million rows. The 300,000-row run took about 1.3 s here, which says nothing about production hardware, cache or concurrent traffic. The 1000-row batch size is untuned.
+  - Behaviour against production's actual schema and indexes, since only the repository's migrations were read.
+  - A kill by power loss or disk full; only SIGKILL was tried.
+  - A restore from the backup file; no restore script was written.
+- **Waiting on:**
+  - 1. Index on `invoices(order_id)`. No migration creates one, and the script refuses to run without it. Add one as a separate migration, `app/migrations/m0003_*.py` (one numbered file, per the project rules). Building it on 40 million orders' invoices needs its own yes and a plan for the lock time. I recommend this before any run, since the alternative scan is quadratic.
+  - 2. Yes to run on production. Before it, I would run `--dry-run` for the count on a replica, then a rehearsal on a same-size copy. The owner and the way back (the backup file) go in that ask.
+  - 3. Orders with no invoices (A1). Confirm that 0 is right for them.
+- **Suggestions:**
+  - 4. Commit the script and its test as one commit once the operator has read it.
+  - 5. Add a resume point (`--after-id`) if rescanning from id 1 after a kill proves slow at 40 million orders. Not built, since no measurement shows the need yet.

@@ -1,11 +1,39 @@
 # Plumb: ship, history
 
-Part of plumb-ship, read whole where its opening names it; the reply ends in its Output.
+Part of plumb-ship, read whole before any merge, revert, base update, conflict resolution or history rewrite.
 
-**Merges.** A merge waits until what will land has passed the project's required checks, every required approval stands on the head being merged and no thread the project requires resolved is open. What will land is the branch as merged into the base as it stands, checked through the host's merge queue where the project has one, else by the host's run on the pull request's merge ref made against that base (on GitHub, the `pull_request` event's `refs/pull/<n>/merge`), else on a trial merge into the base in a scratch worktree. It uses the merge method the project sets. Where the project's automation deploys or publishes what merges, the merge is that deploy or release too, asked and reported as plumb-operate (or releases.md) says. A merge a queue or auto-merge makes later is reported as queued, by its link under Waiting on with who reads its checks, never as merged. Where the merge keeps the branch's commits, the branch takes the base only for a reason its merge commit's body names (a conflict, code it needs, a host that requires it); where it squashes or rebases, the branch takes the base by the project's method, the host's update included. A protection the host enforces (a required check or review, a queue) is bypassed (an administrator merge, the rule switched off) only on a yes that names the bypass, reported under Decided. After the merge, the shared branch's checks on the merge commit are read as a push's are; a failure there is this change's, fixed or reverted at once. A merge that writes a commit shapes it like any other: the title as its subject, a body read from the description as it stands (`gh pr view --json body`), less Read first, its prose wrapped at 72 columns (code blocks, tables, list markers and URLs as they stand), never drafted again, and every footer its commits carry, never the tool's list of commits.
+## Merges
 
-**Reverts.** A revert is a commit like any other: `revert: <the reverted commit's subject>`, its body why the change is withdrawn (what failed, citing its evidence) and what must hold before it lands again, keeping the `This reverts commit <full hash>.` line `git revert` writes (conventional-changelog reads it to drop the reverted entry), and a `Refs: <full hash>` footer for each commit reverted. It first finds what has come to rest on the change since it merged (later commits using a name it added, data it wrote that the older code must read, charter rule 3), each reverted with it or adapted in the same diff, under Decided. A merge commit is reverted against its first parent (`git revert -m 1`), and the change lands again by reverting that revert, never by merging its branch again; a revert of released behaviour gets a changelog entry saying what users lose.
+- **Wait for what will land.** Merge only once the project's required checks pass on what will land, every required approval stands on the head being merged, and no thread the project requires resolved is open.
+- **What will land** is the branch merged into the base as the base stands now. Check it through the host's merge queue where the project has one, else by the host's run on the pull request's merge ref, else by a trial merge in a scratch worktree.
+- **Use the project's merge method.** A merge that a queue or auto-merge will make later is reported as queued, by its link under Waiting on, never as merged.
+- **A protection the host enforces** (a required check or review, a queue) is bypassed only on a yes that names the bypass. List it under Decided.
+- **Write the merge commit** like any other: the pull request title as its subject. Its body is the description as it stands now, read from the host, less Where to start, never drafted again. Wrap prose at 72 columns, leaving code blocks, tables, list markers and URLs as they are. Add every footer the branch's commits carry, and never the host's list of commits.
+- **After the merge,** read the shared branch's checks on the merge commit as after a push. Attribute a failure there by a rerun and the base's result on its last commit before the merge. Where it is this change's, propose the fix or the revert as the first Waiting on item.
 
-**Rewrites and integration.** History others may have fetched is rewritten only with a yes listing every commit the push removes from the remote branch, and naming what the push does to approvals already given where the host dismisses them on a push. A branch is replaced only with a lease on the remote commit read before the rewrite (`--force-with-lease=<branch>:<hash>`), after `git log <new tip>..<hash>` shows what it drops: a commit someone else pushed is integrated first, never dropped. A branch takes the base by a rebase where the host requires linear history (on GitHub, branch protection's `required_linear_history`), else by the project's method. Whenever a branch's commits change (a fix, a fold, its merge), each branch stacked on it is moved onto its new tip (`git rebase --onto <new tip> <old tip>`, or the whole stack at once with `--update-refs`), its pull request retargeted once its base merges.
+## Updating a branch from its base
 
-A conflict is resolved by reading what each side's commit meant and keeping both intents; a file a tool generates takes the base's version and is regenerated from the merged sources (plumb-build's Generated files), never merged by hand. After any integration, each name the base renamed or removed is searched for in the branch's own added lines, prose and configuration included. The resolution and that search go under Decided and Verified, and the project's checks run on the result.
+- Where the merge keeps the branch's commits, merge the base in only for a reason the merge commit's body names (a conflict, code the branch needs, a host that requires it).
+- Where the merge squashes or rebases, take the base by the project's method, the host's update button included. Where the host requires linear history, rebase.
+- Whenever a branch's commits change, move each branch stacked on it onto the new tip (`git rebase --onto <new tip> <old tip>`, or `--update-refs` for the whole stack). Retarget its pull request once its base merges.
+
+## Conflicts
+
+- Resolve a conflict by reading what each side's commit meant, and keep both intents.
+- A file a tool generates takes the base's version and is regenerated from the merged sources, never merged by hand.
+- After any integration, search the branch's own added lines, prose and configuration included, for each name the base renamed or removed.
+- Put the resolution under Decided and the search under Verified, then run the project's checks on the result.
+
+## Reverts
+
+- **First find what rests on the change** since it merged: later commits that use a name it added, data it wrote that the older code must read. Revert each with it or adapt it in the same diff, under Decided.
+- **Message:** `revert: <the reverted commit's subject>`. The body says why the change is withdrawn, citing the evidence, and what must hold before it lands again. Keep the `This reverts commit <full hash>.` line `git revert` writes, since changelog tools read it, and add a `Refs: <full hash>` footer per commit reverted.
+- **A merge commit** is reverted against its first parent (`git revert -m 1`). The change lands again by reverting the revert, never by merging its branch again.
+- **A revert of released behaviour** gets a changelog entry saying what users lose.
+
+## Rewriting shared history
+
+- Rewrite history others may have fetched only on a yes that lists every commit the push removes from the remote branch. Name what the push does to approvals where the host dismisses them on a push.
+- Read the remote tip first, show what the push drops with `git log <new tip>..<remote tip>`, and push with a lease on that tip (`--force-with-lease=<branch>:<hash>`).
+- Integrate a commit someone else pushed before rewriting; never drop it.
+- A file removed from history is shown absent from every rewritten commit (`git log --all -- <path>`). Removing a secret this way protects no copy already made; revoking it does (plumb-operate).
