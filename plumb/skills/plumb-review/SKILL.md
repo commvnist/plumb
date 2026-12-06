@@ -64,6 +64,7 @@ A grade says what merging the commit judged would do. A style choice the project
 `<n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
 
 - A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
+- A finding that a test misses a fault (a weakened, removed or missing assertion) is shown by a run of a wrong version that the suite now passes.
 - A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
 - Answer each drafted claim sent with the brief under Verified by its letter: repeated, contradicted or untraced, with the run or the reason. A contradicted or untraced claim the verdict rests on is also Blocking.
 

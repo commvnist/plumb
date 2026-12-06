@@ -133,7 +133,7 @@
  "plan-seam": [
   [
    "plumb-plan",
-   "each step correct while the one before it still runs",
+   "each step correct while the code of the step before it still runs",
    "seam"
   ]
  ],

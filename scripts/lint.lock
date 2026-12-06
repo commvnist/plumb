@@ -29,10 +29,10 @@
   "skills/plumb-plan/SKILL.md": 1728,
   "skills/plumb-plan/records.md": 324,
   "skills/plumb-plan/spikes.md": 208,
-  "skills/plumb-plan/staging.md": 177,
+  "skills/plumb-plan/staging.md": 248,
   "skills/plumb-plan/tracker.md": 96,
   "skills/plumb-refactor/SKILL.md": 911,
-  "skills/plumb-review/SKILL.md": 2099,
+  "skills/plumb-review/SKILL.md": 2128,
   "skills/plumb-ship/SKILL.md": 2231,
   "skills/plumb-ship/history.md": 709,
   "skills/plumb-ship/releases.md": 680,
@@ -57,10 +57,10 @@
   "load plumb-operate": 4245,
   "load plumb-plan": 4439,
   "load plumb-refactor": 5058,
-  "load plumb-review": 6227,
+  "load plumb-review": 6256,
   "load plumb-ship": 4963,
   "load plumb-test": 4180,
-  "load reviewer round": 9878
+  "load reviewer round": 9907
  },
  "repeats": {
   "- **assumed ** a1 <title> <a reading taken without asking": [
