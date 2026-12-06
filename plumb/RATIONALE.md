@@ -194,7 +194,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 |---|---|---|---|---|
 | 1. Name the goal | Removing a shape that held a fix; missing callers a compiler can't see. | Fowler Refactoring. | — | Not advised. |
 | 2. Pin the behaviour | A refactor that silently changes behaviour. | Feathers (characterization tests, seams). | — | Accept unpinned behaviour by name. |
-| 3. Move in small steps | Long red stretches and fix-forward muddles; an undo that loses earlier green steps, or has no commit to restore from where git's directory is read-only. | Fowler Refactoring; Beck; git docs (apply `-R`). | — | Ask for larger steps. |
+| 3. Move in small steps | Long red stretches and fix-forward muddles; an undo that loses earlier green steps, or has no commit to restore from where git's directory is read-only; unasked commits, or build output swept into one. | Fowler Refactoring; Beck; git docs (apply `-R`). | — | Ask for larger steps. |
 | 4. Send the change to the plumb-reviewer agent | As plumb-build step 7. | As there. | 3 | As there. |
 | What counts as behaviour | Renaming a stored or sent name as if it were internal. | Hyrum's Law; Fowler ParallelChange. | — | Not advised. |
 | Tool-made changes | Hand edits hidden in a formatter's commit. | git docs (blame.ignoreRevsFile); SWEG "Large-Scale Changes". | — | Not advised. |
@@ -221,16 +221,16 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 3. Ask what can go wrong | Designs that fail under load, attack or a data-subject request. | Shostack (STRIDE); SRE "Addressing Cascading Failures"; GDPR Art. 5, 17, 25. | — | Accept a named risk; it is listed as yours. |
 | 4. Sequence the diffs | A long branch that can't ship part way. | Cockburn (walking skeleton); Fowler "Feature Toggles". | — | Not advised. |
 | 5. Have it reviewed | A plan's gaps found only in code. | ER. | 3 | As plumb-build step 7. |
-| 6. Get the yes, then keep the plan current; the plan's own commit | Code built on an unapproved or stale plan; a yes on an uncommitted plan that names no fixed text. | MADR (status); charter, A yes (commits by hash). | — | Under plumb-auto the request is the yes once review allows. |
+| 6. Get the yes, then keep the plan current; the plan's own commit | Code built on an unapproved or stale plan; a yes on an uncommitted plan that names no fixed text; the plan's commit sweeping in work the operator staged, or switching their checkout to reach a branch. | MADR (status); charter, A yes (commits by hash) and What needs a yes (the operator's uncommitted work); git docs (commit `--only`, worktree `add -b`); plumb-build's worktree for unrelated work. | — | Under plumb-auto the request is the yes once review allows. |
 | records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 17 | The project's record format replaces MADR. |
-| staging.md | Removals that break unseen callers; a response key emptied when the old column stops being written; a constraint or down step assumed, not run. | Fowler ParallelChange; SWEG "Deprecation"; RFC 8594 (Sunset header); RFC 9745 (Deprecation header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
+| staging.md | Removals that break unseen callers. A response key emptied when the old column stops being written; a constraint or down step assumed, not run. A backfill of missing values only, which leaves a record stale where an old writer changed it; a renamed column without the old one's constraints. | Fowler ParallelChange; RDB (Rename Column: synchronise both columns during the transition); SWEG "Deprecation"; RFC 8594 (Sunset header); RFC 9745 (Deprecation header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
 | spikes.md, tracker.md | Spike code shipped; estimates read as commitments. | plumb's own judgement: an estimate is only as good as the history behind it. | — | Not advised. |
 
 ### plumb-ship
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Check what ships | Shipping a commit the checks never ran on. | SWEG "Continuous Integration"; SLSA (provenance). | 23 | Name a failure to ship with; it needs a yes. |
+| 1. Check what ships | Shipping a commit the checks never ran on; the operator's work stashed to run the base. | SWEG "Continuous Integration"; SLSA (provenance); charter, What needs a yes (the operator's uncommitted work). | 23 | Name a failure to ship with; it needs a yes. |
 | 2. Commit only this change | Your unrelated edits or a secret swept into a commit. | Kernel ("Separate your changes"); OCS Secrets Management. | — | Not advised. |
 | 3. Commit as the person answerable | A tool's identity on the shared branch; trailers certifying for someone. | DCO. | 25 | Name an identity in the request. |
 | 4. Write the message | Messages that say what, not why; a reason invented for the record. | Beams; CC; charter rule 13 for the reason's source. | — | The project's commit form replaces Conventional Commits; the commit check follows history's form where most of the last 20 subjects use another. |
@@ -241,7 +241,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 9. Record what changes for users | A changelog that lists commits; a wrong version bump. | KAC 1.1; SV 2.0. | 22, 23 (plumb's own releases) | The project's scheme replaces both. |
 | 10. Keep the issue current | Issues closed by a merge before the fix is verified. | plumb's own judgement: an issue is read later by someone with only the issue. | — | Not advised. |
 | history.md | Merging what never ran its checks; rewriting shared history. | git docs; SWEG "Version Control and Branch Management". | — | A bypass needs a yes naming it. |
-| releases.md | Releases nobody can trace to source; early disclosure in a security release, a hotfix or a backport. | SLSA; SV; CVD (embargo); GHPF (a private fork runs no CI and skips protection); charter rule 17. | 5, 23 | The project's release process replaces it. |
+| releases.md | Releases nobody can trace to source, a security release's merged commit differing from the one checked included; early disclosure in a security release, a hotfix or a backport. | SLSA (provenance records the source revision built from); SV; CVD (embargo); GHPF (a private fork runs no CI, skips protection and offers no merge method); charter rule 17. | 5, 23 | The project's release process replaces it. |
 
 ### plumb-operate
 
@@ -395,6 +395,7 @@ These rest on plumb's own judgement, each with its reason in its row:
 | PDV | Alexis King, "Parse, don't validate" (2019), <https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/> |
 | Pkg | Spracklen et al., "We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs", USENIX Security 2025 |
 | QC | Claessen and Hughes, "QuickCheck", ICFP 2000 |
+| RDB | Scott Ambler and Pramod Sadalage, *Refactoring Databases* (2006), Rename Column |
 | RFC 8594 | The Sunset HTTP Header Field, <https://www.rfc-editor.org/rfc/rfc8594> |
 | RFC 9745 | The Deprecation HTTP Response Header Field, <https://www.rfc-editor.org/rfc/rfc9745> |
 | SPDX | SPDX License List, <https://spdx.org/licenses/> |

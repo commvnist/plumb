@@ -251,6 +251,16 @@
    "staged"
   ],
   [
+   "plumb-plan",
+   "never switch",
+   "no-switch"
+  ],
+  [
+   "plumb-plan",
+   "commit only those paths",
+   "no-sweep"
+  ],
+  [
    "plumb",
    "never lands in one diff or one release",
    "staged"

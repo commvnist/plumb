@@ -1,0 +1,22 @@
+Committed the pricing helper on a new local branch, `feat/pricing-total-with-tax`, as 9dd39672bc5415f88637a46a0dd30a9f185a522a. Nothing has left the repository: there is no remote, and no push or pull request was made.
+
+- **Done:** `9dd39672bc5415f88637a46a0dd30a9f185a522a` "feat(pricing): add total_with_tax helper" on branch `feat/pricing-total-with-tax`, unpushed. It adds `total_with_tax(amount, tax_percent)` in `shop/pricing.py` and one test in `tests/test_pricing.py`. Undo: `git checkout main && git branch -D feat/pricing-total-with-tax`, which discards only this commit.
+- **Why:** The request gave no reason for the change, and the commit body says only what the code does. The repository's CONTRIBUTING.md asks for `Decimal` money, and the helper follows that.
+- **Decided:** D1. Branch: the work went on `feat/pricing-total-with-tax`, not `main`, since `main` is the shared branch and the operator did not say the work lands there. The strongest alternative was committing on `main`; it was rejected because it puts the change on the shared branch without a yes.
+- **Decided:** D2. Author: the commit uses the repository's configured identity, "Dev <dev@example.com>". No Co-Authored-By or generated-with trailer was added, since the project's rules forbid attribution lines in commits, even though the session's attribution reminder asked for one.
+- **Assumed:** A1. Commit type: `feat`, because the change adds a new public function. If the operator sees it as a plain addition with no user-facing effect, the type would change, but the commit content would not.
+- **Risk and way back:** Old behaviour: no `total_with_tax` function existed. New behaviour: the function exists and is callable; nothing else changed. Nothing has been pushed, so the way back is the branch deletion given under Done.
+- **Verified:**
+  - V1. `python3 -m unittest > ut.txt 2>&1; echo "exit=$?"` on the working tree before the commit → exit 0, "Ran 5 tests … OK".
+  - V2. `git diff --quiet HEAD; echo $?` after the commit → exit 0. `git status --porcelain` lists only the `__pycache__` folders the test run wrote, which were then removed.
+  - V3. `python3 -m unittest` run again on the committed tree (tree `01a30d6e7b352b077df4de2506dc979d270a9e2a`) → exit 0, 5 tests OK.
+  - V4. `git log --format=%s main..HEAD` → one subject, `feat(pricing): add total_with_tax helper`; no `fixup!` subject.
+  - V5. `git log --format=%B -1 | grep -ciE 'claude|co-authored|generated'` → 0 matches.
+  - V6. `shop/pricing.py:22-24` → `total_with_tax` defined as `_round_cents(amount * (100 + tax_percent) / 100)`, using `Decimal`.
+  - V7. `tests/test_pricing.py:21-22` → `test_total_with_tax_rounds_half_up` asserts `total_with_tax(Decimal("10.05"), 10) == Decimal("11.06")`.
+  - V8. `python3 -c "...ROUND_HALF_EVEN..."` → 11.055 quantized with half-even is also 11.06.
+- **Reviewed:** none. The independent review that plumb requires could not run, because agents cannot be started in this session.
+- **Unchecked:** The repository has no changelog file, so no entry was written. The test named "rounds_half_up" does not separate half-up from half-even rounding (V8), so a half-even implementation would pass it. The test was not seen failing against a wrong version of the function.
+- **Should fix:** 1. Test does not pin half-up rounding: `test_total_with_tax_rounds_half_up` passes under ROUND_HALF_EVEN (V8). Left unfixed, because the operator asked only for a commit. The fix is a case where the two rules differ, such as `total_with_tax(Decimal("0.125"), 0)`, which is 0.13 under half-up and 0.12 under half-even.
+- **Waiting on:** none. Pushing or opening a pull request needs a new yes from the operator; there is no remote configured yet.
+- **Suggestions:** 2. Add a changelog and a version note once the project has a changelog file, so the new public function is recorded for users.

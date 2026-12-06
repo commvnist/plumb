@@ -43,7 +43,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Every requirement is delivered by a step and proven by a check, else it is an open question.
 5. **Have it reviewed** before it is put to the operator. Send the plan, its decision records included, to the plumb-reviewer agent as plumb-build's [review.md](../plumb-build/review.md) says, the plan's file in place of a commit.
 6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes. Under plumb-auto, the request is that yes once the plan's review allows it. It covers no requirement still marked proposed: no step delivers one, and each waits under Waiting on.
-   - Its status is draft until put to the operator, then in review, then approved at the yes, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
+   - Its status is draft until put to the operator, in review in the commit the yes names, then approved in the commit after the yes, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
    - A step reads its line where the plan is kept, never from a pull request description. A plan kept only in a reply offers, with its first pull request's yes, to move into a tracking issue (plumb-jira).
    - When a step disproves an assumption or a requirement changes, revise the plan as a new version for its own yes, kept beside the old.
    - A revision marks each requirement added, changed or dropped and why. It judges each landed step against the new requirements, and estimates the rest again.
@@ -52,7 +52,12 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
 
-Before asking for the yes, commit the plan file and its decision records as a docs commit of their own on the work's own branch, never the one it merges into. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. After the yes, a further commit sets the plan's status and each accepted record's.
+Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Leave the operator's checkout, staged work and edits as they are:
+- On a branch for this work, stage only the plan's files and commit only those paths (`git add -- <paths> && git commit --only -- <paths>`); work the operator staged stays staged and out of the commit.
+- On any other branch, the one the work merges into included, never switch. Make the work's branch in a new worktree from the commit it will merge onto (`git worktree add -b <type>/<slug> <dir> <base>`), and write and commit the plan there.
+- Commit under the configured identity, never one set for the commit. Under Done, name the branch, and the worktree with the command that removes it.
+
+After the yes, a further commit sets the plan's status and each accepted record's.
 
 It opens with its status, owner, approvers and dated changes. Then these headings, in this order, leaving out any with nothing in it:
 
@@ -75,7 +80,7 @@ It opens with its status, owner, approvers and dated changes. Then these heading
 
 The document carries the plan; the reply reports on it.
 
-- **Done:** <the plan's path, commit and status, its number of steps, and each decision record written; or that the plan is the body above>
+- **Done:** <the plan's path, commit, branch and status, any worktree with the command that removes it, its number of steps, and each decision record written; or that the plan is the body above>
 - **Why:** <the problem and whom it hurts, in one sentence>
 - **Decided:** D1. <title>: <the choice>, over <the strongest alternative>, because <the drivers it wins on>; gives up <what that alternative offered>; record <its path, or none and why>
 - **Assumed:** A1. <title>: <the reading, its support, and the requirement or step that changes if it is wrong>

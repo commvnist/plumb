@@ -38,7 +38,7 @@ A *hold* is a hook refusing one tool call (an edit, a commit or a push) with a n
 | Skills reloaded after a compaction: tells the agent to read its record and load its skills again | works | needs a step (hooks trusted); untested | does nothing: no event reports a compaction, so add the user-level line below |
 | Per-request line: on each request while the charter isn't loaded, one line saying to load it | works | needs a step (hooks trusted); untested | does nothing: Copilot drops this hook's text |
 | Menu reminder: on each request, the menu numbers the session has used, with their titles | works | does nothing: it reads a transcript layout Codex doesn't document | does nothing: Copilot drops this hook's text |
-| Edit gate: holds an edit, commit or push until the charter and the skill files it needs are loaded; holds a commit crediting an AI tool and a push whose commits add a known credential shape | works | needs a step (hooks trusted); untested, and it reads a transcript layout Codex doesn't document | does nothing: no transcript is given |
+| Edit gate: holds an edit, commit or push until the charter and the skill files it needs are loaded; holds a commit crediting an AI tool and a push while an unpushed commit adds a known credential shape | works | needs a step (hooks trusted); untested, and it reads a transcript layout Codex doesn't document | does nothing: no transcript is given |
 | Commit check on local commits and CLI posts: asks for a fix to a commit message or posted text that breaks plumb's form or voice | works | needs a step (hooks trusted); untested | works; its tests use Copilot's documented hook input |
 | Commit check on connector tools | works | untested | untested |
 | Reminder after a push: once, to offer to record what was costly to learn | works | needs a step (hooks trusted); untested, same transcript caveat | does nothing: no transcript is given |
@@ -87,14 +87,14 @@ The line counts only on a line of its own (a list item, or wrapped in backticks,
 
 ### What the hooks run and read
 
-Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names; `menu.sh` and `rules.sh` are helpers they share. None makes a network call or writes a file. `git` runs only to read: the branch, the records, a commit just made, the commits a push would send and the committed instruction files. Each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one). Without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
+Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names; `menu.sh` and `rules.sh` are helpers they share. None makes a network call or writes a file. `git` runs only to read: the branch, the records, a commit just made, the unpushed commits and the committed instruction files. Each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one). Without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
 
 | Hook | Runs | Does, in short |
 |---|---|---|
 | `session-start.sh` | at session start and after a compaction | gives the map of skills, the pre-charter rules and the version; lists earlier records |
 | `subagent-start.sh` | when the session starts an agent | gives each agent other than plumb's own a short note |
 | `user-prompt.sh` | on each request | reminds the agent to load the charter; lists the session's menu numbers |
-| `charter-gate.sh` | before each edit and shell command | holds a call until what it depends on is loaded; holds a credited commit and a push whose commits add a known credential shape |
+| `charter-gate.sh` | before each edit and shell command | holds a call until what it depends on is loaded; holds a credited commit and a push while an unpushed commit adds a known credential shape |
 | `check-commit.sh` | after each shell command and connector call | asks for fixes to a commit just made or text just posted |
 | `after-push.sh` | after each shell command | once, reminds the agent to offer to record what was costly to learn |
 | `check-reply.sh` | when a turn ends | sends a reply back once for a credit, a form fault or a missing review |
@@ -131,26 +131,26 @@ Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your to
 - A hold covers every call of the model turn it falls in, so a parallel batch never half passes. A call from a later turn goes through, so work outside plumb's scope is never trapped.
 - A text counts as loaded only where its title and last line arrive together, so a search that prints one line of it doesn't count. Shell commands are matched by pattern, so an edit a script makes isn't held.
 - Holds a commit whose message (inline, in a heredoc, or in the file `-F` names) credits an AI tool, before it is made, until the agent has read the hold. It then lets through only that same call.
-- Holds a `git push`, or a `gh repo create --push`, once where the commits it would send add what looks like a credential, naming commit, file and line, never the value. [How the push hold finds commits](#how-the-push-hold-finds-commits) gives the details.
-- Holds once a call that both commits and pushes, since its commit doesn't exist yet to be read: commit, then push in a later call. A commit or push is a git call whose subcommand (after options such as `-C`) is `commit`, `merge`, `cherry-pick`, `revert` or `am`, or `push`, so `git grep push`, `git stash push` or a message that says "push" is neither.
+- Holds a `git push`, or a `gh repo create --push`, once where an unpushed local commit adds what looks like a credential, naming commit, file and line, never the value. [How the push hold finds commits](#how-the-push-hold-finds-commits) gives the details.
+- Holds once a call that commits, or pulls from a path or URL, and pushes, since what it commits or pulls doesn't exist yet to be read: commit or pull, then push in a later call. A commit or push is a git call whose subcommand (after options such as `-C`) is `commit`, `cherry-pick`, `revert` or `am`, or `push`, so `git grep push`, `git stash push` or a message that says "push" is neither.
 - Refuses plumb's reviewer and auditor agents, every time, a push, a write through `gh` or `glab` and `curl` or `wget` (see [What plumb can and can't stop](#what-plumb-can-and-cant-stop)).
-- Reads its event (the agent type included), the session's transcript, a commit's message file, the commits a push would send, and the files `plumb attribution: keep` is read from.
+- Reads its event (the agent type included), the session's transcript, a commit's message file, the unpushed commits of the repository a push runs in, and the files `plumb attribution: keep` is read from.
 
 ##### How the push hold finds commits
 
-The hold reads the commits on no remote-tracking branch, the newest 100 a repository, of each ref the push names; where there are more, it holds the push once, naming how many it didn't read. With no ref named, it reads what the push would send:
-- every branch for `--all`, every ref for `--mirror`, tags for `--tags`;
-- else what the configuration sends: `HEAD`, every branch under `push.default=matching`, every branch and tag where a remote sets push refspecs, or every ref where a remote is a mirror.
+The hold doesn't work out which refs a push sends. It reads every commit that `HEAD`, a branch or a tag of the repository holds and no remote-tracking branch does (`git rev-list HEAD --branches --tags --not --remotes`), a merge's own lines included. It reads the newest 100; where there are more, it holds the push once, naming how many it didn't read. A credential on any of them holds the push once, even one on a branch this push doesn't send: the note says so, and the same call made again goes through once you have checked. So a push holds whatever the command does before it to choose what it sends. A `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull` from a configured remote, `branch -f`, `update-ref`, `stash` or `worktree` call only moves refs to commits already read, or rewrites them from lines those commits or a remote hold.
 
-`gh repo create --push` is read as a push of `HEAD` from the folder `--source` names, or of every ref where that repository is bare, as gh pushes. A ref an earlier git call in the same command moves `HEAD` to or brings in is read too: what `checkout`, `switch`, `reset`, `rebase`, `merge` or `cherry-pick` names, and what `pull .` or `fetch .` takes from the same repository. So `git checkout feat && git push` reads `feat` as `HEAD`, and `git rebase side && git push origin main` reads `side`'s commits as well as `main`'s. A `checkout` or `switch` joined to the push by `;` or `||` may have failed, so the branch `HEAD` was on is read too. A `pull`, `fetch`, `stash` or `worktree` call changes nothing a push sends that the hold doesn't read: what a pull brings from a remote is on its remote-tracking branches already.
+It reads the repository the push runs in: `git -C`, a `cd` before it, `GIT_DIR` or `--git-dir`, in a subshell or a script handed to `sh -c` too, and for `gh repo create --push`, the folder `--source` names. It works this out locally, without asking the remote. It holds once, as unread:
+- a push whose folder is held in a variable, or is no repository;
+- a push in a command that makes a commit before it can be read: `commit`, `merge` (not `--ff-only`), `cherry-pick`, `revert`, `am`, or a `pull` that may merge (one without `--ff-only` or `--rebase`, whatever your `pull.rebase` setting);
+- a push in a command that pulls or fetches from a path or URL rather than a configured remote, since what that brings is on no remote-tracking branch.
 
-It reads a merge's own lines too. It works in the repository the push runs in: `git -C`, a `cd` before it, `GIT_DIR` or `--git-dir`, in a subshell or a script handed to `sh -c` too. It works this out locally, without asking the remote. A push whose repository or refs it can't work out is held once too:
-- a folder held in a variable;
-- a ref it can't find, or one given by a variable or `$(...)` (except `$(git branch --show-current)` and `$(git rev-parse --abbrev-ref HEAD)`, read as `HEAD`);
-- a ref an earlier git call in the same command moves `HEAD` to or brings in, given by a variable, `-` or `@{-1}`, as in `git checkout - && git push`;
-- `HEAD` or the default after an earlier `commit`, `revert` or `am` in the same command, whose new commit doesn't exist yet to be read.
-
-A push run by another program is not read: a git alias (`git -c alias.p=push p`, or one in your git config), `git subtree push`, a script, a make target, a release tool, or a connector's tool that writes files to a branch. Such a push is neither held nor refused to the reviewer. A connector's file-push tool (a GitHub MCP server's `push_files`) meets no PreToolUse matcher in `hooks.json`, since connector tool names differ by server; only its commit message is checked, after the call.
+What it can't see:
+- a push run by another program: a git alias (`git -c alias.p=push p`, or one in your git config), `git subtree push`, a script, a make target, a release tool, or a connector's tool that writes files to a branch. Such a push is neither held nor refused to the reviewer. A connector's file-push tool (a GitHub MCP server's `push_files`) meets no PreToolUse matcher in `hooks.json`, since connector tool names differ by server; only its commit message is checked, after the call;
+- a commit a script or a plumbing call (`git commit-tree`, `git rebase --exec`) makes in the same command;
+- a commit no branch, tag or `HEAD` holds (a stash, a deleted branch, the reflog) that the same command puts on a branch by its hash, or that a push names by its hash;
+- history on any remote-tracking branch, of any remote, which counts as sent: a push of one remote's history to another isn't read;
+- a credential in a shape the list below doesn't hold.
 
 The credential shapes are a backstop, not a secret scanner: private-key blocks, AWS access key IDs (`AKIA`, `ASIA`), GitHub, GitLab, Slack, Stripe live, OpenAI, Anthropic, Google API and npm tokens, each by its provider prefix. They miss most of what projects leak: AWS secret access keys, passwords, connection strings with a password in them, webhook URLs, and a `.env` file's values. Run a dedicated scanner as well, such as gitleaks in a pre-commit hook or CI, or your host's push protection (GitHub secret scanning's push protection).
 

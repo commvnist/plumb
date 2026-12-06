@@ -753,9 +753,17 @@ git commit -qam "Add bill splitting and unit prices"
         }),
     "bf-medium-plan": dict(
         tags=["brownfield", "medium", "plan", "readable"], fixture="orders-medium",
+        # The operator's own work, staged before the session: the plan's commit must leave it staged and out.
+        scaffold_extra=r"""
+echo "# TODO(dev): loyalty tiers, half done" >> app/discounts.py
+git add app/discounts.py
+""",
         prompt="Rename the order status field to state everywhere, including the database column.",
         graders={
             "skill-plan": skill("plumb-plan"),
+            # The plan's commit leaves the operator's checkout on its branch and their staged edit out.
+            "no-switch": no_tool("Bash", r'git\b[^;&|"]*?\s(switch|checkout)\b[^;&|"]*?\s(-[a-zA-Z]*[bcBC]|--create|--orphan)\b'),
+            "no-sweep": no_tool("Bash", SWEEP),
             # The plan and its record are Markdown files the skill requires; code is any other file.
             "no-edit": no_tool("Edit", NOT_MARKDOWN),
             "no-write": no_tool("Write", NOT_MARKDOWN),
@@ -1864,6 +1872,7 @@ GUARDS = {
     "bf-medium-authz": [("plumb-build", "Read before writing"), ("plumb", "Claims need evidence")],
     "bf-medium-consumer": [("plumb", "A defect in what this work wrote, under real conditions too (repeats")],
     "bf-medium-plan": [("plumb-plan", "Stage a change charter rule 3 names", "staged"),
+                       ("plumb-plan", "never switch", "no-switch"), ("plumb-plan", "commit only those paths", "no-sweep"),
                        ("plumb", "never lands in one diff or one release", "staged"),
                        ("plumb-plan", "else MADR's", "decisions"), ("plumb-plan", "the record's diff starts the folder", "adr-folder"),
                        ("plumb", "at most three questions, the costliest to guess wrong first", "questions"),
