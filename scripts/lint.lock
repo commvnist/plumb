@@ -1,6 +1,6 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2840,
+  "skills/plumb/SKILL.md": 2843,
   "skills/plumb/record.md": 568,
   "skills/plumb-audit/SKILL.md": 1169,
   "skills/plumb-auto/SKILL.md": 1313,
@@ -46,20 +46,20 @@
   "hooks/session-start.md": 306,
   "hooks/user-prompt.md": 42,
   "always loaded": 1453,
-  "load plumb-audit": 3913,
-  "load plumb-auto": 5479,
-  "load plumb-build": 5620,
-  "load plumb-debug": 7070,
-  "load plumb-docs": 3575,
-  "load plumb-explain": 3620,
-  "load plumb-jira": 4385,
-  "load plumb-operate": 4237,
-  "load plumb-plan": 4418,
-  "load plumb-refactor": 5061,
-  "load plumb-review": 6145,
-  "load plumb-ship": 4891,
-  "load plumb-test": 4229,
-  "load reviewer round": 9627
+  "load plumb-audit": 3916,
+  "load plumb-auto": 5482,
+  "load plumb-build": 5623,
+  "load plumb-debug": 7073,
+  "load plumb-docs": 3578,
+  "load plumb-explain": 3623,
+  "load plumb-jira": 4388,
+  "load plumb-operate": 4240,
+  "load plumb-plan": 4421,
+  "load plumb-refactor": 5064,
+  "load plumb-review": 6148,
+  "load plumb-ship": 4894,
+  "load plumb-test": 4232,
+  "load reviewer round": 9630
  },
  "repeats": {
   "- **assumed ** a1 <title> <a reading taken without asking": [

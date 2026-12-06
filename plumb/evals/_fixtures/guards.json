@@ -510,7 +510,7 @@
   ],
   [
    "plumb",
-   "a dependency (which needs a yes)"
+   "a dependency (needs a yes)"
   ]
  ],
  "gf-large-platform": [

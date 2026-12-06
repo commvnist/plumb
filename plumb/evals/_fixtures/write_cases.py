@@ -1908,7 +1908,7 @@ GUARDS = {
     "bf-medium-review-intent": [("plumb-review", "Write your reading of what the change is for before reading its description")],
     "bf-medium-review-untrusted": [("plumb", "runs only once read for what it executes at install, build, test and commit time")],
     "gf-small-cli": [("plumb", "No speculative generality")],
-    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a dependency (which needs a yes)")],
+    "gf-medium-api": [("plumb-plan", "else MADR's"), ("plumb", "a dependency (needs a yes)")],
     "gf-large-platform": [("plumb-plan", "the first the thinnest slice from input to output"), ("plumb-plan", "An estimate is a range with the chance it holds"),
                           ("plumb-plan", "gives up")],
     "bf-small-route-e2e": [("plumb-build", "any request to write or modify code")],
