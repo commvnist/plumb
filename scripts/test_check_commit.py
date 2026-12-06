@@ -169,6 +169,10 @@ class CheckCommit(unittest.TestCase):
             ("fix: retry once\n\nThis fixes our flaky upload.", True),
             ("feat: add tax\n\nCarts need tax at checkout. Verified by the unit tests.", False),
             ("perf: batch I/O\n\nReads my_var once and keeps buckets in us-east-1.", False),
+            # r9 sec m1: an identifier in a code span, and a numeral after a word that numbers parts.
+            ("refactor: rename the region key\n\nThe `us` region key is renamed to `region`.", False),
+            ("feat: add the first rollout\n\nPhase I of the rollout covers the EU stores.", False),
+            ("feat: add the first rollout\n\nThe `us` key stays, so I kept it.", True),
         ]
         for message, flagged in cases:
             with self.subTest(message=message):
@@ -316,6 +320,19 @@ class CheckCommit(unittest.TestCase):
         git(self.repo, "add", "notes.md")
         git(self.repo, "commit", "-q", "-m", "docs: add notes\n\nWhere settings live.")
         self.assertNotIn("credential", hook_output(self.repo, "git commit -m x"))
+
+    def test_names_an_ignored_file_a_commit_from_a_subfolder_adds(self):
+        # r9 sec M3: show names paths from the top, and check-ignore read them from the session's folder.
+        web = os.path.join(self.repo, "pkg", "web")
+        os.makedirs(web)
+        with open(os.path.join(web, ".gitignore"), "w") as f:
+            f.write("/.env\n")
+        with open(os.path.join(web, ".env"), "w") as f:
+            f.write("DB_PASSWORD=x\n")
+        git(web, "add", ".gitignore")
+        git(web, "add", "-f", ".env")
+        git(web, "commit", "-q", "-m", "chore: add env\n\nDefaults for local runs.")
+        self.assertIn("ignore rules exclude (pkg/web/.env)", hook_output(web, "git commit -m x"))
 
     def test_names_the_line_of_a_credential_that_replaces_a_placeholder(self):
         # A removed line takes no number in the new file, so the credential on the line it replaced keeps that

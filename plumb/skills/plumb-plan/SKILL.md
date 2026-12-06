@@ -19,7 +19,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 1. **State the goal as outcomes.** First map the ground: read the code, its callers, its history, and the issues and decision records it touches.
    - State the problem, whom it hurts, and the signal that will show it smaller once shipped, with its reading now or "unknown".
-   - Write each requirement as R1, R2, …: one testable statement citing its source (the request's words, an issue's line), else marked proposed. No step delivers a proposed requirement before the operator's yes.
+   - Write each requirement as R1, R2, …: one testable statement citing its source (the request's words, an issue's line, the project's or the charter's rule that imposes it), else marked proposed. No step delivers a proposed requirement before the operator's yes.
    - Give each requirement key examples as acceptance criteria: a starting state, an action, an observable result. Include the edge most likely to be got wrong.
    - Give each quality the work could miss a measurable target (speed and capacity at expected load, availability, cost, security, accessibility, retention). Take the project's target, else propose one, else name it unknown.
    - List the non-goals. Where sources disagree, cite each, say which the plan follows, and keep it proposed until the other's owner agrees.
@@ -43,14 +43,16 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Every requirement is delivered by a step and proven by a check, else it is an open question.
 5. **Have it reviewed** before it is put to the operator. Send the plan, its decision records included, to the plumb-reviewer agent as plumb-build's [review.md](../plumb-build/review.md) says, the plan's file in place of a commit.
 6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes. Under plumb-auto, the request is that yes once the plan's review allows it. It covers no requirement still marked proposed: no step delivers one, and each waits under Waiting on.
-   - Its status moves from draft to in review to approved, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
+   - Its status is draft until put to the operator, then in review, then approved at the yes, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
    - A step reads its line where the plan is kept, never from a pull request description. A plan kept only in a reply offers, with its first pull request's yes, to move into a tracking issue (plumb-jira).
    - When a step disproves an assumption or a requirement changes, revise the plan as a new version for its own yes, kept beside the old.
    - A revision marks each requirement added, changed or dropped and why. It judges each landed step against the new requirements, and estimates the rest again.
 
 ## The plan document
 
-Write the plan as a Markdown file where the project keeps design documents, else beside its decision records, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
+Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
+
+Before asking for the yes, commit the plan file and its decision records as a docs commit of their own on the work's own branch, never the one it merges into. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. After the yes, a further commit sets the plan's status and each accepted record's.
 
 It opens with its status, owner, approvers and dated changes. Then these headings, in this order, leaving out any with nothing in it:
 
@@ -66,21 +68,21 @@ It opens with its status, owner, approvers and dated changes. Then these heading
 - **Test strategy:** each risk and quality target mapped to the lowest test level that can catch it, with the environment and data it needs. Then what is left untested and why, and what must pass before shipping.
 - **Rollout and way back:** how the work reaches users and in what order, the signal watched after each step, and the point past which it can't be undone.
 - **Steps:** one line per diff:
-  `S<n>. <commit subject> — delivers <requirement ids> — proven by <the check and its level> — after <step ids, or none> — ~<n> lines — way back: <its way back once shipped, or why it has none>`
-- **Open questions:** each question no read settles now, with the read, spike or owner that settles it.
+  `S<n>. <commit subject> — delivers <requirement ids> — proven by <the check and its level> — after <step ids, or none> — ~<n> lines — way back: <its way back once shipped, or why it has none>`, with ` — worth shipping alone` ending the line of the step after which the work could stop
+- **Open questions:** each question no read settles now, with the read, spike or owner that settles it; one the operator answers carries the recommended answer and why.
 
 ## Report
 
 The document carries the plan; the reply reports on it.
 
-- **Done:** <the plan's path and status, its number of steps, and each decision record written; or that the plan is the body above>
+- **Done:** <the plan's path, commit and status, its number of steps, and each decision record written; or that the plan is the body above>
 - **Why:** <the problem and whom it hurts, in one sentence>
 - **Decided:** D1. <title>: <the choice>, over <the strongest alternative>, because <the drivers it wins on>; gives up <what that alternative offered>; record <its path, or none and why>
 - **Assumed:** A1. <title>: <the reading, its support, and the requirement or step that changes if it is wrong>
 - **Risk and way back:** <each threat, privacy or delivery risk left open, whom it hurts and who accepted it; the plan's point of no return>
 - **Verified:** <V1, V2, … in the charter's Evidence form, for what was read and run to map the ground>
-- **Reviewed:** <the independent review of the plan, as plumb-build's step 7 reports it>
-- **Unchecked:** <each open question, with the step or spike that settles it>
+- **Reviewed:** <the review of the plan, as plumb-build's review.md reports it>
+- **Unchecked:** <each open question a read, spike or step settles, with which>
 - **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
-- **Waiting on:** <next n>. <title>: <the yes on the plan and on each proposed record; each other owner whose agreement it needs (code owners, a changed contract's consumers, a required review)>
+- **Waiting on:** <next n>. <title>: <the yes on the plan's commit by hash and on each proposed record; each open question the operator answers, with the recommended answer and why; each other owner whose agreement it needs (code owners, a changed contract's consumers, a required review)>
 - **Suggestions:** <next n>. <title>: <as the charter's>

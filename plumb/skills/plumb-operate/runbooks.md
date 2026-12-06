@@ -1,6 +1,6 @@
 # Plumb: operate, incidents, runbooks and postmortems
 
-Part of plumb-operate, read as soon as users are being harmed or a secret has leaked, and before work on a runbook or a postmortem.
+Part of plumb-operate, read whole as soon as users are being harmed or a secret has leaked, and before work on a runbook or a postmortem.
 
 ## Incidents
 

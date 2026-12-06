@@ -51,7 +51,14 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 - Put each Should fix finding left unfixed under the report's Should fix, with what its fix would add to the diff's purpose.
 - Put the reviewer's Suggestions under the report's Suggestions, unapplied.
+- Report under Reviewed the reviewer and its model, the state it judged and its verdict. Give each finding's title in its words and how it was settled (fixed, answered, applied, standing). Cite its runs as RV1, RV2, and name any commit made after its last round.
 - The state Reviewed names is a commit on the work's branch, else the uncommitted change, a review hash only in parentheses.
 - For a change this work only packaged, Reviewed names the project's review before merge.
 - Remove the review's means (the claims file, a scratch worktree) before the report. One the host won't let you remove is named once under Done, with the command that removes it.
 - Leave the review commit as it is: no ref names it, so git's normal gc removes it. Never run a prune or `gc --prune` for it, since that also deletes the operator's other unreachable objects, such as a dropped stash.
+
+## Without an agent
+
+- Review the work yourself only with `plumb agents: off`, after a refused start (quoted under Verified), or where this session can start no agent. This holds for every skill that sends work here: a plan, a doc, a test or an operations change too.
+- Load plumb-review and take its steps 1 to 6 on the state step 2 of Before the first round made, a plan's file for a plan.
+- Reviewed then names that case (off, refused, or agents unavailable) and calls the review the author's own, not independent; the reply's first sentence says so too.

@@ -60,7 +60,7 @@ Each kind below adds to steps 1 to 4.
 
 **Infrastructure in code.** Change it only through its code. Show the dry run in the ask: what it creates, changes, replaces and destroys, and the cost. Apply the dry run that was shown, saved where the tool can save one. A fresh dry run that differs waits for its own yes.
 
-**Data fixes.** A data fix (a backfill, a repair of stored records) is code in the repository, reviewed like any other.
+**Data fixes.** A data fix (a backfill, a repair of stored records) is code in the repository, written with plumb-build and plumb-test loaded and reviewed like any other.
 - Make the change through the code that makes it in normal operation where its rules must hold, else beneath it.
 - On either route, list each side effect (money moved, events, messages, audit rows, caches), whether the repair should trigger it, and what stops it repeating (an idempotency key, a suppression flag).
 - Show each side effect that can't be recalled, such as a charge or a sent message, as irreversible in the ask.

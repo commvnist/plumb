@@ -23,7 +23,7 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
    - **Security:** against the project's standard, else OWASP ASVS 5.0 at Level 1, or Level 2 where the system holds personal data, money or credentials. Report each chapter the system has a surface for, with the reads and runs behind it. Trace untrusted input from where it enters; use the OWASP Top 10 as a cross-check, not the standard.
    - **Secrets:** in the tree and its whole history, by location, never by value. A secret ever pushed is compromised until revoked. Cite the provider's validity check or the operator's word for each one shown revoked or expired, and hand every other to plumb-operate.
    - **Dependencies:** each one at the version shipped against its ecosystem's advisory database or the project's scanner, and whether the project's code reaches the vulnerable part.
-   - **Pipelines:** against SLSA's build track: token scope, outside code run with secrets, anything fetched by a floating reference, and whether a build's output can be traced to its source.
+   - **Pipelines:** token scope, outside code run with secrets and anything fetched by a floating reference, as OpenSSF Scorecard's checks read them; and whether a build's output can be traced to its source, by SLSA's build track.
    - **Defects:** bugs the system can produce, each shown by a run or a trace from its input.
    - **Dead code:** each item with the search that shows it unused and what that search can't see (reflection, outside callers, configuration).
 5. **Audit the tests,** in modes `tests` and `both`. Load `plumb-test` and read its [pruning.md](../plumb-test/pruning.md) whole. Classify each test by plumb-test's "Keep, merge, rewrite or delete".

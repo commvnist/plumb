@@ -1,6 +1,6 @@
 # Plumb: ship, releases
 
-Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
+Part of plumb-ship, read whole before any release, tag, hotfix, backport or advisory.
 
 ## What a release holds
 
@@ -13,6 +13,7 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 
 - **Notes.** Release notes are the version's changelog entry, then Upgrade steps in the order they must run, then Known issues each with its workaround. Leave out a part the release doesn't have.
 - **Source.** Cut a release from a commit that the project's checks passed on, the version change included: on the shared branch, or for a release line's patch, on that line's branch. A commit the release writes waits for its own checks before a tag names it.
+- **Source, undisclosed fix.** A host's private fork may run no CI and skip branch protection on its merge. There, run the project's checks on the fork's commit locally or on a private runner, quoting each run with that commit. Tag the commit merged at disclosure only where its tree equals the one checked (`git rev-parse <checked>^{tree} <merged>^{tree}` prints one hash twice). The ask for that merge names the checks and protection it bypasses.
 - **Tag.** Annotate the tag, and sign it where the project signs.
 - **Build once.** Build the artifacts from that commit by the project's release pipeline where one exists. Promote the same bytes through each environment.
 - **Provenance.** Attach the signature and provenance the ecosystem supports. Generate a bill of materials (SPDX or CycloneDX) from the built artifact where the project's users, rules or law ask for one.

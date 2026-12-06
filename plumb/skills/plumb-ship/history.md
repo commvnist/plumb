@@ -1,6 +1,6 @@
 # Plumb: ship, history
 
-Part of plumb-ship, read before any merge, revert, base update, conflict resolution or history rewrite.
+Part of plumb-ship, read whole before any merge, revert, base update, conflict resolution or history rewrite.
 
 ## Merges
 

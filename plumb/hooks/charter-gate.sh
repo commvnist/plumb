@@ -36,10 +36,10 @@ unescape() { sed 's/^"command" *: *"//; s/"$//' | awk 'BEGIN { m = sprintf("%c",
 # "<C|G>	<folder or git directory>	<ref>" line for each ref each push names, relative to the session's folder
 # (G where GIT_DIR or --git-dir names the repository, C where a cd, git -C, env -C or sudo -D does), the ref
 # being the push's source (a refspec's left side), --branches, --all, --tags, or --default where it names none;
-# and "?	<why>" where it can't tell which repository a push runs in or what it sends: a ref held in a variable
-# or a command's output, HEAD or the default after an earlier git call that moves HEAD (checkout, switch, reset,
-# rebase, pull, merge, am, cherry-pick, revert, commit, worktree, stash), or text that names a git push where
-# the reader found no git call at all.
+# and, before a push, a "~"-marked ref line for each ref an earlier git call brings in (brings, below); "push	"
+# with "<C>	<folder>	--gh" for gh repo create --push; and "?	<why>" where it can't tell which repository a push
+# runs in or what it sends: a ref held in a variable or a command's output, HEAD or the default after an earlier
+# commit, revert or am, or text that names a git push where the reader found no git call at all.
 WORDS='
 function join(a, b) {
   if (b ~ /^~$/ || b ~ /^~\//) b = "$HOME" substr(b, 2)
@@ -64,7 +64,8 @@ function endword() {
     else if (redir) redir = 0
     else { W[++nw] = w; if (shell(base(w))) sawshell = 1 } }
   w = ""; inw = 0 }
-function endcmd() { if (nw) handle(); nw = 0; redir = 0; hdnext = 0 }
+# sep is the operator that ended the last command read: "&&" where the next runs only if it succeeded.
+function endcmd(o) { if (nw) { handle(); sep = o } nw = 0; redir = 0; hdnext = 0 }
 # Takes each pending here-document from s past position i, returning the position its last line ends at. Its
 # text is kept to read as a script at the end where the command holds a shell word, and is data otherwise.
 function heredocs(s, i,    k, m, x, line, body, t) {
@@ -80,7 +81,7 @@ function heredocs(s, i,    k, m, x, line, body, t) {
   nhd = 0
   return i }
 function parse(s, d, g,    i, n, c, q, v) {
-  at = d; gd = g; sp = 0; nw = 0; w = ""; inw = 0; q = ""; redir = 0; hdnext = 0; nhd = 0
+  at = d; gd = g; sp = 0; nw = 0; w = ""; inw = 0; q = ""; redir = 0; hdnext = 0; nhd = 0; sep = ""
   n = length(s)
   for (i = 1; i <= n; i++) {
     c = substr(s, i, 1)
@@ -94,6 +95,7 @@ function parse(s, d, g,    i, n, c, q, v) {
     if (c == " " || c == "\t") { endword(); continue }
     if (c == "#" && !inw) { while (i < n && substr(s, i + 1, 1) != "\n") i++; continue }
     if (c == "\n") { endword(); endcmd(); if (nhd) i = heredocs(s, i); continue }
+    if (c == "&" && substr(s, i + 1, 1) == "&") { i++; endword(); endcmd("&&"); continue }
     if (c == ";" || c == "&" || c == "|") { endword(); endcmd(); continue }
     if (c == "$" && substr(s, i + 1, 1) == "{") { j = index(substr(s, i), "}"); if (j) { w = w substr(s, i, j); inw = 1; i += j - 1; continue } }
     # A command substitution is read as a script of its own, from the folder it starts in, and stays a word of
@@ -188,8 +190,33 @@ function sendsgh(k,    c, j, verb, m, method, f, query) {
   for (j++; j <= nw && W[j] ~ /^-/; j++) if (W[j] ~ /^(-R|--repo)$/) j++
   verb = j <= nw ? W[j] : ""
   return index(" view list ls status diff checks download watch ", " " verb " ") == 0 }
-function handle(    k, c, i, j, n, any, del, opts, remote, v, d, t, p, g) {
+# Each ref named by a git call that moves HEAD to it or brings its commits in (checkout, switch, reset, rebase,
+# merge, cherry-pick, or a pull or fetch from this repository, "."), kept as an extra ref every later push reads,
+# marked ~ so the scan passes over a word that names no commit (a path, a branch not made yet); a branch that
+# checkout -b or switch -c makes is read as the commit it starts from. A ref the check can'"'"'t read sets exq.
+# A checkout or switch to one ref moves HEAD there: kept in HT as what HEAD names, while && joins each later call.
+function brings(t, d,    j, v, n, r, R, newb, start, words, paths) {
+  words = 0; newb = ""; start = ""; paths = 0
+  for (j = gi + 1; j <= nw; j++) { v = W[j]
+    if (v == "--") { paths = 1; break }
+    if (v ~ /^-[bBcC]$/ || v == "--orphan") { newb = W[++j]; continue }
+    if (v == "-") { exq = 1; continue }
+    if (v ~ /^-/ || v ~ /[[:space:][:cntrl:]]/) continue
+    # A pull or fetch reads its own refs only from ".", this repository; from any other remote they arrive on its
+    # remote-tracking branches, which a push scan already counts as sent.
+    if (++words == 1 && gitsub ~ /^(pull|fetch)$/) { if (v != ".") return; continue }
+    sub(/^\+/, "", v); sub(/:.*/, "", v)
+    if (v ~ /[$`]/ || v ~ /@\{-/) { exq = 1; continue }
+    n = split(v, R, /\.\.\.?/)
+    for (r = 1; r <= n; r++) if (R[r] != "") {
+      if (d == "?") exq = 1; else EX[++nex] = t "\t" d "\t~" R[r]
+      if (start == "") start = R[r] } }
+  if (newb != "") AL[newb] = start != "" ? "~" start : "HEAD"
+  if ((gitsub == "checkout" || gitsub == "switch") && !paths && words == 1 && start != "" && d != "?") HT[t "\t" d] = start }
+function handle(    k, c, i, j, n, any, del, opts, remote, v, d, t, p, g, x) {
   ldir = at; lgd = ""
+  # A call after a ; or || runs whether or not an earlier checkout did, so HEAD may be where it was.
+  if (sep != "&&") for (x in HT) delete HT[x]
   # A command substitution runs, inside double quotes or an assignment too.
   for (i = 1; i <= nw; i++) { script[i] = 0; if (W[i] ~ /\$\(|`/) { enqueue(W[i], at, gd); script[i] = 3 } }
   k = unwrap(1)
@@ -226,18 +253,31 @@ function handle(    k, c, i, j, n, any, del, opts, remote, v, d, t, p, g) {
     if ((c == "gh" || c == "glab") && sendsgh(k)) hit = 1
     for (i = k; i <= nw; i++) if (base(W[i]) == "git") { gitcall(i, ldir); if (gitsub == "push") hit = 1 }
     return }
+  # gh repo create --push runs its own git push from the folder --source names, which it needs: of HEAD, or of
+  # every ref where that repository is bare.
+  if (c == "gh" && W[k + 1] == "repo" && W[k + 2] == "create") {
+    v = ""; p = 0
+    for (i = k + 3; i <= nw; i++) {
+      if (W[i] == "--push" || W[i] == "--push=true") p = 1
+      else if ((W[i] == "--source" || W[i] == "-s") && i < nw) v = W[++i]
+      else if (W[i] ~ /^--source=/) { v = W[i]; sub(/^--source=/, "", v) } }
+    if (p && v != "") { found = 1; print "push\t"; d = join(ldir, v)
+      if (d == "?") print "?\ta folder or git directory set by a variable, cd - or popd"; else print "C\t" d "\t--gh" } }
   for (i = k; i <= nw; i++) {
     if (base(W[i]) != "git") continue
     gitcall(i, ldir)
     sawgit = 1
     if (index(" commit merge cherry-pick revert am ", " " gitsub " ")) print "commit\t" gitsub
-    # A push after a call that moves HEAD sends a HEAD the check, run before the command, cannot see.
-    if (index(" checkout switch reset rebase pull merge am cherry-pick revert commit worktree stash ", " " gitsub " ")) moved = 1
-    if (gitsub != "push") continue
-    found = 1; print "push\t"
+    # A push after a call that writes a new commit sends a HEAD the check, run before the command, cannot see.
+    if (index(" commit revert am ", " " gitsub " ")) moved = 1
     if (ggd == "") ggd = g
     if (ggd != "") { t = "G"; d = join(gdir, ggd) } else { t = "C"; d = gdir }
+    if (index(" checkout switch reset rebase merge cherry-pick ", " " gitsub " ") || gitsub ~ /^(pull|fetch)$/) brings(t, d)
+    if (gitsub != "push") continue
+    found = 1; print "push\t"
     if (d == "?") { print "?\ta folder or git directory set by a variable, cd - or popd"; continue }
+    for (j = 1; j <= nex; j++) print EX[j]
+    if (exq) print "?\ta ref an earlier git call in the command moves HEAD to or brings in, given by a variable, a command'"'"'s output, - or @{-n}"
     n = 0; any = 0; del = 0; opts = 1; remote = ""
     for (j = gi + 1; j <= nw; j++) { v = W[j]
       if (opts && v == "--") { opts = 0; continue }
@@ -258,12 +298,14 @@ function handle(    k, c, i, j, n, any, del, opts, remote, v, d, t, p, g) {
       sub(/:.*/, "", v)
       if (v == "") continue
       n++
-      if (v ~ /^-/ || v ~ /[[:cntrl:]]/) { print "?\ta ref named in a form the check cannot read"; continue }
+      if (v ~ /^[-=~]/ || v ~ /[[:cntrl:]]/) { print "?\ta ref named in a form the check cannot read"; continue }
       if (v ~ /^\$\(.*\)$/ && current(substr(v, 3, length(v) - 3)) || v ~ /^`.*`$/ && current(substr(v, 2, length(v) - 2))) v = "HEAD"
       if (v ~ /[$`]/) { print "?\ta ref given by a variable or a command'"'"'s output"; continue }
       if (moved && v ~ /^(HEAD|@)/) { print "?\tHEAD moved by an earlier git call in the command"; continue }
+      if (v in AL) v = AL[v]
+      if ((v == "HEAD" || v == "@") && (t "\t" d) in HT) v = "=" HT[t "\t" d]
       print t "\t" d "\t" v }
-    if (!n && !any && !del) print moved ? "?\tHEAD moved by an earlier git call in the command" : t "\t" d "\t--default" } }
+    if (!n && !any && !del) print moved ? "?\tHEAD moved by an earlier git call in the command" : t "\t" d "\t--default" ((t "\t" d) in HT ? "=" HT[t "\t" d] : "") } }
 BEGIN { RS = "\001" }
 { enqueue($0, ".", ""); named = pushes($0) }
 END {
@@ -293,7 +335,7 @@ case $(printf '%s' "$input" | grep -o '"tool_name" *: *"[^"]*"' | head -n 1) in
     fi
     # Cheap first: only a command whose text names git and a commit or push is read word by word, and only one
     # the reader finds a git commit or push in (or a push it can't read) counts.
-    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([^[:alnum:]_-]|$)' || exit 0
+    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([^[:alnum:]_-]|$)|(^|[^[:alnum:]_-]|\\n)gh[[:space:]][^;&|]*--push' || exit 0
     targets=$(printf '%s\n' "$command" | unescape | LC_ALL=C awk -v mode=targets "$WORDS")
     printf '%s\n' "$targets" | grep -Eq '^(commit	commit|push	|\?	)' || exit 0 ;;
   *'"Edit"' | *'"Write"' | *'"MultiEdit"' | *'"NotebookEdit"' | *'"apply_patch"') ;;
@@ -318,7 +360,7 @@ skills="$here/../skills"
 # Whether the agent has read a hold whose text starts with $1 in an earlier turn: a hold's result names the call
 # it held, the call's entry names its model turn (the message id), and a later entry from another turn shows the
 # hold was read. Only the result of a call this hook can hold counts (an edit, or a shell command that names a
-# git commit or push), since any other call's output is text the work read, which can quote a hold to lift it.
+# git commit or push, or gh with --push), since any other call's output is text the work read, which can quote a hold to lift it.
 # Where the transcript names no turn for the held call (a layout other than Claude Code's), the hold, once
 # written, is taken as read. A compaction starts the count again.
 state() {
@@ -335,7 +377,7 @@ state() {
       one = s; if (match(one, /"type":"tool_use","id":"/)) one = substr(one, 1, RSTART - 1)
       name = grab(one, "name")
       holds[u] = name == "Edit" || name == "Write" || name == "MultiEdit" || name == "NotebookEdit" || name == "apply_patch" \
-        || (name == "Bash" && one ~ /git([^"\\]|\\.)*(commit|push)/) }
+        || (name == "Bash" && (one ~ /git([^"\\]|\\.)*(commit|push)/ || one ~ /gh([^"\\]|\\.)*--push/)) }
     if (held != "" && turn != "" && turn != held) read = 1
     next }
   index($0, "\"tool_result\"") && index($0, ENVIRON["want"]) {
@@ -347,7 +389,7 @@ state() {
 # The same credit check-commit.sh applies to a commit made (scripts/test_check_reply.py holds the two equal),
 # read here from the message the call carries: inline, in a heredoc, or in the file -F or --file names. Each
 # quote starts a line, so a trailer given as its own -m argument reads as the line it becomes.
-CREDIT='(^|\\n)[[:space:]]*(co-authored-by|generated-by|assisted-by|[a-z]+-session):([^\\]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
+CREDIT='(^|\\n)[[:space:]]*co-authored-by:[[:space:]]*((claude( (code|opus|sonnet|haiku)[^<\\]*)?|(github )?copilot|cursor( agent)?|gemini( code assist)?|(openai )?codex|chatgpt|(claude|copilot|cursor|gemini|codex|chatgpt|openai)[^<\\[:space:]]*\[bot\])[[:space:]]*(<|\\n|$)|[^<\\]*<(noreply@(anthropic|openai)\.com|[0-9]+\+copilot@users\.noreply\.github\.com|cursoragent@cursor\.com|[0-9]+\+(claude|copilot|cursor|gemini|codex|chatgpt|openai)[^>\\@]*\[bot\]@users\.noreply\.github\.com)>)|(^|\\n)[[:space:]]*(generated-by|assisted-by|[a-z]+-session):([^\\<]|\\[^n])*(claude|anthropic|openai|codex|copilot|gemini|cursor|\bai\b)|(^|\\n)[^[:alnum:]\\]*(generated|written|created) (with|by) [^[:alnum:]]*(claude|codex|copilot|gemini|chatgpt|cursor|an? ai\b|ai\b)'
 if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -q '^commit	commit$'; then
   text=$(printf '%s\n' "$command" | unescape)
   cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
@@ -390,7 +432,7 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
       exit 0 ;;
     esac
   fi
-  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
+  SECRET='-----BEGIN ([A-Z]+ )*PRIVATE KEY-----|(AKIA|ASIA)[0-9A-Z]{16}|(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[abposr]-[A-Za-z0-9-]{10,}|(sk|rk)_live_[A-Za-z0-9]{20,}|(^|[^A-Za-z0-9_-])sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{35}|npm_[A-Za-z0-9]{36}'
   cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
   # Each repository's scan, and an "unread	<why>" line where a push's repository or commits can't be read.
   scan=$(printf '%s\n' "$targets" | awk -F '\t' '$1 == "?" { print "unread\t" $2; next } $1 == "C" || $1 == "G" { print $1 "\t" $2 }' \
@@ -407,13 +449,28 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     # held as unread rather than passed.
     git "$@" rev-parse --git-dir >/dev/null 2>&1 || { printf 'unread\ta folder that holds no repository\n'; continue; }
     # Each named ref as the commit it names, so no word of the command reaches git as an option. A push that
-    # names none sends what the configuration says: every branch under push.default=matching, and what a
-    # remote's push refspecs or mirror setting name, read here as every ref.
+    # names none sends what the configuration says: every branch under push.default=matching, what a remote's
+    # push refspecs name, read here as every branch and tag, and every ref for a mirror.
     revs=$(printf '%s\n' "$targets" | awk -F '\t' -v t="$t" -v d="$d" '$1 == t && $2 == d { print $3 }' | while IFS= read -r ref; do
-      if [ "$ref" = --default ]; then
-        if git "$@" config --get-regexp '^remote\..*\.(push|mirror)$' >/dev/null 2>&1; then echo --all
+      # A ref an earlier git call in the command brings in: read where it names a commit, passed over where not.
+      if [ "${ref#\~}" != "$ref" ]; then git "$@" rev-parse -q --verify "${ref#\~}^{commit}" 2>/dev/null; continue; fi
+      # gh repo create --push sends HEAD, or mirrors every ref from a bare repository.
+      if [ "$ref" = --gh ]; then
+        if [ "$(git "$@" rev-parse --is-bare-repository 2>/dev/null)" = true ]; then echo --all; else git "$@" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null || echo unread; fi
+        continue
+      fi
+      # HEAD after a checkout or switch to X (=X, or --default=X): X where it names a commit, else HEAD as it is.
+      if [ "${ref#=}" != "$ref" ]; then
+        git "$@" rev-parse -q --verify "${ref#=}^{commit}" 2>/dev/null || git "$@" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null || echo unread
+        continue
+      fi
+      if [ "${ref%%=*}" = --default ]; then
+        # A mirror sends every ref; push refspecs are read as every branch and tag, so refs/stash is left out.
+        if git "$@" config --get-regexp '^remote\..*\.mirror$' >/dev/null 2>&1; then echo --all
+        elif git "$@" config --get-regexp '^remote\..*\.push$' >/dev/null 2>&1; then echo --branches; echo --tags
         elif [ "$(git "$@" config --get push.default 2>/dev/null)" = matching ]; then echo --branches
-        else git "$@" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null; fi
+        else head=HEAD; [ "$ref" = --default ] || head=${ref#--default=}
+          git "$@" rev-parse -q --verify "$head^{commit}" 2>/dev/null || git "$@" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null; fi
         continue
       fi
       if [ "$ref" = --branches ] || [ "$ref" = --all ] || [ "$ref" = --tags ]; then echo "$ref"; continue; fi

@@ -21,8 +21,10 @@ An unguarded line is owed a case, not first to cut.
 A skill's reference files (any other .md beside its SKILL.md, read where the SKILL.md links them) count as
 part of that skill for a citation of its parts and for a case's guard, never for its numbered steps.
 
-Every relative link in the repository's tracked Markdown names a file or folder that exists, so committed
-text never points a reader at something the commit doesn't hold.
+Every relative link in the repository's Markdown names a file or folder that exists, so committed text never
+points a reader at something the commit doesn't hold; an archived review under docs/reviews/ quotes other trees'
+links and is not read. Files are what a commit of the working tree would hold: tracked files, and untracked ones
+no ignore rule excludes, so a run before `git add` sees what CI will.
 
 Usage: python3 scripts/check_refs.py [--update]
 """
@@ -45,13 +47,25 @@ DASH = r"[–-]"
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
 
+# An archived review quotes text from the tree it reviewed, links included, which resolve only there.
+ARCHIVED = "docs/reviews/"
+
+
+def commit_files(root, *pattern):
+    """The files git would commit from root's working tree: tracked ones still present and untracked ones no
+    ignore rule excludes, so a local run reads the tree a commit would hold, as CI reads the commit."""
+    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", *pattern], cwd=root,
+                         capture_output=True, text=True, check=True).stdout.split()
+    return sorted({p for p in out if os.path.lexists(os.path.join(root, p))})
+
+
 def dead_links(root):
-    """Each relative link in a tracked Markdown file under root whose target doesn't exist, as
+    """Each relative link in a Markdown file under root, outside ARCHIVED, whose target doesn't exist, as
     "<file>: [text](target) names nothing". Links in code (fenced blocks, inline code) aren't read."""
-    files = subprocess.run(["git", "ls-files", "*.md"], cwd=root, capture_output=True, text=True,
-                           check=True).stdout.split()
     dead = []
-    for name in files:
+    for name in commit_files(root, "*.md"):
+        if name.startswith(ARCHIVED):
+            continue
         with open(os.path.join(root, name), encoding="utf-8") as f:
             text = re.sub(r"`[^`\n]*`", "", re.sub(r"(?ms)^\s*(```|~~~).*?^\s*\1", "", f.read()))
         for m in LINK.finditer(text):
@@ -150,10 +164,8 @@ def main(update):
     rules = numbered(texts["plumb"], "Rules")
     steps = {name: numbered(text, "Steps") for name, text in texts.items()}
     errors = []
-    listed = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True)
-    if listed.returncode == 0:
-        errors += [f"{p}: tracked at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, "
-                   "or add it there with what names it" for p in stray_root_files(listed.stdout.split())]
+    errors += [f"{p}: at the repository root, outside scripts/check_refs.py's ROOT_SET: remove it, ignore it, "
+               "or add it there with what names it" for p in stray_root_files(commit_files(ROOT))]
 
     sources = [(name, files[name], text) for name, text in texts.items()]
     for name, path in files.items():

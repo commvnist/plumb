@@ -1,6 +1,6 @@
 # Plumb: operate, retiring and erasing
 
-Part of plumb-operate, read before retiring a system, feature or store, or erasing data.
+Part of plumb-operate, read whole before retiring a system, feature or store, or erasing data.
 
 ## Retiring
 

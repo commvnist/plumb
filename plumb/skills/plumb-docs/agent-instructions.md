@@ -14,6 +14,6 @@ Part of plumb-docs, read whole before writing or changing an instruction file ag
 
 **Skills.**
 - Before writing one, collect real requests it must handle and the right result for each.
-- Its description, in the third person, opens with when to load it, in the words requests use, then what it does, then which neighbouring skill takes what it doesn't.
+- Its description, never in the first or second person ("Use for …" is fine, "I can …" or "You can …" isn't), opens with when to load it, in the words requests use, then what it does, then which neighbouring skill takes what it doesn't.
 - Its body holds only what an agent can't infer, one term per concept and one instruction per sentence. Text one kind of work needs goes in a file beside it, linked from its opening.
 - It is done once a fresh session, given only the saved file and one of those requests, reaches the right result, quoted under Verified.

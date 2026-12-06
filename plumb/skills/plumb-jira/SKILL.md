@@ -62,7 +62,7 @@ A comment does one job. It opens with the result as it stands, then gives its ki
 - **An update:** what changed, read from the commit, diff or run rather than the request, with its link; then what happens next, from whom.
 - **A blocker:** what blocks, who can clear it, and what they need.
 - **A question:** one question, and what it takes to answer it.
-- **A handoff:** the work as a ref others can fetch, its base, and the last check on its tip with its result; each step left, in order; each open question, assumption and choice with its recommendation.
+- **A handoff:** the work as a branch others can fetch, by name with its tip's full hash, its base, and the last check on its tip with its result; each step left, in order; each open question, assumption and choice with its recommendation.
 - **A review or test result:** the verdict, the commit or build it ran on, the evidence, and the defects filed.
 - **A decision made elsewhere:** what, by whom, what it beat and why as they gave it, its record if any, and what it changes here.
 - **A reopen:** what is still wrong, and where it was seen.
@@ -83,7 +83,7 @@ For readers outside engineering, say what changed for the people they answer for
 
 ## Links and evidence
 
-- Link only what lasts as long as the issue: a pull request, a commit by full hash, a release or tag, another issue by the tracker's own link type. Never link a branch, a chat message, or a run whose log expires.
+- Link only what lasts as long as the issue: a pull request, a commit by full hash, a release or tag, another issue by the tracker's own link type. Never link a chat message or a run whose log expires. A branch, which moves and may be deleted, appears only in a handoff, by name with its tip's full hash.
 - Quote evidence in the issue, within what its readers may see: the command, the commit and the output lines that decide it.
 - Attach only what can't be quoted, stating beside it what it shows.
 

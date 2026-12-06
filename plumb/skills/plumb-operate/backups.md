@@ -1,6 +1,6 @@
 # Plumb: operate, backups
 
-Part of plumb-operate, read before work on backups, restores, recovery targets, failover or a drill.
+Part of plumb-operate, read whole before planning or changing backups, restores, recovery targets, failover or a drill.
 
 ## Backups
 

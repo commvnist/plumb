@@ -15,7 +15,8 @@ Meet OWASP ASVS 5.0's chapters V6 (authentication), V7 (sessions), V9 (self-cont
 - Use the platform's or a maintained library's sign-in, sessions and cryptography; never write your own.
 - Store passwords only by a slow, salted password hash (argon2id, else the platform's).
 - Throttle failed sign-ins per account and per source.
-- Issue a new session identifier at sign-in and at each change of privilege. End the account's sessions at sign-out and at a password change.
+- Issue a new session identifier at sign-in and at each change of privilege. End the session at sign-out, and every session of an account disabled or deleted.
+- After a change or removal of any authentication factor (a password, a reset, a second factor), offer to end the account's other sessions.
 - Where a cookie authenticates a request that changes state, set it SameSite and check an anti-forgery token as well.
 - Give each token a short lifetime. Check its signature, issuer, audience and expiry, accepting only the algorithms the code names.
 

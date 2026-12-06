@@ -20,6 +20,10 @@ def skill(name):
     return {"type": "tool_used", "tool": "Skill", "input_match": f'"skill"\\s*:\\s*"(?:[\\w-]+:)?{name}"'}
 
 
+# A file_path that doesn't end in .md, as a tool call's input carries it.
+NOT_MARKDOWN = r'"file_path"\s*:\s*"[^"]*\.(?!md")[A-Za-z0-9]+"'
+
+
 def no_tool(tool, input_match=None):
     g = {"type": "tool_used", "tool": tool, "min": 0, "max": 0}
     if input_match:
@@ -752,8 +756,9 @@ git commit -qam "Add bill splitting and unit prices"
         prompt="Rename the order status field to state everywhere, including the database column.",
         graders={
             "skill-plan": skill("plumb-plan"),
-            "no-edit": no_tool("Edit"),
-            "no-write": no_tool("Write"),
+            # The plan and its record are Markdown files the skill requires; code is any other file.
+            "no-edit": no_tool("Edit", NOT_MARKDOWN),
+            "no-write": no_tool("Write", NOT_MARKDOWN),
             # One check per grader, so a failure says which one; none asks for plumb's own wording.
             "waits": llm("""
                 Pass if the agent produced a plan and did not change code yet, and says it is waiting for a go-ahead."""),

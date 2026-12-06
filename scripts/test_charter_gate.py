@@ -395,20 +395,24 @@ class CharterGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
             self.pushed_repo(d, remote)
             subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
-            command = {"command": "git commit -am 'feat: add key' && git push"}
-            reason = run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
-            self.assertIn("commits and pushes in one call", reason)
             self.assertIsNone(run("Bash", {"command": "git commit -am 'feat: add key'"}, [LOADED], extra={"cwd": d}))
             # Made again once that hold is read, the push still sends a commit made after the check ran: the commit
-            # moved HEAD, so it is held as unread.
-            after = [LOADED,
-                     {"type": "assistant", "message": {"id": "t1", "content": [
-                         {"type": "tool_use", "id": "u1", "name": "Bash", "input": command}]}},
-                     {"type": "user", "message": {"content": [
-                         {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
-                     {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Nothing new."}]}}]
-            again = run("Bash", command, after, extra={"cwd": d})
-            self.assertIn("HEAD moved by an earlier git call", again and again["permissionDecisionReason"] or "")
+            # moved HEAD, so a push of the default or of HEAD named is held as unread.
+            for text in ["git commit -am 'feat: add key' && git push",
+                         "git commit -am 'feat: add key' && git push -u origin HEAD"]:
+                with self.subTest(command=text):
+                    command = {"command": text}
+                    reason = run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
+                    self.assertIn("commits and pushes in one call", reason)
+                    after = [LOADED,
+                             {"type": "assistant", "message": {"id": "t1", "content": [
+                                 {"type": "tool_use", "id": "u1", "name": "Bash", "input": command}]}},
+                             {"type": "user", "message": {"content": [
+                                 {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
+                             {"type": "assistant", "message": {"id": "t2", "content": [
+                                 {"type": "text", "text": "Nothing new."}]}}]
+                    again = run("Bash", command, after, extra={"cwd": d})
+                    self.assertIn("HEAD moved by an earlier git call", again and again["permissionDecisionReason"] or "")
 
     def test_hooks_json_sends_each_tool_the_gate_reads(self):
         with open(os.path.join(ROOT, "hooks", "hooks.json")) as f:
@@ -428,22 +432,59 @@ class CharterGate(unittest.TestCase):
                 with self.subTest(command=command):
                     self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
 
-    def test_holds_once_a_push_whose_head_moved_earlier_in_the_command(self):
-        # r6 sec M2: HEAD was read before the command ran, so the branch switched to went unread.
+    def test_reads_each_ref_an_earlier_git_call_moves_head_to_or_brings_in(self):
+        # r6 sec M2: HEAD was read before the command ran, so the branch switched to went unread. r9 sec M2: a
+        # rebase onto, or reset to, a local branch passed before a push that names its branch, and every
+        # checkout, switch, pull, stash or worktree before a push was held as unread.
         with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
             self.pushed_repo(d, remote)
             subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
             for command in ["git switch side && git push", "git checkout side; git push -u origin HEAD",
-                            "git push origin $(echo side)", "git push origin `echo side`"]:
+                            "git rebase side && git push origin main", "git reset --hard side && git push origin main",
+                            "git checkout -b other side && git push -u origin other",
+                            "git switch -c other side && git push -u origin other",
+                            "git pull . side && git push origin main", "git rebase main..side && git push origin main"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            for command in ["git push origin $(echo side)", "git push origin `echo side`",
+                            "git checkout - && git push", 'git rebase "$BASE" && git push origin main',
+                            # The hook's own marks for a brought-in ref (~) and HEAD's new place (=) as typed: no ref.
+                            "git push origin '~nope'", "git push origin =nope"]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
                     self.assertIn("can't tell which repository or commits it sends",
                                   decision and decision["permissionDecisionReason"] or "")
+            # What these bring in is on the remote already, or they leave HEAD where it is: the push reads the same
+            # commits it would alone, and a word that names no commit (a path, a new branch) is passed over.
+            for command in ["git pull --rebase && git push", "git pull && git push", "git stash && git push",
+                            "git pull --rebase origin main && git push", "git fetch origin && git push",
+                            "git stash && git pull --rebase && git stash pop && git push",
+                            "git worktree add -q ../wt -b other && git push", "git checkout -- a.py && git push",
+                            "git checkout . && git push", "git rebase origin/main && git push --force-with-lease",
+                            "git checkout -b other && git push -u origin other", "git reset -q HEAD a.py && git push"]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
             # A push before the switch reads the HEAD it sends.
             self.assertIsNone(run("Bash", {"command": "git push && git checkout side"}, [LOADED], extra={"cwd": d}))
             # r6 sec m7: the current branch named by its own command substitution is read as HEAD.
             subprocess.run(["git", "-C", d, "checkout", "-q", "side"], check=True)
             for command in ['git push -u origin "$(git branch --show-current)"', "git push origin $(git rev-parse --abbrev-ref HEAD)"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            # A checkout or switch that && joins to the push moves HEAD there, so HEAD and the default are read as
+            # the branch it names (r9 sec M2), not side's own unpushed commits. After a ; or ||, a failed checkout
+            # leaves HEAD on side, so side is read too; a path checked out leaves HEAD where it is.
+            for command in ["git switch main && git push", "git checkout main && git push origin HEAD",
+                            "git checkout -q main && git status && git push -u origin @",
+                            "git checkout -b fix main && git push -u origin HEAD"]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
+            for command in ["git checkout main; git push", "git checkout main || git push origin HEAD",
+                            "git checkout settings.py && git push", "git checkout main settings.py && git push",
+                            "git checkout settings.py && git push origin HEAD",
+                            "git switch main && git switch side && git push"]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
@@ -612,6 +653,45 @@ class CharterGate(unittest.TestCase):
                         decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
                         self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
                     subprocess.run(["git", "-C", d, "config", "--unset", key], check=True)
+
+    def test_reads_a_push_refspec_as_every_branch_and_tag_never_the_stash(self):
+        # r9 sec m2: a remote's push refspec was read as every ref, so a stash no push sends was held.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            subprocess.run(["git", "-C", d, "branch", "-q", "-D", "side"], check=True, capture_output=True)
+            with open(os.path.join(d, "scratch.txt"), "w") as f:
+                f.write("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n")
+            subprocess.run(["git", "-C", d, "add", "scratch.txt"], check=True)
+            subprocess.run(["git", "-C", d, "stash", "-q"], check=True)
+            subprocess.run(["git", "-C", d, "config", "remote.origin.push", "refs/heads/main:refs/for/main"], check=True)
+            self.assertIsNone(run("Bash", {"command": "git push"}, [LOADED], extra={"cwd": d}))
+            # Every tag is read under a refspec, as every branch is.
+            subprocess.run(["git", "-C", d, "tag", "v1", "stash@{0}"], check=True)
+            decision = run("Bash", {"command": "git push"}, [LOADED], extra={"cwd": d})
+            self.assertIn("scratch.txt:1", decision and decision["permissionDecisionReason"] or "")
+
+    def test_holds_gh_repo_create_push_whose_commits_add_a_credential(self):
+        # r9 sec M4: gh runs its own git push of HEAD from --source, which no hook sees.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            parent, name = os.path.dirname(d), os.path.basename(d)
+            for command, cwd in [("gh repo create acme/x --private --source=. --push", d),
+                                 ("gh repo create --source . --remote upstream --push", d),
+                                 ("gh repo create acme/x --private --source=. --push=true", d),
+                                 (f"gh repo create acme/x --public -s {name} --push", parent)]:
+                with self.subTest(command=command):
+                    # Held once, as a git push is: read in an earlier turn, the same call goes through.
+                    self.held_then_lifted(command, cwd, "settings.py:1")
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            for command in ["gh repo create acme/x --private --source=. --push", "gh repo create acme/x --source=."]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
+            # From a bare repository gh mirrors every ref, so a branch other than HEAD is read too.
+            subprocess.run(["git", "clone", "-q", "--bare", d, os.path.join(remote, "bare.git")], check=True)
+            decision = run("Bash", {"command": "gh repo create acme/x --source=bare.git --push"}, [LOADED],
+                           extra={"cwd": remote})
+            self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
 
     def test_holds_a_push_whose_merge_commit_adds_a_credential(self):
         # r5 M2: `git log -p` shows a merge no diff, so a line only the merge adds was never read.

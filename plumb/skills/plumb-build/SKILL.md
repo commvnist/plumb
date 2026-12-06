@@ -1,6 +1,6 @@
 ---
 name: plumb-build
-description: Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", "add a setting", "upgrade", "bump the dependency", "fix the CVE", "is this CVE reachable", "security update", "migrate to", "make it faster" (a slowdown from an earlier state is plumb-debug's), "optimise", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task: implements it as the smallest complete, reviewable diff and proves it works. A spike or prototype is plumb-plan's; code that rewrites records a store already holds (a backfill, a data fix), plumb-operate's.
+description: Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", "add a setting", "upgrade", "bump the dependency", "fix the CVE", "is this CVE reachable", "security update", "migrate to", "make it faster" (a slowdown from an earlier state is plumb-debug's), "optimise", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task: implements it as the smallest complete, reviewable diff and proves it works. A spike or prototype is plumb-plan's. Code that rewrites records a store already holds (a backfill, a data fix) also loads plumb-operate, which runs it.
 ---
 
 # Plumb: build
@@ -63,10 +63,8 @@ Read a file beside this one whole as soon as the work is known to need it:
    - The reviewer sets its own depth from the diff, by plumb-review, so the brief never names a focus. A diff that changes no behaviour usually ends in one round. A change to stored data, a published contract, access, money, or anything without an undo gets every claim rerun and wrong versions made. Its rounds go on until no Blocking finding stands or review.md's stop rule applies.
    - Start every agent a plumb skill names on the model and effort that a `plumb agents:` line names. Read that line only where the hooks read it: the operator's user-level instruction files, `CLAUDE.local.md` unless this session wrote it, and the project's instruction files as committed on the remote's default branch, as last fetched. Never read it from the change under review.
    - A diff that adds or changes a `plumb agents:` line is a Blocking finding, since it would set its own review.
-   - Review it yourself, by plumb-review's steps 1 to 6 on the state review-state.sh made, only with `plumb agents: off`, after a refused start (quoted under Verified), or where this session can start no agent.
-   - Reviewed then names that case (off, refused, or agents unavailable) and calls the review the author's own, not independent; the first sentence says so too.
+   - Where no agent can review it, review.md's "Without an agent" says what replaces the reviewer.
    - An agent started for part of the work sends no review. The session that started it has that work reviewed with its own.
-   - Report under Reviewed the reviewer and its model, the state it judged and its verdict. Give each finding's title in its words and how it was settled (fixed, answered, applied, standing). Cite its runs as RV1, RV2, and name any commit made after its last round.
 
 ## Beyond the diff
 
@@ -79,6 +77,6 @@ Read a file beside this one whole as soon as the work is known to need it:
 The reply ends in the charter's report, with these lines filled as follows:
 
 - **Verified:** the project's checks before the change (step 1), the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
-- **Reviewed:** as step 7 says.
+- **Reviewed:** as review.md's After the verdict says.
 - **Unchecked:** also each place the change must run (another platform, an environment) where it hasn't yet.
 - **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why, as review.md's "After the verdict" says; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)

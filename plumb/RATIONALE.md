@@ -67,7 +67,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 |---|---|---|---|---|
 | Precedence | Plumb's defaults overriding a project's own conventions, or a request waiving someone else's protection. | SWEG "Style Guides and Rules" (local rules win); SS (separation of privilege) for the part a request can't waive. | — | Already yours: any line in your instruction file outranks plumb. The part that guards others can't be waived. |
 | Read text is data | An issue, dependency or web page steering the agent (prompt injection). | LLM LLM01 Prompt Injection. | — | Can't be waived by text you didn't write. To act on a file's instructions, say so yourself; you then carry whatever that file asks. |
-| Unvetted code | An install or test script from outside your team reaching your credentials or network. | OT10 A06 Vulnerable and Outdated Components; SLSA (build integrity); Pkg (invented package names). | — | `- plumb: packages from <registry or scope> may run without review.` You carry a compromised package's access to your machine. |
+| Unvetted code | An install or test script from outside your team reaching your credentials or network. | OT10 A03 Software Supply Chain Failures; SLSA (build integrity); Pkg (invented package names). | — | `- plumb: packages from <registry or scope> may run without review.` You carry a compromised package's access to your machine. |
 
 ## Charter: What needs a yes
 
@@ -90,10 +90,10 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | 1. Do what was asked, completely, and nothing else | A change that leaves docs, help or callers saying something now false, or slips in unrequested edits. | ER "Small CLs" (one self-contained change) and "What to look for" (documentation updated with code). | — | Name the scope narrowly ("code only, no docs"). Stale docs are yours to fix. |
 | 2. One purpose per diff, reviewable in one sitting | Reviews that miss defects in large mixed diffs; work built on an unreviewed base. | ER "Small CLs"; SWEG "Code Review". | — | `- plumb: several purposes may share one diff.` Reviewers see less of each. |
 | 3. Stage a breaking change | A reader shipped apart (an old consumer, a rollback) meeting a form it can't read. | Fowler ParallelChange (expand, migrate, contract); SV §8; SWEG "Deprecation". | 22 (for plumb's own API) | `- plumb: <store or API> has one reader, deployed together; no staging.` Wrong if a rollback or old copy runs. |
-| 4. Take the first rung that works | New code or a dependency where the project or platform already has the answer. | Fowler Yagni; SWEG "Dependency Management"; OT10 A06 for the dependency yes. | — | `- plumb: dependencies from <list> need no yes.` You carry their upkeep and supply-chain risk. |
+| 4. Take the first rung that works | New code or a dependency where the project or platform already has the answer. | Fowler Yagni; SWEG "Dependency Management"; OT10 A03 for the dependency yes. | — | `- plumb: dependencies from <list> need no yes.` You carry their upkeep and supply-chain risk. |
 | 5. Follow a convention wherever something depends on it | Breaking a format a tool parses, or code that reads unlike its neighbours. | SWEG "Style Guides and Rules"; ER "What to look for" (consistency). | — | Name the convention to drop in your instruction file. Tools that parse it break. |
 | 6. No speculative generality | Options and abstractions nobody uses; callers seeing whole records; standing credentials. | Fowler Yagni; API API3:2023 Broken Object Property Level Authorization; SS (least privilege); OCS Secrets Management. | — | Ask for the abstraction by name. You keep code no present need tests. |
-| 7. Give every input that can arrive a defined outcome | Injection and crashes from input nobody considered. | ASVS V1–V2; OT10 A03 Injection; SS (fail-safe defaults); PDV. | — | Can't be waived where the input comes from someone else; inside your own trust you may name inputs you won't handle. |
+| 7. Give every input that can arrive a defined outcome | Injection and crashes from input nobody considered. | ASVS V1–V2; OT10 A05 Injection; SS (fail-safe defaults); PDV. | — | Can't be waived where the input comes from someone else; inside your own trust you may name inputs you won't handle. |
 | 8. Prefer plain | Units whose interface leaks their workings, and facts kept in two places that drift. | Parnas; Ousterhout; HP (DRY). | — | Ask for the shape you want. Reviewers lose the default test. |
 | 9. Names carry meaning; comments carry what code can't show | Comments that narrate history or repeat code; TODOs that are never tracked. | ER "What to look for" (comments say why); Ousterhout (comments). | — | `- plumb: TODO comments without an issue are fine.` Untracked work is lost. |
 | 10. Fail loudly, early and with context | Swallowed errors; logs that leak secrets; errors that tell an attacker too much. | OCS Logging and Error Handling; CWE-209, CWE-532; HP ("Crash early"). | — | Name a path that must degrade quietly. Its failures need another signal. |
@@ -148,14 +148,14 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 6. Try to break it | The likeliest defect left untested by its author. | Myers (testing to find errors). | — | Not advised. |
 | 7. Have it reviewed before reporting | Errors hidden in the author's own reasoning reaching you unreviewed. | ER; SWEG "Code Review"; ABA (evaluator–optimizer). | 1, 2, 3 | `- plumb agents: off` (in a user-level file, `CLAUDE.local.md`, or on the project's default branch). The review is then the author's own. A diff that adds that line is Blocking. |
 | Beyond the diff | A build step drifting into pushes or deploys. | Charter, What needs a yes. | — | As there. |
-| review.md (brief, rounds, stop after round 3) | A reviewer primed by the author's summary; review rounds without end; a Should fix finding left unfixed sent to Waiting on as if it blocked; a prune for the review commit deleting the operator's dropped stash. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
+| review.md (brief, rounds, stop after round 3, without an agent) | A reviewer primed by the author's summary. A plan, doc or test change left unreviewed where no agent can start. Review rounds without end; a Should fix finding left unfixed sent to Waiting on as if it blocked; a prune for the review commit deleting the operator's dropped stash. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
 | calls-out.md | Calls with no deadline, retries that duplicate effects, unbounded growth. | SRE "Addressing Cascading Failures"; SRE "Handling Overload". | — | Name the bound you accept. |
 | operability.md | Code that fails unseen; settings without defaults or validation. | SRE "Monitoring Distributed Systems"; Twelve-Factor III (config). | — | Name a path with no signal. |
-| dependencies.md | Typosquatted or confused packages; unread licences; floating pins; a hijacked release's install script run at a bump. | SLSA; OT10 A06; SPDX; CWE-829. | — | Name pre-approved dependencies. |
+| dependencies.md | Typosquatted or confused packages; unread licences; floating pins; a hijacked release's install script run at a bump. | SLSA; OT10 A03; SPDX; CWE-829. | — | Name pre-approved dependencies. |
 | delivery.md | Pipelines running outside code with secrets; script injection through titles. | SLSA build track; GitHub's security hardening guide for Actions. | — | Name the pipeline exception; you carry its exposure. |
 | migrations.md | A migration that breaks the old code during deploy or rollback; long locks; a rebuild or down step claimed that the store's version or the runner contradicts. | Fowler ParallelChange; SWEG "Large-Scale Changes"; charter rule 13. | — | Accept downtime in the request. |
 | interfaces.md | Screens unusable by keyboard or screen reader. | WCAG 2.2 AA. | — | The project's or law's standard replaces it. |
-| access.md | Broken access control, weak sign-in and sessions, prompt leakage and unbounded model spend. | ASVS V6, V7, V8, V9, V11; OT10 A01; LLM LLM07, LLM10. | — | The project's security standard replaces ASVS. |
+| access.md | Broken access control, weak sign-in and sessions, prompt leakage and unbounded model spend. | ASVS V6, V7 (V7.4.1–V7.4.3 for ending sessions), V8, V9, V11; OT10 A01; LLM LLM07, LLM10. | — | The project's security standard replaces ASVS. |
 | messages.md | Webhooks forged or replayed; duplicates applied twice. | OCS (timing-safe comparison); Outbox. | — | Name a source that promises exactly-once. |
 
 ### plumb-test
@@ -194,7 +194,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 |---|---|---|---|---|
 | 1. Name the goal | Removing a shape that held a fix; missing callers a compiler can't see. | Fowler Refactoring. | — | Not advised. |
 | 2. Pin the behaviour | A refactor that silently changes behaviour. | Feathers (characterization tests, seams). | — | Accept unpinned behaviour by name. |
-| 3. Move in small steps | Long red stretches and fix-forward muddles. | Fowler Refactoring; Beck. | — | Ask for larger steps. |
+| 3. Move in small steps | Long red stretches and fix-forward muddles; an undo that loses earlier green steps, or has no commit to restore from where git's directory is read-only. | Fowler Refactoring; Beck; git docs (apply `-R`). | — | Ask for larger steps. |
 | 4. Send the change to the plumb-reviewer agent | As plumb-build step 7. | As there. | 3 | As there. |
 | What counts as behaviour | Renaming a stored or sent name as if it were internal. | Hyrum's Law; Fowler ParallelChange. | — | Not advised. |
 | Tool-made changes | Hand edits hidden in a formatter's commit. | git docs (blame.ignoreRevsFile); SWEG "Large-Scale Changes". | — | Not advised. |
@@ -221,9 +221,9 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 3. Ask what can go wrong | Designs that fail under load, attack or a data-subject request. | Shostack (STRIDE); SRE "Addressing Cascading Failures"; GDPR Art. 5, 17, 25. | — | Accept a named risk; it is listed as yours. |
 | 4. Sequence the diffs | A long branch that can't ship part way. | Cockburn (walking skeleton); Fowler "Feature Toggles". | — | Not advised. |
 | 5. Have it reviewed | A plan's gaps found only in code. | ER. | 3 | As plumb-build step 7. |
-| 6. Get the yes, then keep the plan current | Code built on an unapproved or stale plan. | MADR (status). | — | Under plumb-auto the request is the yes once review allows. |
+| 6. Get the yes, then keep the plan current; the plan's own commit | Code built on an unapproved or stale plan; a yes on an uncommitted plan that names no fixed text. | MADR (status); charter, A yes (commits by hash). | — | Under plumb-auto the request is the yes once review allows. |
 | records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 17 | The project's record format replaces MADR. |
-| staging.md | Removals that break unseen callers; a response key emptied when the old column stops being written; a constraint or down step assumed, not run. | Fowler ParallelChange; SWEG "Deprecation"; RFC 8594 (Sunset header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
+| staging.md | Removals that break unseen callers; a response key emptied when the old column stops being written; a constraint or down step assumed, not run. | Fowler ParallelChange; SWEG "Deprecation"; RFC 8594 (Sunset header); RFC 9745 (Deprecation header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
 | spikes.md, tracker.md | Spike code shipped; estimates read as commitments. | plumb's own judgement: an estimate is only as good as the history behind it. | — | Not advised. |
 
 ### plumb-ship
@@ -241,7 +241,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 9. Record what changes for users | A changelog that lists commits; a wrong version bump. | KAC 1.1; SV 2.0. | 22, 23 (plumb's own releases) | The project's scheme replaces both. |
 | 10. Keep the issue current | Issues closed by a merge before the fix is verified. | plumb's own judgement: an issue is read later by someone with only the issue. | — | Not advised. |
 | history.md | Merging what never ran its checks; rewriting shared history. | git docs; SWEG "Version Control and Branch Management". | — | A bypass needs a yes naming it. |
-| releases.md | Releases nobody can trace to source; early disclosure in a security release, a hotfix or a backport. | SLSA; SV; CVD (embargo); charter rule 17. | 5, 23 | The project's release process replaces it. |
+| releases.md | Releases nobody can trace to source; early disclosure in a security release, a hotfix or a backport. | SLSA; SV; CVD (embargo); GHPF (a private fork runs no CI and skips protection); charter rule 17. | 5, 23 | The project's release process replaces it. |
 
 ### plumb-operate
 
@@ -254,8 +254,8 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | Signals and thresholds | Thresholds that fire on noise or miss real harm. | SRE "Monitoring Distributed Systems" (four golden signals). | — | Name your own thresholds. |
 | Changing a live system | Data fixes that skip side effects; infrastructure applied unlike its dry run; certificate outages. | Morris (infrastructure as code); 800-57 (key lifetimes); ITIL change enablement. | — | The project's change process adds to it. |
 | alerts.md | Pages on noise; alerts that miss a fast burn. | SRW "Alerting on SLOs"; SRW "Implementing SLOs". | — | The project's thresholds replace them. |
-| backups.md | Backups that were never restored; backups whose keys were lost with production. | 800-34 (§3.4.2); SRE "Data Integrity". | — | Not advised. |
-| runbooks.md | Mitigation delayed for diagnosis; a leaked secret left valid; a yes given to one runbook text covering another, or an irreversible step run under it. | 800-61r3; SRE "Managing Incidents"; SRE "Postmortem Culture"; SRW ch. 8; LLM LLM06. | — | The project's incident process replaces it. |
+| backups.md | Backups that were never restored; backups whose keys were lost with production. | 800-34 (§3.4.1 Backup and Recovery, §3.4.2 Backup Methods and Offsite Storage); SRE "Data Integrity". | — | Not advised. |
+| runbooks.md | Mitigation delayed for diagnosis; a leaked secret left valid; a yes given to one runbook text covering another, or an irreversible step run under it. | 800-61r3; SRE "Managing Incidents"; SRE "Postmortem Culture"; SRW ch. 9 "Incident Response"; LLM LLM06. | — | The project's incident process replaces it. |
 | retiring.md | Removed systems whose names are reclaimed; erasure that misses copies. | GDPR Art. 17; SWEG "Deprecation". | — | Retention rules and legal holds outrank it. |
 
 ### plumb-docs
@@ -275,6 +275,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
+| Opening: an explanation changes nothing | A run that edits the operator's uncommitted work or leaves caches in their tree, unseen by `git status --porcelain`, which reports each path's state, not its content, and omits ignored files. | git docs (status `--porcelain`, `--ignored`); charter, What needs a yes (the operator's uncommitted work). | — | Not advised. |
 | 1. Take scope and depth from the question | An onboarding answer that never ran the tests. | plumb's own judgement: the scope is the question asked. | — | Ask for the depth you want. |
 | 2. Read before explaining | Reasons invented when a record states them. | Nygard. | — | Not advised. |
 | 3. Trace one real case | Explanations in the abstract that are wrong for real values. | plumb's own judgement: one concrete trace can be checked; a summary can't. | — | Ask for an overview instead. |
@@ -300,7 +301,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 1. Set the scope | Security depth unmatched to what the system holds. | ASVS (levels). | — | The project's standard replaces ASVS. |
 | 2. Run the project's checks once | Repeated suite runs per area. | plumb's own judgement: one run is enough evidence for every step. | — | Not advised. |
 | 3. Split what one pass can't hold | An audit that skims a large repository. | ABA (orchestrator–workers). | 1, 3 | `plumb agents: off` audits area by area in one session. |
-| 4. Audit the code | Security findings by pattern instead of by standard. | ASVS 5.0; OT10; SLSA. | — | The project's standard. |
+| 4. Audit the code | Security findings by pattern instead of by standard. | ASVS 5.0; OT10; Scorecard (Token-Permissions, Dangerous-Workflow, Pinned-Dependencies); SLSA (provenance). | — | The project's standard. |
 | 5. Audit the tests | Gaps judged by coverage; quarantined tests forgotten; a whole suite rerun thousands of times to bound one rate. | DLS; SWEG "Testing Overview"; HL (shuffled runs bound order dependence, not a rate). | — | Name a larger run count. |
 | 6. Price the debt | Debt ranked by smell rather than cost. | Fowler TechnicalDebt; Tornhill (change frequency). | — | Not advised. |
 | 7. Grade, rank and confirm | An auditor's unrepeated run presented as confirmed. | CVSS; plumb's own judgement for the grades. | — | The project's severity scale. |
@@ -367,7 +368,8 @@ These rest on plumb's own judgement, each with its reason in its row:
 | Fowler | Martin Fowler: *Refactoring*, 2nd ed. (2018), <https://refactoring.com/>; bliki and articles at <https://martinfowler.com/> (Yagni, ParallelChange, TechnicalDebt, CanaryRelease, "Mocks Aren't Stubs", "Eradicating Non-Determinism in Tests", "Feature Toggles") |
 | GDPR | Regulation (EU) 2016/679, <https://eur-lex.europa.eu/eli/reg/2016/679/oj> |
 | GDS | Google developer documentation style guide, <https://developers.google.com/style> |
-| git docs | <https://git-scm.com/docs> (bisect, range-diff, rebase, blame) |
+| GHPF | GitHub Docs, "Collaborating in a temporary private fork to resolve a repository security vulnerability", read 2026-12-06, <https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork> |
+| git docs | <https://git-scm.com/docs> (bisect, range-diff, rebase, blame and `blame.ignoreRevsFile`, status, apply) |
 | HL | Hanley and Lippman-Hand, "If nothing goes wrong, is everything all right?", *JAMA* 249(13), 1983 |
 | HP | Hunt and Thomas, *The Pragmatic Programmer* (1999) |
 | Hyrum's Law | <https://www.hyrumslaw.com/> |
@@ -387,14 +389,16 @@ These rest on plumb's own judgement, each with its reason in its row:
 | OCS | OWASP Cheat Sheet Series, <https://cheatsheetseries.owasp.org/> |
 | Outbox | Chris Richardson, "Pattern: Transactional outbox", <https://microservices.io/patterns/data/transactional-outbox.html> |
 | Ousterhout | John Ousterhout, *A Philosophy of Software Design* (2018) |
-| OT10 | OWASP Top 10:2021, <https://owasp.org/Top10/2021/> |
+| OT10 | OWASP Top 10:2025, <https://owasp.org/Top10/2025/> |
 | Parnas | David Parnas, "On the Criteria To Be Used in Decomposing Systems into Modules", *CACM* 15(12), 1972 |
 | PCI DSS 4.0 | Requirement 6.2.3.1, review of custom code by someone other than its author |
 | PDV | Alexis King, "Parse, don't validate" (2019), <https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/> |
 | Pkg | Spracklen et al., "We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs", USENIX Security 2025 |
 | QC | Claessen and Hughes, "QuickCheck", ICFP 2000 |
 | RFC 8594 | The Sunset HTTP Header Field, <https://www.rfc-editor.org/rfc/rfc8594> |
+| RFC 9745 | The Deprecation HTTP Response Header Field, <https://www.rfc-editor.org/rfc/rfc9745> |
 | SPDX | SPDX License List, <https://spdx.org/licenses/> |
+| Scorecard | OpenSSF Scorecard checks, read 2026-12-06, <https://github.com/ossf/scorecard/blob/main/docs/checks.md> |
 | SLSA | Supply-chain Levels for Software Artifacts v1.0, <https://slsa.dev/spec/v1.0/> |
 | SRE | Google, *Site Reliability Engineering* (2016), <https://sre.google/sre-book/table-of-contents/> |
 | SRW | Google, *The Site Reliability Workbook* (2018), <https://sre.google/workbook/table-of-contents/> |

@@ -86,10 +86,10 @@ BREAKING CHANGE: <what callers must change>
   - Take the reason for the change only from the request, an issue or the code, never inferred beyond them. Where none gives it, the body says what changed for whom, and Waiting on asks for the reason if it matters.
   - It cites a commit by 12 or more hash characters and its subject, a file by its path, anything else by a link that lasts.
 - **Footers** hold only what a tool reads: `BREAKING CHANGE:`, and `Refs:` or a closing keyword.
-- **The commit a fault came from** is named in the body. Use a `Fixes:` trailer for it only where the project's history does, since GitHub and GitLab read `Fixes` as a closing keyword.
+- **The commit a fault came from** is named in the body. Use a `Fixes:` trailer for it only where the project's history does, since a footer holds only what a tool reads.
 - **A fixup commit** keeps git's `fixup!` subject and no body.
 
-Before the first body, find which text stands in history after the merge: from the project's rules, else the host's merge settings, else by asking.
+Before the first body, find which text stands in history after the merge: from the project's rules, else the host's merge settings. Where neither can be read (no host yet), write both the commit bodies and the description to carry the record, under Assumed.
 - Where the squash takes the pull request description, the description carries the record. Branch commit bodies give only what the reviewer needs.
 - Where the squash takes the commit messages, or the merge keeps commits, the commit bodies carry the record.
 
@@ -141,7 +141,7 @@ Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Lea
 - Each `##` part holds what the report line of that name holds. Why and Verified always appear; leave out any other part with nothing in it.
 - Write the Part line only for one step of a plan that spans several pull requests, stating what it leaves undone as a fact, never a promise. A single pull request links the issue or design doc it implements, and no plan.
 - Write Where to start only where a reviewer meets more than one part to read separately.
-- Every other part reads true in history after the merge, since a squash may take the description as its body.
+- Every other part reads true in history after the merge, since a squash may take the description as its body. A Verified line's branch commit stays true there, since the host keeps the pull request's commits.
 
 ## Changelog and version
 

@@ -5,7 +5,9 @@ when a static check fails.
 
   python3 _fast/run.py --judge <the strongest model> [--base origin/main] [--runs 6] \
       [--model claude-haiku-5-5 --model claude-sonnet-5-5] [--baseline DIR] [--dry-run]
-  python3 _fast/run.py --static-only   (every check CI runs, and nothing else; CI calls this)
+  python3 _fast/run.py --static-only [--pr-title TITLE [--pr-labels "a b"] [--base origin/main]]
+      (every check CI runs on a push, and nothing else; CI calls this. A pull request's changelog check,
+      scripts/release.py --check-pr, runs only on a pull request in CI, and here only given --pr-title.)
 
 Run from plumb/evals. Main is the plugin text at --base; new is the working tree. Both arms run the working
 tree's cases, so a case changed with the wording judges both the same way.
@@ -40,8 +42,9 @@ EVALS = os.path.dirname(HERE)
 PLUGIN = os.path.dirname(EVALS)
 ROOT = os.path.dirname(PLUGIN)
 MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"]
-# Every check CI runs, and CI runs this list (--static-only), so the two can't differ; a new
-# scripts/test_*.py joins by its name.
+# Every check CI runs on a push, and CI runs this list (--static-only), so the two can't differ; a new
+# scripts/test_*.py joins by its name. A pull request adds release.py's check of its title, labels and changelog
+# (static's pr_title).
 STATIC = [["python3", "scripts/lint_skills.py"], ["python3", "scripts/check_refs.py"],
           ["python3", "plumb/evals/_fixtures/write_cases.py", "--check"],
           ["python3", "scripts/build_codex.py", "--check"]] + [
@@ -68,9 +71,26 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, cwd=kw.pop("cwd", ROOT), text=kw.pop("text", True), **kw)
 
 
-def static():
-    """Runs every static check; returns the ones that failed."""
-    failed = []
+def pr_check(title, labels, base):
+    """The changelog job CI runs on a pull request (.github/workflows/check-refs.yml), for this title, labels and
+    base; returns the command if it failed, else None. Without a title it says it didn't run."""
+    cmd = ["python3", "scripts/release.py", "--check-pr", base]
+    if title is None:
+        print(f"not run: {' '.join(cmd)}, which CI runs only on a pull request; add --pr-title '<its title>' "
+              "[--pr-labels '<its labels>'] [--base <its base>] to run it here")
+        return None
+    done = sh(cmd, capture_output=True, env=dict(os.environ, TITLE=title, LABELS=labels))
+    print(f"{'ok  ' if done.returncode == 0 else 'FAIL'} TITLE={title!r} LABELS={labels!r} {' '.join(cmd)}")
+    if done.returncode:
+        print((done.stdout + done.stderr).strip())
+        return " ".join(cmd)
+    return None
+
+
+def static(pr_title=None, pr_labels="", base="origin/main"):
+    """Runs every static check, and the pull request's changelog check where a title is given; returns the ones
+    that failed."""
+    failed = [f for f in [pr_check(pr_title, pr_labels, base)] if f]
     for cmd in STATIC:
         cwd = os.path.join(ROOT, "plumb", "evals") if "write_cases.py" in cmd[1] else ROOT
         args = [cmd[0], os.path.relpath(os.path.join(ROOT, cmd[1]), cwd)] + cmd[2:]
@@ -263,10 +283,13 @@ def main():
     ap.add_argument("--full", action="store_true", help="select every case")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--static-only", action="store_true", help="run only the static checks, as CI does")
+    ap.add_argument("--pr-title", help="also run the changelog check CI runs on a pull request "
+                    "(scripts/release.py --check-pr against --base) for this title")
+    ap.add_argument("--pr-labels", default="", help="the pull request's labels, space-separated, with --pr-title")
     a = ap.parse_args()
     models = a.model or MODELS
 
-    failed = static()
+    failed = static(a.pr_title, a.pr_labels, a.base)
     if a.static_only:
         sys.exit(1 if failed else 0)
     s = affected.select(affected.read_tree(a.base), affected.read_tree(), affected.load_cases(),

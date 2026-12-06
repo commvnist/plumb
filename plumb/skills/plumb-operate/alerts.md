@@ -1,6 +1,6 @@
 # Plumb: operate, alerts
 
-Part of plumb-operate, read before work on signals, alerts, objectives, error budgets, on-call or capacity.
+Part of plumb-operate, read whole before work on signals, alerts, objectives, error budgets, on-call or capacity.
 
 ## Signals
 

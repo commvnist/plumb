@@ -89,7 +89,7 @@ A reply whose skill gives no template ends with these lines, in this order:
 - **Assumed:** A1. <title>: <each reading taken without asking, the costliest to be wrong first: the reading, its support, where the work rests on it, and what changes if it is wrong>
 - **Risk and way back:** <each outcome the change alters, old → new, and who meets it, never a rating; how it is undone at each point it will pass (merge, release, data written), what the undo discards, and past which point it can't be>
 - **Verified:** <each run, lettered V1, V2, … in the Evidence form>
-- **Reviewed:** <the independent review, as plumb-build's step 7 reports it, else why none ran>
+- **Reviewed:** <the independent review, as plumb-build's review.md reports it, else why none ran>
 - **Unchecked:** <what the change touches that no run exercised; never a run a loaded skill or the request requires: make it, or name its skip under Decided>
 - **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
 - **Waiting on:** <next n>. <title>: <only what the work stopped for: the step shown whole as a yes needs it, or the question; the recommended answer and why> (or none)

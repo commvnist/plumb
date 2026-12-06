@@ -1,6 +1,6 @@
 The plumb plugin is installed. Before acting on any software engineering request, however small, load the `plumb` skill (the charter) whole. As the work reaches each phase below, named in the request or not, load that phase's skills in one batch before acting on it, and follow them:
 - deciding what to build or how (requirements, a design, a choice between options or tools, a decision record, a threat model, a deprecation, a test strategy, a spike or prototype): plumb-plan;
-- writing or changing code, its tooling or its dependencies, or judging whether a vulnerability reaches it: plumb-build with plumb-test;
+- writing or changing code (a backfill's or data fix's too, beside plumb-operate), its tooling or its dependencies, or judging whether a vulnerability reaches it: plumb-build with plumb-test;
 - writing or judging tests: plumb-test;
 - a bug, failure, flaky test, leak, rise in cost, or slowdown from an earlier state: plumb-debug with plumb-test and plumb-build;
 - restructuring without changing behaviour: plumb-refactor with plumb-test;

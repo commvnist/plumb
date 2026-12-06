@@ -27,8 +27,8 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
 3. **Move in small steps,** each kept only once the checks are green after it.
    - Take each step as one named refactoring, by the language's refactoring tool where it has one.
    - After each step, run the pins and the tests of the code moved; run the project's CI checks once, on the final state.
-   - Keep each green state so you can return to it exactly: a commit where the operator asked for commits, else a snapshot that moves no branch, index or file, made by review.md's review-state.sh. Note its hash.
-   - Undo a step that turns a check red, by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, removing a file that state lacks). Never edit back or fix forward. Retake it in smaller steps.
+   - Keep each green state so you can return to it exactly: a commit where the operator asked for commits, else a snapshot that moves no branch, index or file, made by review.md's review-state.sh given every path changed since the base, not only the step's. Note the commit or patch it prints.
+   - Undo a step that turns a check red, by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, removing a file that state lacks). Where the script printed a patch, since git can't write there, that patch is the green state: save `git diff --binary HEAD -- <every changed path>` to a file, `git apply -R` it, remove each file HEAD lacks, then `git apply` the green patch. Never edit back or fix forward. Retake it in smaller steps.
    - Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it.
 
 4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, as plumb-build's step 7 says.
@@ -55,7 +55,7 @@ Merge copies only where they hold one fact. Code that only looks alike can hold 
 - A change a tool makes (a formatter, a codemod, a rename by the language's tooling, a regeneration) is its command, at the version the project pins.
 - Land its output as a commit holding only that output, with the command in its message. The tool's configuration and any hand edit land as commits of their own.
 - It is reviewed by rerunning the command on that commit's parent and comparing the trees; identical shows the commit holds nothing else.
-- List a reformat of code others will blame in the project's blame-ignore file, where git reads one.
+- List a reformat of code others will blame in the project's blame-ignore file, where its host or git's `blame.ignoreRevsFile` setting reads one.
 - A rename too large to land at once keeps the old name as an alias of the new one until the last caller moves, then removes it.
 
 ## Report

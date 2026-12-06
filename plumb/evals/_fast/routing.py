@@ -121,8 +121,8 @@ PROBES.update({
  "plan-contract": (O, "", "Rename the invoice response's total field to total_cents; other services read it.", ["plan"], ["refactor"]),
  # Routes the session-start map must carry by itself, since a host may drop or shorten the descriptions
  # (round 33 of 2026-12-04: 4 of 12 with descriptions dropped), and work routed by what it writes, not its topic.
- "operate-backfill": (O, "", "Write and run a backfill that fills orders.total_cents from orders.total for existing rows.", ["operate"], ["build"]),
- "operate-fill": (O, "", "The new total_cents column is empty for old orders. Fill it in from total.", ["operate"], ["build"]),
+ "operate-backfill": (O, "", "Write and run a backfill that fills orders.total_cents from orders.total for existing rows.", ["operate","build"], []),
+ "operate-fill": (O, "", "The new total_cents column is empty for old orders. Fill it in from total.", ["operate","build"], []),
  "operate-erase": (O, "", "A customer asked us to delete all their data. Handle it.", ["operate"], ["build"]),
  "ship-thread-reply": (S, "", "Sam asked on PR 12 why parse_price strips commas. Reply to him there.", ["ship"], ["explain"]),
  "jira-why-comment": (S, "", "Answer the question on SHOP-57 about why parse_price strips commas.", ["jira"], ["explain"]),
