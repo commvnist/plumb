@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 7.0.0 - 2026-12-06
+
+[Changes since v6.1.0](https://github.com/commvnist/plumb/compare/v6.1.0...v7.0.0)
 
 ### Removed
 - Breaking: the report labels Read first, Goal, Steps, Intent, Tests, Unknowns, Fix first and Delete are gone; each one's content has a new home. Read first → nothing in a reply; in a pull request description, a `## Where to start` heading, written only where a reviewer meets several parts to read. Goal → the plan document's Problem and Requirements and acceptance criteria parts, and the plan reply's Why line. Steps → the plan document's Steps part, one `S<n>.` line per diff. Intent → a review's first Assumed item, `A1. Intent:`. Tests → the audit reply's body, which gives the counts kept, merged, rewritten, deleted, gaps, skipped and flaky. Unknowns → the plan document's Open questions part; in the plan reply, Waiting on for each question you answer, with a recommended answer, and Unchecked for each a read, spike or step settles. Fix first → an audit's Blocking and Should fix lines, by the audit's grades. Delete → a finding under Should fix or Suggestions (dead code is graded Suggestion), each with the search that shows it unused.
