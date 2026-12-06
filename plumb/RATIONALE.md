@@ -23,11 +23,11 @@ Two limits apply:
 - No request waives a rule that protects someone other than you: other people's secrets and data, and a control that depends on independence. To change those, change plumb itself (fork it, or propose the change by [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - A rule not followed as written is named under Decided in the report, with what it gave way to, so an overturn stays visible.
 
-The bar every rule answers to is the charter's opening: work that is correct, every claim resting on a run a skeptic can repeat, every choice naming what it beat ([ADR 17](../docs/adr/0017-the-north-star-is-the-bar.md)). A change to plumb's own text lands on cited authority plus before/after samples of real output ([ADR 21](../docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md), [ADR 24](../docs/adr/0024-proof-covers-behaviour-as-well-as-format.md)); this file is where that authority is collected.
+The bar every rule answers to is the charter's opening: work that is correct and shows it ([ADR 30](../docs/adr/0030-the-bar-is-correct-and-shows-it.md), superseding ADR 17). Every claim rests on a run or read a skeptic can repeat, and every choice names the strongest alternative and why it lost. A change to plumb's own text lands on cited authority plus before/after samples of real output ([ADR 21](../docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md), [ADR 24](../docs/adr/0024-proof-covers-behaviour-as-well-as-format.md)); this file is where that authority is collected.
 
 ## Decision records
 
-ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite only records that stand.
+ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below cite only records that stand.
 
 | ADR | Title | Status |
 |---|---|---|
@@ -47,7 +47,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | [14](../docs/adr/0014-the-gate-fits-the-change.md) | The gate fits the change | Superseded by ADR 21 |
 | [15](../docs/adr/0015-the-fast-tier-is-the-default-gate.md) | The fast tier is the default gate | Superseded by ADR 21 |
 | [16](../docs/adr/0016-an-addition-is-judged-by-its-own-case.md) | An addition is judged by its own case | Superseded by ADR 21 |
-| [17](../docs/adr/0017-the-north-star-is-the-bar.md) | The north star is the bar for every rule, step and format | Accepted |
+| [17](../docs/adr/0017-the-north-star-is-the-bar.md) | The north star is the bar for every rule, step and format | Superseded by ADR 30 |
 | [18](../docs/adr/0018-one-label-list-for-every-format.md) | One label list, in one order, for every output format | Superseded by ADR 27 |
 | [19](../docs/adr/0019-a-posted-review-is-a-comment.md) | A review posted to the host is a comment unless the operator says otherwise | Accepted |
 | [20](../docs/adr/0020-running-systems-and-docs-have-their-own-skills.md) | Operating a running system and writing docs each have their own skill | Accepted |
@@ -60,6 +60,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | [27](../docs/adr/0027-the-reply-ends-with-one-numbered-menu.md) | The reply ends with one numbered menu | Superseded by ADR 28 |
 | [28](../docs/adr/0028-a-menu-number-names-one-item-all-session.md) | A menu number names one item for the whole session | Superseded by ADR 29, which restates its numbering |
 | [29](../docs/adr/0029-thirteen-report-labels.md) | Thirteen report labels, with Should fix for findings left unfixed | Accepted |
+| [30](../docs/adr/0030-the-bar-is-correct-and-shows-it.md) | The bar is work that is correct and shows it | Accepted |
 
 ## Charter: Who decides
 
@@ -113,7 +114,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 |---|---|---|---|---|
 | A defect in what this work wrote is part of done | A known defect in new code passed off as a suggestion. | ER "The Standard of Code Review" (no change that worsens code health). | — | Accept it under Waiting on as a known defect. |
 | Code in any phase meets plumb-build's standards, reviewed independently | Spike or debug code skipping the bar and the review. | ER; ABA (evaluator–optimizer). | 3 | `plumb agents: off` makes the review the author's own, said in the first sentence. |
-| A choice expensive to reverse goes through plumb-plan and a record | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | 17 | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
+| A choice expensive to reverse goes through plumb-plan and a record | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | 30 | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
 | Asking | Questions a read could answer; guesses where a wrong one is costly. | plumb's own judgement: every question costs you a round, every costly guess costs rework. | 25 (asks only at the push) | Say "ask before every assumption". Work stops more often. |
 | When challenged | Folding to pushback without checking, or defending an error. | Agans ("Quit thinking and look"); Zeller. | — | Insist after the evidence is shown; it is redone as yours, under Decided. |
 
@@ -124,7 +125,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | Order (result sentence first) | The outcome buried under process. | BLUF (US Army AR 25-50). | — | Ask for another shape for one reply; the end-of-turn check names the exception. |
 | Labels, in one order | Each skill naming and placing the same fact differently. | Nielsen heuristic 4 (consistency); BLUF. | 29 (18, 27 and 28 superseded) | A project template outranks it; `- plumb: <template>` in your instruction file. |
 | Form | Bold scattered through text; empty lines padding the reply. | plumb's own judgement: a fixed form lets the hook and the reader find each line. | 29 | Same as Labels. |
-| Plain words | Replies that only someone who read plumb can follow. | GDS (plain language). | 17 | Ask for the terms you prefer in a reply. |
+| Plain words | Replies that only someone who read plumb can follow. | GDS (plain language). | 30 | Ask for the terms you prefer in a reply. |
 | Artifacts | Documents and pull requests losing the parts their format sets. | KAC, MADR, CC and the project's own templates for each format. | 18 superseded by 27, then 28, then 29 | The project's template wins where it has one. |
 | Numbering | "Do 2" naming a different item from one reply to the next, or two items in one reply when each line restarts at 1 (3 of 6 sampled replies, docs/reviews/2026-12-06-rebuild/r8-agent.md, M4). | plumb's own judgement, tested in samples; the inline example follows Anthropic's prompt guidance that examples steer more than descriptions. | 29 (restating 28) | Not advised; numbers are how you answer. |
 | Text to send | Text approved in summary and sent in another form. | plumb's own judgement: a yes covers only text shown whole. | — | Not advised. |
@@ -217,12 +218,12 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
 | 1. State the goal as outcomes | Building the wrong thing; requirements nobody can test. | Adzic. | — | Not advised. |
-| 2. Decide only what is expensive to reverse, in the open | Hidden one-way choices; ceremony for cheap ones. | Bezos; MADR; Nygard. | 17 | `- plumb: decision records live in <place>, in <format>.` |
+| 2. Decide only what is expensive to reverse, in the open | Hidden one-way choices; ceremony for cheap ones. | Bezos; MADR; Nygard. | 30 | `- plumb: decision records live in <place>, in <format>.` |
 | 3. Ask what can go wrong | Designs that fail under load, attack or a data-subject request. | Shostack (STRIDE); SRE "Addressing Cascading Failures"; GDPR Art. 5, 17, 25. | — | Accept a named risk; it is listed as yours. |
 | 4. Sequence the diffs | A long branch that can't ship part way. | Cockburn (walking skeleton); Fowler "Feature Toggles". | — | Not advised. |
 | 5. Have it reviewed | A plan's gaps found only in code. | ER. | 3 | As plumb-build step 7. |
 | 6. Get the yes, then keep the plan current; the plan's own commit | Code built on an unapproved or stale plan; a yes on an uncommitted plan that names no fixed text; the plan's commit sweeping in work the operator staged, or switching their checkout to reach a branch. | MADR (status); charter, A yes (commits by hash); plumb-ship step 2 (how the commit is made). | — | Under plumb-auto the request is the yes once review allows. |
-| records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 17 | The project's record format replaces MADR. |
+| records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 30 | The project's record format replaces MADR. |
 | staging.md | Removals that break unseen callers. A response key emptied when the old column stops being written; a constraint or down step assumed, not run. A backfill of missing values only, which leaves a record stale where an old writer changed it. A backfill that maps the old form to the new to find stale records, rewriting what the new code wrote right where that mapping loses information. Reads moved while an old writer can still make a record stale; a renamed column without the old one's constraints. | Fowler ParallelChange; RDB (Rename Column and Split Column: a synchronisation trigger, or both written, during the transition); SWEG "Deprecation"; RFC 8594 (Sunset header); RFC 9745 (Deprecation header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
 | spikes.md, tracker.md | Spike code shipped; estimates read as commitments. | plumb's own judgement: an estimate is only as good as the history behind it. | — | Not advised. |
 

@@ -44,7 +44,7 @@ A *hold* is a hook refusing one tool call (an edit, a commit or a push) with a n
 | Reminder after a push: once, to offer to record what was costly to learn | works | needs a step (hooks trusted); untested, same transcript caveat | does nothing: no transcript is given |
 | End-of-turn check: sends a reply back once for an AI credit in text to paste, a label out of form or order, a menu numbered wrong, or a missing review | works | needs a step (hooks trusted); untested | untested |
 | Agents | work | need a step: copy `plumb/codex/agents/*.toml`; not read-only there | work, reading their skills from the path they are sent |
-| The work's record, the review of each change, and plumb-auto's worktree and commits, under `.git` | work | need a step: Codex's workspace sandbox keeps `.git` read-only, so allow writes to it in your permissions profile, or approve each; without it the review judges a patch outside the repository instead; untested | work |
+| The work's record, the review of each change, and the work's worktree and commits, under `.git` | work | need a step: Codex's workspace sandbox keeps `.git` read-only, so allow writes to it in your permissions profile, or approve each; without it the review judges a patch outside the repository instead; untested | work |
 
 Where a host can't run plumb's session hook, or reloads nothing after a compaction, put this line in your own user-level instruction file (`~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`). Keep it out of a project's shared file, where it would tell teammates without plumb to load skills they don't have. It points at the installed plugin, so it needs no copying after an update:
 
@@ -77,7 +77,7 @@ To keep your tool from adding its own co-author line or "Generated with" footer,
 
 #### Keeping an AI credit
 
-Where your organisation requires a credit line (a `Co-Authored-By:` trailer naming the tool, say), a tool's own attribution setting doesn't count as asking for it. Put this line in the project's AGENTS.md or CLAUDE.md, committed on the default branch, or in your user-level instruction file:
+Where your organisation requires a credit line (a `Co-Authored-By:` trailer naming the tool, say), a tool's own attribution setting doesn't count as asking for it. Put this line in your user-level instruction file, or in the project's AGENTS.md or CLAUDE.md as committed on the remote's default branch, pushed and fetched (`HEAD` where there is no remote):
 
 ```
 - plumb attribution: keep
@@ -87,7 +87,7 @@ The line counts only on a line of its own (a list item, or wrapped in backticks,
 
 ### What the hooks run and read
 
-Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names; `menu.sh` and `rules.sh` are helpers they share. None makes a network call or writes a file. `git` runs only to read: the branch, the records, a commit just made, the local commits no remote-tracking branch holds and the committed instruction files. Each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one). Without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
+Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your tool on the event [hooks.json](plumb/hooks/hooks.json) names; `menu.sh` and `rules.sh` are helpers they share. None writes a file, and none makes a network call, except that git without its May 2024 security releases (2.39.4 to 2.45.1) fetches a partial clone's missing files when the push hold reads them ([How the push hold finds commits](#how-the-push-hold-finds-commits)). `git` runs only to read: the branch, the records, a commit just made, the local commits no remote-tracking branch holds and the committed instruction files. Each prints text for the agent, or nothing. Each needs a POSIX `sh` on the PATH (on Windows, Git for Windows provides one). Without it, Copilot CLI refuses each call a hook guards, and the other hosts skip the hooks.
 
 | Hook | Runs | Does, in short |
 |---|---|---|
@@ -138,19 +138,20 @@ Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your to
 
 ##### How the push hold finds commits
 
-The hold doesn't work out which refs a push sends. It reads every commit that a ref (a branch, a tag, a note, the stash) or any worktree's `HEAD` holds and no remote-tracking branch does (`git rev-list --all --not --remotes`), a merge's own lines included. It reads them in the repository and in each populated submodule, since `--recurse-submodules=on-demand` or `push.recurseSubmodules` sends theirs too. It reads them newest first, up to 32 MB of diff. A credential on any of them holds the push once, even one on a ref this push doesn't send: the note says so, and the same call made again goes through once you have checked. Another push is held again. A commit pushed where no remote-tracking branch follows it (from a single-branch or shallow clone, or to Gerrit's `refs/for/`) is read again at each push, so a fixture on it holds each new push command once. So a push holds whatever the command does before it to choose what it sends. A `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull` from a configured remote, `branch -f`, `update-ref`, `stash` or `worktree` call only moves refs to commits already read, or rewrites them from lines those commits or a remote hold.
+The hold doesn't work out which refs a push sends. It reads every commit that a ref (a branch, a tag, a note, the stash) or any worktree's `HEAD` holds and no remote-tracking branch does (`git rev-list --all --not --remotes`), a merge's own lines included. It reads them in the repository and in each populated submodule, since `--recurse-submodules=on-demand` or `push.recurseSubmodules` sends theirs too. It counts a commit in git's `shallow` file (where a shallow clone or a `--depth` submodule update cut history) as sent, since it came from a remote. It reads `HEAD`'s commits and those of each ref or hash the command names first (every ref's for `--all`, `--mirror`, `--branches` or `--tags`), newest first, up to 32 MB of diff. It then reads the other refs' up to 32 MB more, and past that leaves them unread without a hold, so stale squash-merged branches or notes fetched into `refs/notes/` don't hold every push. A credential on any of them holds the push once, even one on a ref this push doesn't send: the note says so, and the same call made again goes through once you have checked. Another push is held again. A commit pushed where no remote-tracking branch follows it (from a single-branch or shallow clone, or to Gerrit's `refs/for/`) is read again at each push, so a fixture on it holds each new push command once. So a push holds whatever the command does before it to choose what it sends. A `checkout`, `switch`, `reset`, `rebase`, `merge`, `pull` from a configured remote, `branch -f`, `update-ref`, `stash` or `worktree` call only moves refs to commits already read, or rewrites them from lines those commits or a remote hold.
 
 It reads the repository the push runs in: `git -C`, a `cd` before it, `GIT_DIR` or `--git-dir`, in a subshell or a script handed to `sh -c` too, and for `gh repo create --push`, the folder `--source` names. It works this out locally, without asking the remote. It holds once, as unread:
 - a push whose folder is held in a variable, or is no repository;
 - a push in a command that makes a commit before it can be read: `commit`, `cherry-pick`, `revert` or `am`;
 - a push in a command that pulls or fetches from a path or URL rather than a configured remote, since what that brings is on no remote-tracking branch;
-- a push whose commits hold more than 32 MB of diff;
+- a push where `HEAD`'s commits, or those of a ref the command names, hold more than 32 MB of diff;
 - a push whose commits git can't read, such as one whose files a partial clone hasn't fetched: the check fetches nothing, though git older than its May 2024 security releases (2.45.1, 2.44.1, back to 2.39.4) fetches them.
 
 What it can't see:
 - a push run by another program: a git alias (`git -c alias.p=push p`, or one in your git config), `git subtree push`, a script, a make target, a release tool, or a connector's tool that writes files to a branch. Such a push is neither held nor refused to the reviewer. A connector's file-push tool (a GitHub MCP server's `push_files`) meets no PreToolUse matcher in `hooks.json`, since connector tool names differ by server; only its commit message is checked, after the call;
 - a commit a script or a plumbing call (`git commit-tree`, `git rebase --exec`) makes in the same command;
 - a commit no ref or worktree's `HEAD` holds (a deleted branch, the reflog, an older stash entry) that the same command puts on a branch by its hash, or that a push names by hash or reflog entry (`stash@{1}`);
+- a commit on a ref the command doesn't name, past the other refs' 32 MB or where git can't read it, though a push sends it by its configuration (`remote.<name>.push`, `push.default=matching`, `push.followTags`);
 - a credential in a commit's or a tag's message: only the lines commits add are read;
 - history on any remote-tracking branch, of any remote, which counts as sent: a push of one remote's history to another isn't read;
 - a credential in a shape the list below doesn't hold.
@@ -166,7 +167,7 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
   - a body paragraph opens with a report label (`Why:`, `Decided:`);
   - the commit has no body (a `fixup!` or `squash!` commit excepted), or is a merge commit with no body saying why the branch took the other;
   - the commit skipped the project's commit hooks (`--no-verify`, `-n`, or `core.hooksPath` set to nothing).
-- Where the commit's author is a tool's or a bot's identity, it asks the agent to ask you which identity the merge carries.
+- Where the commit's author is a tool's or a bot's identity, it asks the agent to ask you which identity the commits carry before the first push.
 - Names by file and line, never by value, what looks like a credential, or a file the project's ignore rules exclude, that the commit adds while it is still unpushed.
 - Checks a commit or merge made on the host, by a connector's tool or by `gh pr merge` and `glab mr merge`, for its subject, a credit and the first person, and a connector's commit for a missing body.
 - Checks text posted to a pull request, review or issue for a credit, the first person or an empty body.
@@ -186,10 +187,13 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
   - numbers its menu wrong, runs several menu items in one line, or goes on after them.
 - A menu is numbered right when its new items run on from the session's highest number and each earlier item keeps its number and title. On Codex only the run itself is checked, and on Copilot CLI nothing is.
 - It sends back a reply that reports no independent review in a session that wrote files and started no reviewer, unless you turned the review off. It counts a reviewer as started only by its own agent call, never by the words in a tool's output.
-- You turn the review off by your own words in the session, or by `plumb agents: off` on a line of its own in one of the files [Choosing models](plumb/README.md#choosing-models) lists. The words count only from your own prompts, not from an agent's report, a background task's notice or another session's message. They count only as an instruction: a sentence, or a clause after ", and", that opens with one of these, "please" before any of them allowed:
+- You turn the review off by your own words in the session, or by `plumb agents: off` on a line of its own in one of the files [Choosing models](plumb/README.md#choosing-models) lists. The words count only from your own prompts, not from an agent's report, a background task's notice or another session's message. They count only as an instruction: a sentence, or a clause after ", and", ", then", ", but" or ", so", that opens with one of these forms, "please" before any of them allowed:
   - "skip the review";
-  - "don't run (or start) the review" or "the reviewer";
-  - "no need to review", "no review needed" or "without a review".
+  - "don't" or "do not", then "run", "start", "do", "want" or "need", then "the review";
+  - "no need for a review", "no need to review" (or "to run" or "to do" a review), or "without a review";
+  - "no review needed" or "no review is needed".
+
+  In each form, "review" may be "reviewer", "the" may be "a", "an", "any" or left out, and "independent" may come before "review".
 - A prompt that only mentions a review ("why is there no review on PR 12?") leaves it on.
 - Each note names the exception: a project's rules or your words outrank plumb's form.
 - Reads its event and the transcript, and `plumb agents: off` and `plumb attribution: keep` from the places [Choosing models](plumb/README.md#choosing-models) lists.
@@ -210,7 +214,7 @@ Codex reads the same skills. Two parts need a step from you:
 - **Agents.** Codex plugins can't ship agents, so copy plumb's from a clone of this repository: `cp plumb/codex/agents/*.toml ~/.codex/agents/` (or a project's `.codex/agents/`), and copy them again after each update, since the copies don't update with the plugin. A copy keeps an agent's name, description and instructions, not the skills Claude Code preloads into it, so on Codex the agent loads them itself. Each copy names the version it was built from, and a plumb agent is told the installed one, so a stale copy says so. Choose an agent's model by a `plumb agents:` line; a `model` line in the copy overrides that line on Codex, so leave it out. Without the copies, use `- plumb agents: off` in your AGENTS.md (see [Choosing models](plumb/README.md#choosing-models)); no change the session writes gets an independent review, and each report says why none ran.
 - **The hooks** run only while trusted in `/hooks`. They include the ones that get plumb loaded, the commit check, the end-of-turn credit check on text the agent proposes, and the reminder after a push. Codex asks again after any update that changes a hook's script, and skips that hook until you do; each release's notes name the hook scripts it changed. If you'd rather not, add the user-level line above. None has been run on Codex yet, including whether a held call goes through when repeated. The end-of-turn check reads the reply from `last_assistant_message`, which Codex documents for its Stop hook; the held first edit and the push reminder read a transcript in Claude Code's layout, which Codex doesn't document.
 
-plumb writes the work's record, the commit and worktree each review judges, and plumb-auto's worktree and commits under `.git`, which Codex's workspace sandbox keeps read-only. Allow writes to it in your permissions profile before running plumb-auto unattended, or it stops at the first prompt. A record refused there goes under your state directory (`~/.local/state/plumb/records/`, or `$XDG_STATE_HOME/plumb/records/`), in folders only you can read, where the session hook also finds it.
+plumb writes the work's record, the commit and worktree each review judges, and the work's own worktree and commits under `.git`, which Codex's workspace sandbox keeps read-only. Allow writes to it in your permissions profile before running plumb-auto unattended, or it stops at the first prompt. A record refused there goes under your state directory (`~/.local/state/plumb/records/`, or `$XDG_STATE_HOME/plumb/records/`), in folders only you can read, where the session hook also finds it.
 
 On Codex, agents share the session's sandbox, so the reviewer's and auditor's promise to change nothing is an instruction there, not a guarantee.
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import tempfile
@@ -61,6 +62,13 @@ def run(tool, tool_input, transcript_lines, prefix=None, extra=None, ascii=True)
     finally:
         os.unlink(t.name)
     return json.loads(out)["hookSpecificOutput"] if out else None
+
+
+def worktree(git_dir, slug):
+    # The work's worktree as plumb-ship's step 2 makes it, under the git directory given.
+    with open(os.path.join(ROOT, "skills", "plumb-ship", "SKILL.md")) as f:
+        where = re.search(r'`git worktree add -b <branch> "\$\(git rev-parse [^)]*\)(/[^"]*)" <base>`', f.read()).group(1)
+    return git_dir + where.replace("<slug>", slug)
 
 
 def held(tool, tool_input, transcript_lines):
@@ -260,6 +268,14 @@ class CharterGate(unittest.TestCase):
         self.assertIn("plumb-build, plumb-build's dependencies.md and plumb-test aren't loaded",
                       decision["permissionDecisionReason"])
         self.assertFalse(held("Edit", {"file_path": "/w/app/models.py"}, [LOADED, build, test]))
+        # r12 PE 1(d): in the work's own worktree, each edit is held as the same edit in the checkout is, never as
+        # one to the record.
+        wt = worktree("/w/.git", "feat-x")
+        for path in ["package.json", "db/migrations/0007_total_cents.py", "app/models.py", "plumb/skills/x.md"]:
+            for lines in ([LOADED], [LOADED, build, test], [LOADED, build, test, read("dependencies.md"), read("migrations.md")]):
+                with self.subTest(path=path, loaded=len(lines)):
+                    self.assertEqual(run("Edit", {"file_path": f"{wt}/{path}"}, lines),
+                                     run("Edit", {"file_path": f"/w/{path}"}, lines))
         # Codex names the file in apply_patch's text.
         patch = {"input": "*** Begin Patch\n*** Update File: requirements.txt\n@@\n-a==1\n+a==2\n*** End Patch"}
         self.assertIn("dependencies.md", run("apply_patch", patch, [LOADED, build, test])["permissionDecisionReason"])
@@ -800,18 +816,98 @@ class CharterGate(unittest.TestCase):
                 return sum(line.startswith("?") for line in out.splitlines())
             before = missing()
             self.assertGreater(before, 0)
-            # The promisor remote reachable: nothing is fetched, and the push is held once as unread.
-            self.held_then_lifted("git push -u origin fix", clone, "commits git log could not read")
+            # HEAD's commits are read first, so the credential is found past the release no ref the push names holds.
+            self.held_then_lifted("git push -u origin fix", clone, "k.py:1")
             self.assertEqual(missing(), before)
+            # A push that names the release: nothing is fetched, and the push is held once as unread.
+            subprocess.run(["git", "-C", clone, "checkout", "-q", "main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", clone, "branch", "-q", "-D", "fix"], check=True, capture_output=True)
+            self.held_then_lifted("git push origin v2", clone, "commits git log could not read")
+            self.assertEqual(missing(), before)
+            # One that names neither it nor HEAD's history goes through: other refs are read only as far as they can be.
+            self.assertIsNone(run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": clone}))
             # Unreachable, a push to another remote is held too.
             subprocess.run(["git", "init", "-q", "--bare", os.path.join(base, "backup.git")], check=True)
             subprocess.run(["git", "-C", clone, "remote", "add", "backup", os.path.join(base, "backup.git")], check=True)
             os.rename(remote, remote + ".off")
             try:
-                decision = run("Bash", {"command": "git push backup fix"}, [LOADED], extra={"cwd": clone})
+                decision = run("Bash", {"command": "git push backup v2"}, [LOADED], extra={"cwd": clone})
                 self.assertIn("can't read every commit", decision and decision["permissionDecisionReason"] or "")
             finally:
                 os.rename(remote + ".off", remote)
+
+    def test_counts_a_shallow_submodules_pinned_commit_as_sent(self):
+        # r12 PE 5(a): in a submodule cloned with --depth 1 below its upstream tip, no remote-tracking branch holds
+        # the pinned commit, and read as a root it adds the library's whole tree, a test fixture's key included,
+        # so every push of the superproject was held.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always"]
+        key = "KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n"
+        with tempfile.TemporaryDirectory() as base:
+            lib, src, up = (os.path.join(base, n) for n in ("lib.git", "libsrc", "up.git"))
+            subprocess.run(["git", "init", "-q", "--bare", "-b", "main", lib], check=True)
+            subprocess.run(["git", "-C", lib, "config", "uploadpack.allowAnySHA1InWant", "true"], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", src], check=True)
+            for name, text in (("fixture.py", key), ("b", "2\n"), ("c", "3\n")):
+                with open(os.path.join(src, name), "w") as f:
+                    f.write(text)
+                subprocess.run(git + ["-C", src, "add", name], check=True)
+                subprocess.run(git + ["-C", src, "commit", "-q", "-m", "feat: " + name], check=True)
+            subprocess.run(["git", "-C", src, "push", "-q", "file://" + lib, "main"], check=True, capture_output=True)
+            pinned = subprocess.run(["git", "-C", src, "rev-parse", "HEAD~1"], check=True, capture_output=True,
+                                    text=True).stdout.strip()
+            app = os.path.join(base, "app")
+            subprocess.run(["git", "init", "-q", "--bare", "-b", "main", up], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", app], check=True)
+            subprocess.run(git + ["-C", app, "submodule", "add", "-q", "file://" + lib, "vendor/lib"], check=True,
+                           capture_output=True)
+            subprocess.run(["git", "-C", os.path.join(app, "vendor", "lib"), "checkout", "-q", pinned], check=True,
+                           capture_output=True)
+            subprocess.run(git + ["-C", app, "commit", "-qam", "chore: add lib"], check=True)
+            subprocess.run(["git", "-C", app, "push", "-q", "file://" + up, "main"], check=True, capture_output=True)
+            clone = os.path.join(base, "clone")
+            subprocess.run(git + ["clone", "-q", "file://" + up, clone], check=True, capture_output=True)
+            subprocess.run(git + ["-C", clone, "submodule", "update", "-q", "--init", "--depth", "1"], check=True,
+                           capture_output=True)
+            sub = os.path.join(clone, "vendor", "lib")
+            self.assertEqual(subprocess.run(["git", "-C", sub, "rev-parse", "--is-shallow-repository"],
+                                            capture_output=True, text=True).stdout.strip(), "true")
+            subprocess.run(git + ["-C", clone, "commit", "-q", "--allow-empty", "-m", "feat: b"], check=True)
+            self.assertIsNone(run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": clone}))
+            # A commit made on top of the pinned one is read as any other.
+            with open(os.path.join(sub, "conf.py"), "w") as f:
+                f.write(key)
+            subprocess.run(git + ["-C", sub, "add", "conf.py"], check=True)
+            subprocess.run(git + ["-C", sub, "commit", "-q", "-m", "feat: conf"], check=True)
+            decision = run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": clone})
+            reason = decision and decision["permissionDecisionReason"] or ""
+            self.assertIn("conf.py:1", reason)
+            self.assertNotIn("fixture.py", reason)
+
+    def test_holds_as_unread_only_past_the_bound_on_head_or_a_ref_the_command_names(self):
+        # r12 PE 5(b): stale squash-merged branches past 32 MB of diff held every push command as unread, though
+        # none of them was sent.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "branch", "-q", "-m", "side", "old"], check=True)
+            with open(os.path.join(d, "settings.py"), "w") as f:
+                f.write(("x" * 99 + "\n") * 340000)
+            subprocess.run(git + ["-C", d, "commit", "-qam", "chore: regenerate"], check=True)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "--allow-empty", "-m", "fix: x"], check=True)
+            for command in ["git push origin main", "git push", "git push origin main:refs/heads/oldish"]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
+            for command in ["git push origin old", "git push origin +old:main", "git push --all origin",
+                            "git push --mirror origin", "git -C . push origin 'old'"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("past the newest 32 MB of diff it reads",
+                                  decision and decision["permissionDecisionReason"] or "")
+            # HEAD's commits are read first whatever the command names.
+            subprocess.run(["git", "-C", d, "checkout", "-q", "old"], check=True)
+            decision = run("Bash", {"command": "git push"}, [LOADED], extra={"cwd": d})
+            self.assertIn("past the newest 32 MB of diff it reads", decision and decision["permissionDecisionReason"] or "")
 
     def test_holds_gh_repo_create_push_whose_commits_add_a_credential(self):
         # r9 sec M4: gh runs its own git push of HEAD from --source, which no hook sees.

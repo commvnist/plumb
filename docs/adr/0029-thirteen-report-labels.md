@@ -8,7 +8,7 @@ date: 2026-12-06
 
 ## Context and problem statement
 
-[ADR 28](0028-a-menu-number-names-one-item-all-session.md) restated ADR 27's label list as standing: nineteen labels, from Done to Suggestions, with Read first, Goal, Steps, Intent, Tests, Unknowns, Fix first and Delete among them. The charter rewritten for this release uses thirteen. Each removed label's content moved to another line or to the artifact the skill writes, and a review's middle grade gained its own line, Should fix. Label names and their order are public API ([ADR 22](0022-plumbs-public-api-for-versioning.md)), so the shipped list needs a record that later work can follow.
+[ADR 28](0028-a-menu-number-names-one-item-all-session.md) restated ADR 27's label list as standing: twenty labels from Done to Suggestions (Unknowns, a plan's name for Unchecked, counted), with Read first, Goal, Steps, Intent, Tests, Unknowns, Fix first and Delete among them. The charter rewritten for this release uses thirteen. Each removed label's content moved to another line or to the artifact the skill writes, and a review's middle grade gained its own line, Should fix. Label names and their order are public API ([ADR 22](0022-plumbs-public-api-for-versioning.md)), so the shipped list needs a record that later work can follow.
 
 Sources for the decision, which was made in the rebuild before this record was written:
 - The charter's Labels bullet (`plumb/skills/plumb/SKILL.md`, Report) and its template, which hold the thirteen labels.
@@ -24,13 +24,13 @@ Sources for the decision, which was made in the rebuild before this record was w
 
 ## Considered options
 
-1. Keep ADR 28's nineteen labels.
+1. Keep ADR 28's twenty labels.
 2. Thirteen labels: Done, Verdict, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Blocking, Should fix, Waiting on, Suggestions.
 3. Nine labels, as the comparison review proposed: Done, Why, Decided, Assumed, Risk and way back, Verified, Unchecked, Waiting on, Suggestions, with one head line a skill may add.
 
 ## Pros and cons of the options
 
-### 1. Keep nineteen labels
+### 1. Keep twenty labels
 
 - Good, because nothing a user's script parses changes.
 - Bad, because six labels served one skill each (Goal, Steps and Unknowns a plan, Intent a review, Tests and Delete an audit), so most replies left them out and readers met them rarely.
@@ -60,7 +60,7 @@ Each removed label's content now lives here:
 - Steps: the plan document's Steps part, one `S<n>.` line per diff.
 - Intent: a review's first Assumed item, `A1. Intent:`.
 - Tests: the audit reply's body, with the counts kept, merged, rewritten, deleted, gaps, skipped and flaky.
-- Unknowns: the plan document's Open questions part, and the plan reply's Unchecked line.
+- Unknowns: the plan document's Open questions part. In the plan reply, each question the operator answers goes under Waiting on with a recommended answer, and each one a read, spike or step settles goes under Unchecked.
 - Fix first: an audit's Blocking and Should fix lines, by grade.
 - Delete: a finding under Should fix or Suggestions, with the search that shows the code unused.
 

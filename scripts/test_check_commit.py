@@ -188,8 +188,8 @@ class CheckCommit(unittest.TestCase):
             "-m", "Without this, totals drift by a cent. Decided: nothing else.")
         self.assertNotIn("opens with a label", hook_output(self.repo, "git commit -m x"))
         # README names Why: as the example; each label the check lists is a paragraph's opening it flags.
-        for label in ("Why", "Decided", "Assumed", "Verified", "Risk and way back", "Unchecked", "Done", "Reviewed",
-                      "Suggestions"):
+        for label in ("Done", "Verdict", "Why", "Decided", "Assumed", "Risk and way back", "Verified", "Reviewed",
+                      "Unchecked", "Blocking", "Should fix", "Waiting on", "Suggestions"):
             with self.subTest(label=label):
                 git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
                     "-m", "Totals drifted by a cent on each line.", "-m", label + ": the coupon applied after rounding.")

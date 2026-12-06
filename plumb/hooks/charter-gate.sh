@@ -363,10 +363,12 @@ fi
 # A push is the point after which a credential in a commit counts as leaked (charter rule 17), so every commit it
 # could send is read for one first: each commit of the repository it runs in (git -C, a cd before it, GIT_DIR or
 # --git-dir, inside a subshell or a script handed to a shell too), and of each populated submodule in it, that a ref
-# or a worktree's HEAD holds and no remote-tracking branch does, a merge's own lines included, newest first up to
-# 32 MB of diff (more holds it once as unread). Which of them the push sends isn't worked out: that rests on
-# refspecs, the configuration and every git call before it in the command, which a reading of the command gets wrong. They are found locally, since asking the remote is
-# itself a network call. The shapes are check-commit.sh's (scripts/test_charter_gate.py holds the two equal).
+# or a worktree's HEAD holds and no remote-tracking branch or shallow boundary does, a merge's own lines included.
+# HEAD's and those of each word of the command that names a commit (or --all, --mirror, --branches, --tags) are
+# read first, up to 32 MB of diff (more holds it once as unread); the other refs' after, up to 32 MB more, past
+# which they go unread without a hold, so stale branches can't hold every push. Which of them the push sends
+# isn't worked out: that rests on refspecs, the configuration and every git call before it in the command, which
+# a reading of the command gets wrong. They are found locally, since asking the remote is itself a network call. The shapes are check-commit.sh's (scripts/test_charter_gate.py holds the two equal).
 # Held once, as a credit is: a match that is no credential (a fixture, an example), or one on a ref this push
 # doesn't send, goes through when made again. The note names commit, file and line in plain characters, never
 # the value.
@@ -385,6 +387,11 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     git -C "$top" ls-files -s -z 2>/dev/null | tr '\000' '\n' | top="$top" awk -F '\t' '$1 ~ /^160000 / { print ENVIRON["top"] "/" $2 }' \
       | while IFS= read -r m; do [ -e "$m/.git" ] && repos "$m"; done
   }
+  # The command's words that may name what it sends: a ref, a hash, the source of src:dst, and --all, --mirror,
+  # --branches or --tags as the refs they send. Only plain characters, none an option, so each passes as data.
+  words=$(printf '%s\n' "$command" | unescape | tr ' \t"();&|<>'"'" '\n\n\n\n\n\n\n\n\n\n\n' \
+    | sed 's/^+//; s/:.*//' | awk '/^--(all|branches|tags)$/ { print; next } $0 == "--mirror" { print "--all"; next }
+        /^[A-Za-z0-9._\/@{}~^-]+$/ && !/^-/ && !seen[$0]++')
   # Each repository's scan, and an "unread	<why>" line where a push's repository or commits can't be read.
   scan=$(printf '%s\n' "$targets" | awk -F '\t' -v brought="$brought" '$1 == "?" { print "unread\t" $2; next }
       $1 == "commit" { print "unread\t" brought; next } $1 == "C" || $1 == "~" { print }' \
@@ -405,16 +412,28 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     # held as unread rather than passed.
     git -C "$r" rev-parse --git-dir >/dev/null 2>&1 || { printf 'unread\ta folder that holds no repository\n'; continue; }
     repos "$r" | while IFS= read -r m; do
-      # --all is every ref (notes and the stash too) and each worktree's HEAD; maintenance's prefetched refs came
-      # from a remote. A merge's diff is read against every parent (--cc), so a line it adds that neither side had
-      # is read too. GIT_NO_LAZY_FETCH keeps a partial clone from fetching a missing blob over the network (git
-      # 2.45.1 and the 2.39.4 to 2.44.1 security releases; older git ignores it), and a git log that fails, as it
-      # then does, is held as unread rather than read as clean. Past 32 MB of diff (about 1.3 s here), the push is
-      # held as unread: a bound by size, not by count, reads every one of many small commits.
-      { GIT_NO_LAZY_FETCH=1 git -C "$m" log -p --cc --no-textconv --no-ext-diff --no-color -U0 --format='commit %h' \
-          --all --not --remotes --glob=refs/prefetch/ 2>/dev/null; echo "exit $?"; } \
-        | LC_ALL=C awk '/^exit [0-9]+$/ { if ($2 != 0) print "unread\tcommits git log could not read"; next }
-            { n += length($0) + 1; if (n > 33554432) { print "unread\tcommits past the newest 32 MB of diff it reads"; exit } print }'
+      # A commit whose parents a shallow fetch cut came from a remote: read as a root, it would add its whole tree.
+      shallow=$(cd "$m" 2>/dev/null && f=$(git rev-parse --git-path shallow 2>/dev/null) && [ -f "$f" ] && sed 's/^/^/' "$f")
+      first=$( { echo HEAD; printf '%s\n' "$words" | grep -v '^--'; } | sed 's/$/^{commit}/' \
+        | git -C "$m" cat-file --batch-check='%(objectname)' 2>/dev/null | grep -E '^[0-9a-f]{40,64}$'
+        printf '%s\n' "$words" | grep '^--')
+      # $1 the revisions read and $2 those left out, newest first up to 32 MB of diff (about 1.3 s here), a bound by
+      # size, not by count, so every one of many small commits is read; past it, $3 is printed as unread, and where
+      # $3 is set, so is a git log that fails. --all is
+      # every ref (notes and the stash too) and each worktree's HEAD; maintenance's prefetched refs came from a
+      # remote. A merge's diff is read against every parent (--cc), so a line it adds that neither side had is read
+      # too. GIT_NO_LAZY_FETCH keeps a partial clone from fetching a missing blob over the network (git 2.45.1 and
+      # the 2.39.4 to 2.44.1 security releases; older git ignores it), and a git log that fails, as it then does, is
+      # held as unread rather than read as clean.
+      logs() {
+        { [ -n "$shallow" ] && printf '%s\n' "$shallow"
+          } | { GIT_NO_LAZY_FETCH=1 git -C "$m" log -p --cc --no-textconv --no-ext-diff --no-color -U0 --format='commit %h' \
+            $1 --stdin --not --remotes --glob=refs/prefetch/ $2 -- 2>/dev/null; echo "exit $?"; } \
+          | LC_ALL=C awk -v why="$3" '/^exit [0-9]+$/ { if ($2 != 0 && why != "") print "unread\tcommits git log could not read"; next }
+              { n += length($0) + 1; if (n > 33554432) { if (why != "") print "unread\t" why; exit } print }'
+      }
+      [ -n "$first" ] && logs "$first" "" "commits past the newest 32 MB of diff it reads on HEAD or a ref the command names"
+      logs --all "$first" ""
     done
   done)
   unread=$(printf '%s\n' "$scan" | sed -n 's/^unread	//p' | awk '!seen[$0]++' | head -n 3 \
