@@ -183,6 +183,13 @@ class CheckCommit(unittest.TestCase):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
             "-m", "Without this, totals drift by a cent. Decided: nothing else.")
         self.assertNotIn("opens with a label", hook_output(self.repo, "git commit -m x"))
+        # README names Why: as the example; each label the check lists is a paragraph's opening it flags.
+        for label in ("Why", "Decided", "Assumed", "Verified", "Risk and way back", "Unchecked", "Done", "Reviewed",
+                      "Suggestions"):
+            with self.subTest(label=label):
+                git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
+                    "-m", "Totals drifted by a cent on each line.", "-m", label + ": the coupon applied after rounding.")
+                self.assertIn("opens with a label", hook_output(self.repo, "git commit -m x"))
 
     def test_flags_an_author_that_names_a_tool(self):
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
@@ -309,6 +316,19 @@ class CheckCommit(unittest.TestCase):
         git(self.repo, "add", "notes.md")
         git(self.repo, "commit", "-q", "-m", "docs: add notes\n\nWhere settings live.")
         self.assertNotIn("credential", hook_output(self.repo, "git commit -m x"))
+
+    def test_names_the_line_of_a_credential_that_replaces_a_placeholder(self):
+        # A removed line takes no number in the new file, so the credential on the line it replaced keeps that
+        # line's number.
+        with open(os.path.join(self.repo, "settings.py"), "w") as f:
+            f.write("REGION = 'eu-west-1'\nKEY = 'changeme'\nTIMEOUT = 30\n")
+        git(self.repo, "add", "settings.py")
+        git(self.repo, "commit", "-q", "-m", "feat: add settings\n\nThe service reads them.")
+        with open(os.path.join(self.repo, "settings.py"), "w") as f:
+            f.write("REGION = 'eu-west-1'\nKEY = '%s'\nTIMEOUT = 30\n" % ("AKIA" + "IOSFODNN7EXAMPLE"))
+        git(self.repo, "commit", "-q", "-a", "-m", "fix: set the key\n\nThe service needs it.")
+        out = hook_output(self.repo, "git commit -a -m x")
+        self.assertIn("looks like a credential at settings.py:2.", out)
 
     def test_names_each_credential_shape_and_passes_its_near_miss(self):
         # One row per shape the SECRET pattern knows, so a change to one shape made in every copy alike still
@@ -518,6 +538,11 @@ class CheckCommit(unittest.TestCase):
         self.assertEqual(post("mcp__github__merge_pull_request", {"pull_number": 4}), "")
         self.assertIn("didn't read", post("mcp__github__merge_pull_request",
                                             {"pull_number": 4, "commit_message": "Why it merges."}))
+        # A move's comment is a post too (README: a close's, reopen's or move's comment).
+        self.assertIn("first person", post("mcp__atlassian__transitionJiraIssue", {
+            "issueIdOrKey": "PROJ-1", "transition": {"id": "31"}, "comment": "I moved it to Done after the deploy."}))
+        self.assertEqual(post("mcp__atlassian__transitionJiraIssue", {
+            "issueIdOrKey": "PROJ-1", "transition": {"id": "31"}, "comment": "Deployed in release 4.2."}), "")
         # A message beside a branch is a commit's only for a tool that writes files or commits.
         self.assertEqual(post("mcp__slack__send_message", {"branch": "main", "message": "deploying now"}), "")
 
@@ -553,6 +578,11 @@ class CheckCommit(unittest.TestCase):
         self.assertNotIn("first person", hook_output(self.repo, "ssh me@build \"cd svc && git commit -m 'fix: x'\"", ""))
         self.assertIn("credits an AI tool", hook_output(
             self.repo, "ssh build \"git commit -m 'fix: x' -m 'Co-authored-by: Claude <noreply@anthropic.com>'\"", ""))
+        # A handed commit that failed (git's own failure line in the output) made no commit: nothing is said.
+        for output in ("nothing to commit, working tree clean", "fatal: not a git repository (or any of the parent directories): .git"):
+            for command in (cases[0][0], "ssh worker \"cd svc && git commit -m 'fix: x' -m 'We fixed it'\""):
+                with self.subTest(output=output, command=command):
+                    self.assertEqual(hook_output(self.repo, command, output), "")
         # A message quoted again inside a quoted remote command.
         self.assertIn("first person", hook_output(self.repo, 'ssh host "git commit -m \\"fix: x\\" -m \\"We fixed it\\""', ""))
 

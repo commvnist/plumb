@@ -80,5 +80,5 @@ The charter's report, with these lines as given here:
 - **Assumed:** A1. <title>: <every reading taken without asking, its support, the commits that rest on it, and what changes if it is wrong>
 - **Verified:** <each run, V1, V2, …, the pinned checks' red and green runs included>
 - **Reviewed:** <the plan's review and the change's (each diff, then the whole branch), each with its verdict and every dispute>
-- **Waiting on:** <n>. <title>: <each step held for a yes, shown whole, and each costly question, with what is finished around it> (or none)
-- **Suggestions:** <n>. <title>: <as the charter's, with step 7's text whole>
+- **Waiting on:** <next n>. <title>: <each step held for a yes, shown whole, and each costly question, with what is finished around it> (or none)
+- **Suggestions:** <next n>. <title>: <as the charter's, with step 7's text whole>

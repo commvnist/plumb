@@ -29,7 +29,7 @@ Plumb's skills are prompts, so a change in wording is a change in behaviour. The
 - Proof is made with the change.
   - A step of this process left undone is named in that commit as skipped, with what it leaves unproven. It is never carried into the next commit as the default.
   - An arm that combines several changes screens for regressions. It attributes a difference to none of them until each change's own commit is sampled.
-  - A count in a commit body, changelog or triage gives the command that makes it at that commit, and keeps every qualifier of the run it came from. A count copied from a review is run again before it is restated, and an inferred one stays marked (inferred).
+  - A count in a commit body, changelog or triage gives the command that makes it at that commit, and keeps every qualifier of the run it came from. A count copied from a review is run again before it is restated, and one with no such command says it was not measured.
   - Each sample and samples README names every arm's plugin commit as a clone of main reaches it. An arm main does not hold is named by the pull request's view of that commit, since a squash merge drops the branch.
 - A change no case reaches, and text no case guards, gets a row in `plumb/evals/owed.md` in the same commit. The row names the failure it answers and the case that would measure it, and the pull request lists it under Unchecked. A pull request that adds rows to owed.md says how many under its Unchecked.
 - A change that cuts a behaviour from the charter or a skill removes every promise of it in the READMEs in the same commit. One that renames a path, step or section searches both READMEs for the old name (`grep -rn '<old name>' README.md plumb/README.md`).

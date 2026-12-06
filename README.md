@@ -66,7 +66,7 @@ Anything else their shell can do, and all of it on other hosts, rests on their i
 Each rule's reason, source and way to overturn it are in [plumb/RATIONALE.md](plumb/RATIONALE.md).
 
 The commit check reads:
-- commits in repositories on the agent's machine, made by commit, revert or cherry-pick;
+- commits in repositories on the agent's machine, made by commit, revert, cherry-pick, merge or pull;
 - commits and merges made through a connector's tool (by the message the call carries), or by `gh pr merge` and `glab mr merge` (by the subject and body they pass);
 - text posted to pull requests, reviews and issues with `gh`, `glab`, `jira` or `acli`, a close's, reopen's or move's comment and a `gh api graphql` mutation included;
 - text posted through a connector's tool whose name says it writes an issue, comment, page or pull request.

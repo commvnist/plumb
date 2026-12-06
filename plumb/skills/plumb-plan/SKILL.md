@@ -81,6 +81,6 @@ The document carries the plan; the reply reports on it.
 - **Verified:** <V1, V2, … in the charter's Evidence form, for what was read and run to map the ground>
 - **Reviewed:** <the independent review of the plan, as plumb-build's step 7 reports it>
 - **Unchecked:** <each open question, with the step or spike that settles it>
-- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
-- **Waiting on:** <n>. <title>: <the yes on the plan and on each proposed record; each other owner whose agreement it needs (code owners, a changed contract's consumers, a required review)>
-- **Suggestions:** <n>. <title>: <as the charter's>
+- **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
+- **Waiting on:** <next n>. <title>: <the yes on the plan and on each proposed record; each other owner whose agreement it needs (code owners, a changed contract's consumers, a required review)>
+- **Suggestions:** <next n>. <title>: <as the charter's>

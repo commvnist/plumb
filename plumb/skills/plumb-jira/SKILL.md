@@ -91,6 +91,6 @@ For readers outside engineering, say what changed for the people they answer for
 
 - **Done:** <each item written, by key and link, and what was written: created, commented, edited, linked, or moved from which status to which>
 - **Verified:** <the duplicate search with what it can't see; each read-back>
-- **Waiting on:** <n>. <title>: <each write awaiting a yes, given whole in the tracker's markup, with its readers; each write of a set that didn't land> (or none)
+- **Waiting on:** <next n>. <title>: <each write awaiting a yes, given whole in the tracker's markup, with its readers; each write of a set that didn't land> (or none)
 
 Use the charter's other lines where they apply.

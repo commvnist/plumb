@@ -85,6 +85,6 @@ Each kind below adds to steps 1 to 4.
 - **Verified:** <each run and read in the Evidence form; each signal as `<signal> (<query>, <share and window>, <events on the changed code>) → <before, or control> → <after>, at <time and zone>`>
 - **Reviewed:** <for code this work wrote, such as a data fix, the independent review>
 - **Unchecked:** <each ask part left unread; each difference between where it was proven and where it runs>
-- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
-- **Waiting on:** <n>. <title>: <the ask from step 2, or the next incident action, whole> (or none)
-- **Suggestions:** <n>. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>
+- **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
+- **Waiting on:** <next n>. <title>: <the ask from step 2, or the next incident action, whole> (or none)
+- **Suggestions:** <next n>. <title>: <toil to remove, or an alert, runbook or drill owed, with the failure it prevents>

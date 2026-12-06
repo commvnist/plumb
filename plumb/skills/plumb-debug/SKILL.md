@@ -10,7 +10,7 @@ This skill finds a failure's root cause from evidence, fixes it at its origin, a
 Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded, and `plumb-build` before the first edit to code.
 
 Read a file beside this one whole as soon as the work is known to need it:
-- [kinds.md](kinds.md): a flaky test, a slowdown, hang or leak, a bill that rose, or a failure on one machine only.
+- [kinds.md](kinds.md): an intermittent failure (a flaky test included), a slowdown, hang or leak, a bill that rose, or a failure on one machine only.
 
 While users are being hurt now, plumb-operate's mitigation comes first; this skill then finds the cause.
 
@@ -23,8 +23,7 @@ A fault has shipped once the faulty code is in a released version (a published r
 ## Steps
 
 1. **Reproduce.** Read what actually ran before reading any code as the cause: the version or digest, configuration, flags and input of the failing run, from what the system records.
-   - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures.
-   - Where a later step uses the rate p, repeat until at least 5 failures are seen, then take p as the lowest rate at which that many failures or more still has a 5% chance (the one-sided 95% Clopper-Pearson bound). For 5 failures in 20 runs, p is 0.104, not 0.25. This prints it for f failures in n runs: `python3 -c "from math import comb; f, n = 5, 20; tail = lambda p: sum(comb(n, i) * p**i * (1 - p)**(n - i) for i in range(f, n + 1)); print(min(j / 10000 for j in range(10001) if tail(j / 10000) >= 0.05))"`
+   - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures. kinds.md gives the rate p that steps 2, 5 and 7 use, and the run budget it needs.
    - Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
    - For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
    - Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
@@ -82,11 +81,11 @@ The result sentence gives, for the reported class of input, what it should get, 
 A reply in this form:
 
 <example>
-A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; the change alters only the branch for a day past the month's last, so valid dates parse as before (argued; V3 runs the suite's valid dates).
+A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; valid dates parse as before, since the change alters only the branch for a day past the month's last (importer/dates.py:17; V3 runs the suite's valid dates).
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
 - **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4 to V6), released in v2.3.0 and v2.4.0 (V7)
-- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before (argued: only the overflow branch changed; V3 runs the suite's); discarding the change undoes it, and it writes no stored data
+- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before, since only the overflow branch at importer/dates.py:17 changed (V3 runs the suite's); discarding the change undoes it, and it writes no stored data
 - **Verified:**
   - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK

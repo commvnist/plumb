@@ -1,16 +1,20 @@
 """Mutation testing for plumb's hooks: each entry below is a hand-made wrong version of one hook line, and the
 hook suites must fail on it.
 
-  python3 scripts/mutate_hooks.py            (every mutant; about 23 minutes on four cores)
-  python3 scripts/mutate_hooks.py G11 U09    (only the named ones)
+  python3 scripts/mutate_hooks.py            (every mutant; 19 min 16 s on a 4-core Linux container, 2026-12-06)
+  python3 scripts/mutate_hooks.py G11 U09    (only the named ones; --only G11,U09 says the same)
 
 Each mutant copies plumb/ and scripts/ to a temporary folder, replaces its text once in its hook (an entry whose
 text no longer occurs exactly once is reported STALE and fails the run, so the list keeps up with the hooks), and
 runs each hook suite (a scripts/test_*.py that calls hooktest.isolate()), stopping at the first failure. A
 mutant is killed when any of them fails, and survives when all pass. B0 adds a blank line, a change that is no
-fault, so a kill there means a suite fails on its own. plumb-test's Proof asks for a mutation tool's run on a
-change's lines: for a hook, add a mutant of each changed line here and run it. A survivor is a missing test, or a
-mutant that changes no behaviour (EQUIVALENT).
+fault: every suite must pass on it, so a kill there means a suite fails on its own. plumb-test's Proof asks for a
+mutation tool's run on a change's lines: for a hook, add a mutant of each changed line here and run it.
+
+A survivor is a missing test, unless it is in EQUIVALENT (shown to change nothing the hook's output can show)
+or ACCEPTED (a difference no realistic input reaches, its reason given and owed in plumb/evals/owed.md). The run
+exits 1 on any other survivor, on a listed mutant that is now killed (take it off its list), on a STALE entry, on
+an unknown id, and when the control B0 fails a suite.
 
 It is not in the static tier (plumb/evals/_fast/run.py --static-only): one run takes minutes, not seconds.
 """
@@ -27,9 +31,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G, R, U, K = ("plumb/hooks/charter-gate.sh", "plumb/hooks/check-reply.sh", "plumb/hooks/rules.sh",
               "plumb/hooks/check-commit.sh")
 A, S = "plumb/hooks/after-push.sh", "plumb/hooks/session-start.sh"
-# Mutants the r7 test review judged likely to change no behaviour a caller can see, or to fail safe: a survivor
-# here is not taken as a missing test.
-EQUIVALENT = {"R07", "K14", "G13", "G16"}
+# Mutants that change nothing the hook's output can show, each with the argument.
+EQUIVALENT = {
+    "K14": "every value say() is given is fixed text or plain() output, whose characters are [A-Za-z0-9._/:~-] or"
+           " the fixed \"a path with other characters\", joined by \", \" with no newline (check-commit.sh: plain,"
+           " and each say call), so tr -d '\\000-\\037' has no character to delete",
+}
+# Mutants that change behaviour only on input no realistic case is known to reach: not taken as a missing test,
+# and owed in plumb/evals/owed.md until a case is found or the difference is shown unreachable.
+ACCEPTED = {
+    "R07": "differs only on a non-assistant transcript line holding an unescaped \"type\":\"tool_use\" object that"
+           " starts plumb-reviewer; quoted text in a tool result or prompt is JSON-escaped, and 0 of the 4 Claude Code"
+           " transcripts read on 2026-12-06 held such a line",
+}
 # (id, hook, text, replacement)
 MUTANTS = [
     ('G01', G, "grep -Eq '^(commit\tcommit|push\t|\\?\t)' || exit 0",
@@ -214,22 +228,50 @@ def run(mutant):
             if out.returncode:
                 failed = re.findall(r"^(?:FAIL|ERROR): (\S+)", out.stdout + out.stderr, re.M)
                 return mid, "killed", f"{suite} {failed[0] if failed else '(exit ' + str(out.returncode) + ')'}"
-        return mid, "survived", "likely equivalent" if mid in EQUIVALENT else ""
+        return mid, "survived", ""
 
 
-def main(names):
+def verdict(mid, outcome):
+    """The line printed for one mutant, and whether it fails the run."""
+    if mid == "B0":
+        return ("control: passed every suite", False) if outcome == "survived" else \
+            (f"control: {outcome}, so a suite fails on a change that is no fault", True)
+    if outcome == "killed":
+        listed = "EQUIVALENT" if mid in EQUIVALENT else "ACCEPTED" if mid in ACCEPTED else ""
+        return (f"killed, but listed in {listed}: take it off that list", True) if listed else ("killed", False)
+    if outcome == "survived":
+        if mid in EQUIVALENT:
+            return "survived (EQUIVALENT)", False
+        if mid in ACCEPTED:
+            return "survived (ACCEPTED)", False
+        return "SURVIVED: no suite catches this fault; add a test that kills it", True
+    return outcome, True
+
+
+def main(args):
+    names = {n for a in args for n in a.split(",") if n and n != "--only"}
+    known = {m[0] for m in MUTANTS}
+    if names - known:
+        print("unknown mutant id: " + ", ".join(sorted(names - known)))
+        return 1
     todo = [m for m in MUTANTS if not names or m[0] in names]
-    results = []
+    results, failed = [], False
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
-        for mid, verdict, note in pool.map(run, todo):
-            results.append((mid, verdict))
-            print(f"{mid} {verdict}{': ' + note if note else ''}", flush=True)
+        for mid, outcome, note in pool.map(run, todo):
+            line, bad = verdict(mid, outcome)
+            failed |= bad
+            results.append((mid, outcome))
+            print(f"{mid} {line}{': ' + note if note else ''}", flush=True)
     faults = [r for r in results if r[0] != "B0"]
     killed = sum(v == "killed" for _, v in faults)
-    print(f"{killed} of {len(faults)} killed; {sum(v == 'survived' for _, v in faults)} survived"
-          f"{'' if 'B0' not in dict(results) else '; control B0 ' + dict(results)['B0']}")
-    return 1 if any(v == "STALE" for _, v in results) or dict(results).get("B0") == "killed" else 0
+    unlisted = [m for m, v in faults if v == "survived" and m not in EQUIVALENT and m not in ACCEPTED]
+    summary = f"{killed} of {len(faults)} killed; {sum(v == 'survived' for _, v in faults)} survived"
+    summary += f" ({len(unlisted)} not in EQUIVALENT or ACCEPTED{': ' + ', '.join(unlisted) if unlisted else ''})"
+    if "B0" in dict(results):
+        summary += "; B0 " + verdict("B0", dict(results)["B0"])[0]
+    print(summary)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(set(sys.argv[1:])))
+    sys.exit(main(sys.argv[1:]))

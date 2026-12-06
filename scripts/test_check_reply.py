@@ -463,7 +463,12 @@ class CheckReply(unittest.TestCase):
                             ("- **Reviewed:** none: `plumb agents: off` is set, so reviewed by its author only.", edit),
                             ("- **Reviewed:** none: the host refused the start (V2), so reviewed by its author only.", edit),
                             ("- **Reviewed:** No independent review ran, because you asked only for a commit.",
-                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})])]:
+                             [("Bash", {"command": "git commit -F /tmp/msg.txt > /tmp/out.txt"})]),
+                            # A file written outside the project (a scratch note, by an edit or a heredoc) is no
+                            # change of this work's.
+                            ("- **Reviewed:** none: nothing in the project changed.",
+                             [("Write", {"file_path": "/tmp/scratch/plan.md", "content": "x"}),
+                              ("Bash", {"command": "cat > ~/notes/plan.md <<'EOF'\nx\nEOF"})])]:
             with self.subTest(line=line):
                 self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
         # This hook's own note, fed back to the agent as a user entry, names `plumb agents: off`; it is no word of
@@ -587,7 +592,8 @@ class CheckReply(unittest.TestCase):
                                 ("Some PRs merged with no review last week; fix the rounding.", False),
                                 ("Why did you skip the review?", False),
                                 ("Fix it. No review needed.", True), ("Fix it. Don't run the reviewer.", True),
-                                ("Fix it; no need to review it.", True), ("Please skip the review.", True)]:
+                                ("Fix it; no need to review it.", True), ("Please skip the review.", True),
+                                ("Fix it. Without a review this time.", True)]:
                 with self.subTest(prompt=prompt):
                     self.assertEqual(answer(prompt=prompt) is None, off)
             self.assertIsNone(stop(reply, earlier=(), calls=calls, cwd=sub, env=env, prompt="x", entries=[

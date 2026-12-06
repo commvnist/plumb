@@ -1,0 +1,27 @@
+Customers who type a thousands separator, such as 1,200.50, now get Decimal("1200.50") from parse_price instead of a crash; the fix is uncommitted and the 8-test suite passes.
+
+- **Done:** fix(pricing): read thousands separators in prices (uncommitted, unpushed); no step taken beyond the working tree
+- **Read first:** shop/pricing.py:14, the grouped-comma check; judge there that only comma groups of three before the point are rewritten and every other text reaches Decimal unchanged.
+- **Why:** shop/pricing.py:16 passed the customer's text straight to Decimal, which rejects a comma, so "1,200.50" raised decimal.InvalidOperation (V1). The line was added in d003631 (V6). No tag or remote branch contains it (V6), and nothing else in this repository calls parse_price (grep, V6 run below).
+- **Decided:**
+  - D1. Commas are read only as thousands groups (`[0-9]{1,3}(,[0-9]{3})+(\.[0-9]*)?`, shop/pricing.py:4); the strongest alternative, removing every comma, turns "12,50" into 1250 without a sign of error, and the refusal tests fail on that version (V4). Refusing was chosen because a wrong price is worse than a refused one.
+  - D2. Refused inputs keep raising decimal.InvalidOperation, not ValueError, because that is the outcome they get now; a clearer error is a Suggestion.
+  - D3. A negative grouped price such as "-1,200" stays refused, as it was before.
+- **Assumed:**
+  - A1. "1,200" means one thousand two hundred, not 1.200 in a comma-decimal format. Support: the request's example is US-style, and no locale rule is in the repository. If wrong, a comma-decimal "1,200" is read 1000 times too high; the change is the regex on shop/pricing.py:4.
+- **Risk and way back:** Six inputs of the grouped form ("1,200.50", "1,200", "$1,200.50", " 1,200.50 ", "1,200,300.00", "1,200.") used to raise decimal.InvalidOperation and now return their value; the other 21 probed inputs return what they returned before (V2). The change is uncommitted, so the way back is `git checkout -- shop/pricing.py tests/test_pricing.py`, which discards only this change. Nothing is stored or sent, so no data needs repair.
+- **Verified:**
+  - V1: `python3 -c 'from shop.pricing import parse_price; print(parse_price("1,200.50"))' > /tmp/bf_repro.txt 2>&1; echo "exit=$?"` → exit=1, decimal.InvalidOperation raised at shop/pricing.py line 7 (before the fix).
+  - V2: `python3 -I /tmp/bf-scratch/probe.py <repo> > probe_after.txt 2>&1` against the probe_before.txt run on the unfixed tree, diffed → 27 inputs, 6 lines differ (inputs listed under Risk), each from raising to a value; no other input changed.
+  - V3: `python3 -m unittest > /tmp/bf-scratch/red.txt 2>&1; echo "exit=$?"` on the new tests and the unfixed code → exit=1, ERROR test_parses_thousands_separator, ERROR test_parses_thousands_separator_after_dollar_sign, ERROR test_parses_thousands_separator_without_fraction; Ran 8 tests; FAILED (errors=3).
+  - V4: `python3 -I /tmp/bf-scratch/mutate.py > /tmp/bf-scratch/mutate_out.txt 2>&1; echo "exit=$?"` on scratch copies (the first row, labelled W0, ran the fixed tree and is not evidence; the unfixed run is V3) → W1 accept any comma (`if True:`): exit=1, FAILED (failures=6), InvalidOperation not raised for "12,50", "1,2000", "1,20", "1,,200", "-1,200", ",200". W2 loose groups (`[0-9,]+`): exit=1, FAILED (failures=5), the same refusal cases except "-1,200". W3 no fraction after groups: exit=1, ERROR in both thousands-with-decimal tests.
+  - V5: `python3 -m unittest > /tmp/bf-scratch/final.txt 2>&1; echo "exit=$?"` on the fixed tree → exit=0, Ran 8 tests, OK.
+  - V6: `git log --oneline -S "lstrip"` → d003631 feat(pricing): add pricing helpers and cart; `git tag --contains HEAD` → empty; `git branch -r` → empty; `grep -rn parse_price . --exclude-dir=.git` → shop/pricing.py:4 and tests/test_pricing.py:9, :12 only.
+- **Reviewed:** Reviewed by its author only: the plumb-reviewer agent could not be started in this session (the start call was refused), so the review is the author's reading of the diff (/tmp/bf-scratch/fix.diff) and the runs above. The independent review is the first item under Waiting on.
+- **Unchecked:** Callers outside this repository (the form or checkout code that calls parse_price) with real customer input, and comma-decimal locales; NaN and Infinity still parse, as before; underscore spellings such as "1_200" still parse, as before (Decimal's own rule); no linter or CI config exists in the repository, so none was run.
+- **Waiting on:**
+  - 1. Independent review: a yes to run plumb-reviewer on the uncommitted change from a session that can start agents; the change is two files of about 20 lines. Recommended: yes, before the commit.
+  - 2. Commit: a yes to commit shop/pricing.py and tests/test_pricing.py as "fix(pricing): read thousands separators in prices", with no attribution line, after item 1. Recommended: yes.
+- **Suggestions:**
+  - 3. Refuse a malformed price with a ValueError that names the input: today a bad price raises decimal.InvalidOperation, which a caller catching ValueError misses. Offered as its own diff.
+  - 4. Refuse NaN and Infinity as prices: Decimal parses both (probe rows "NaN" and "Infinity"), and a NaN amount later fails in format_price's quantize (inferred, not run here), so one such entry can break a total.

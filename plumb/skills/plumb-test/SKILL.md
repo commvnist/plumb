@@ -12,7 +12,7 @@ Load `plumb`, the charter, before the first step if it isn't loaded.
 Read a file beside this one whole as soon as the work is known to need it:
 - [failure.md](failure.md): code with a speed or capacity bound, a trust boundary, repeats, partial failure or concurrency, or a call to another service.
 - [data.md](data.md): code whose output another component reads, a test built from live data, or a change that meets tests already in the suite.
-- [approaches.md](approaches.md): code not testable as it stands, an interface people reach by keyboard or assistive technology, a claim about inputs no run covers, or test-first work.
+- [approaches.md](approaches.md): code not testable as it stands, an interface people reach by keyboard or assistive technology, a claim about inputs no run covers ("everything else as before" is one), or test-first work.
 - [pruning.md](pruning.md): merging, rewriting or deleting tests already in the suite, or auditing a suite.
 - [review.md](../plumb-build/review.md): each diff of tests or code, before the report.
 
@@ -65,7 +65,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 - the test is said to cover a property the red run didn't break (the inclusive side of a limit, an order);
 - the test guards a refusal at a trust boundary, or an invariant under concurrency.
 
-Make each the smallest realistic edit that lacks only that property, never code deleted or bypassed, except a concurrency mechanism as failure.md says. A test is said to cover a property only where that property's wrong version failed it. A fix whose code before the fix lacks only the one property it restores needs no other wrong version.
+Make each the smallest realistic edit that lacks only that property, never code deleted or bypassed, except a concurrency mechanism as failure.md says. A test is said to cover a property only where that property's wrong version failed it on that property's assertion, never by an incidental error. A fix whose code before the fix lacks only the one property it restores needs no other wrong version.
 
 **Where the project has a mutation tool, run it on the changed lines only;** its killed mutants can stand for the hand-made versions. Kill each surviving mutant with a test, or name it under Decided as equivalent or not worth a test.
 
@@ -81,6 +81,6 @@ A reply whose main work is tests ends with these lines, in this order:
 - **Verified:** <each red run with its wrong version, then each green run, lettered V1, V2, …>
 - **Reviewed:** <the independent review, else why none ran>
 - **Unchecked:** <what the change touches that no test runs, and why it was left>
-- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
-- **Waiting on:** <n>. <title>: <a question about intended behaviour that a wrong guess would ship> (or none)
-- **Suggestions:** <n>. <title>: <tests worth adding beyond the request, each with the fault it would catch>
+- **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
+- **Waiting on:** <next n>. <title>: <a question about intended behaviour that a wrong guess would ship> (or none)
+- **Suggestions:** <next n>. <title>: <tests worth adding beyond the request, each with the fault it would catch>

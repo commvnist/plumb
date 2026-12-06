@@ -31,5 +31,5 @@ Part of plumb-build, read whole when the code runs where no one watches it, a se
   - Report the spread, and latency at the percentiles users feel, not the mean.
   - Report a difference within the runs' spread as no measured change.
 - A change may move what the system spends per unit of load: calls to a metered service or model, bytes stored, logged or sent, compute per request, metric series. State that cost at the load it will meet, under Risk and way back.
-  - Take the price from the provider, cited with its date. Mark the figure (inferred) where the load is unmeasured.
+  - Take the price from the provider, cited with its date. Where the load is unmeasured, say so beside the figure.
   - Where an option equally correct costs materially less, name it under Decided.

@@ -399,6 +399,16 @@ class CharterGate(unittest.TestCase):
             reason = run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
             self.assertIn("commits and pushes in one call", reason)
             self.assertIsNone(run("Bash", {"command": "git commit -am 'feat: add key'"}, [LOADED], extra={"cwd": d}))
+            # Made again once that hold is read, the push still sends a commit made after the check ran: the commit
+            # moved HEAD, so it is held as unread.
+            after = [LOADED,
+                     {"type": "assistant", "message": {"id": "t1", "content": [
+                         {"type": "tool_use", "id": "u1", "name": "Bash", "input": command}]}},
+                     {"type": "user", "message": {"content": [
+                         {"type": "tool_result", "tool_use_id": "u1", "content": reason}]}},
+                     {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "Nothing new."}]}}]
+            again = run("Bash", command, after, extra={"cwd": d})
+            self.assertIn("HEAD moved by an earlier git call", again and again["permissionDecisionReason"] or "")
 
     def test_hooks_json_sends_each_tool_the_gate_reads(self):
         with open(os.path.join(ROOT, "hooks", "hooks.json")) as f:
@@ -437,6 +447,11 @@ class CharterGate(unittest.TestCase):
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            # The same inside a script handed to a shell: three scripts deep, well inside what the check reads, so a
+            # clean branch goes through.
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            self.assertIsNone(run("Bash", {"command": "sh -c 'git push -u origin \"$(git branch --show-current)\"'"},
+                                  [LOADED], extra={"cwd": d}))
 
     def test_holds_once_a_push_of_more_commits_than_it_reads(self):
         # r6 sec M3: the credential in the oldest of 101 unpushed commits passed with no word.
@@ -458,7 +473,8 @@ class CharterGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
             self.pushed_repo(d, remote)
             subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
-            for command in ["git push origin side", "git push origin +side:refs/heads/other", "git push --all origin"]:
+            for command in ["git push origin side", "git push origin +side:refs/heads/other", "git push --all origin",
+                            "git push origin 'refs/heads/*:refs/heads/*'"]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
@@ -477,6 +493,18 @@ class CharterGate(unittest.TestCase):
                                  ("(git push)", d), ("git push>/dev/null 2>&1", d)]:
                 with self.subTest(command=command):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+
+    def test_holds_a_push_in_a_repository_named_from_home(self):
+        # A leading ~ is the hook's own $HOME, as check-commit.sh reads it.
+        home = os.environ["HOME"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory(dir=home) as d, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            self.pushed_repo(d, remote)
+            name = os.path.basename(d)
+            for command in [f"git -C ~/{name} push origin side", f"cd ~/{name} && git push origin side"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": elsewhere})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
 
     def held_then_lifted(self, command, cwd, why):

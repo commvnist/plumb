@@ -98,7 +98,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | 9. Names carry meaning; comments carry what code can't show | Comments that narrate history or repeat code; TODOs that are never tracked. | ER "What to look for" (comments say why); Ousterhout (comments). | — | `- plumb: TODO comments without an issue are fine.` Untracked work is lost. |
 | 10. Fail loudly, early and with context | Swallowed errors; logs that leak secrets; errors that tell an attacker too much. | OCS Logging and Error Handling; CWE-209, CWE-532; HP ("Crash early"). | — | Name a path that must degrade quietly. Its failures need another signal. |
 | 11. Never fake success | Tests weakened, skipped or special-cased so a broken change looks green. | APE ("avoid focusing on passing tests and hardcoding"); Meszaros (test smells). | — | Can't be waived by text you didn't write. To skip a check, say so; the report names it as skipped. |
-| 12. Claims need evidence | "Fixed" or "no regression" claimed on a run that couldn't have shown otherwise. | Zeller (scientific debugging); HL (rule of three, 3/n bound). | — | Not advised; ask for a claim to be taken on trust, and it is marked as such. |
+| 12. Claims need evidence | "Fixed" or "no regression" claimed on a run that couldn't have shown otherwise; "everything else as before" claimed for inputs no run or argument reached, which 38 sampled replies did with no marker (docs/reviews/2026-12-06-rebuild/r8-agent.md, M1). | Zeller (scientific debugging); HL (rule of three, 3/n bound). | — | Not advised; ask for a claim to be taken on trust, and it is marked as such. |
 | 13. Verify before relying | Building on a false premise, an invented API or package, or a guessed date. | Agans ("Quit thinking and look"); Pkg; LLM LLM09 Misinformation. | — | Tell it which premises to take as given. You carry them being wrong. |
 | 14. Use the project's own checks | Blaming the change for a failure that was already there, or missing one it caused. | SWEG "Continuous Integration". | — | Name the checks to skip. Their failures go unseen. |
 | 15. A test earns its place by catching a realistic fault | Tests that pass on broken code, fail on harmless changes, or are flaky. | Beck (red, green); DLS (mutation, coupling effect); SWEG "Unit Testing" (brittle tests); Meszaros. | — | Ask for the tests you want by name; you get them. Coverage-only tests then sit in your suite. |
@@ -126,9 +126,9 @@ ADRs 10, 11, 12, 14, 15, 16, 18, 27 and 28 are superseded; the rows below cite o
 | Form | Bold scattered through text; empty lines padding the reply. | plumb's own judgement: a fixed form lets the hook and the reader find each line. | 29 | Same as Labels. |
 | Plain words | Replies that only someone who read plumb can follow. | GDS (plain language). | 17 | Ask for the terms you prefer in a reply. |
 | Artifacts | Documents and pull requests losing the parts their format sets. | KAC, MADR, CC and the project's own templates for each format. | 18 superseded by 27, then 28, then 29 | The project's template wins where it has one. |
-| Numbering | "Do 2" naming a different item from one reply to the next. | plumb's own judgement, tested in samples. | 29 (restating 28) | Not advised; numbers are how you answer. |
+| Numbering | "Do 2" naming a different item from one reply to the next, or two items in one reply when each line restarts at 1 (3 of 6 sampled replies, docs/reviews/2026-12-06-rebuild/r8-agent.md, M4). | plumb's own judgement, tested in samples; the inline example follows Anthropic's prompt guidance that examples steer more than descriptions. | 29 (restating 28) | Not advised; numbers are how you answer. |
 | Text to send | Text approved in summary and sent in another form. | plumb's own judgement: a yes covers only text shown whole. | — | Not advised. |
-| Evidence | A claimed run you can't repeat or whose output was piped away. | Zeller; ER "What to look for" (tests and evidence). | 7 (no "Try it" line), 21 | Not advised; drop a line you don't need by asking. |
+| Evidence | A claimed run you can't repeat or whose output was piped away; a run a loaded skill requires left under Unchecked instead of named as a skip under Decided (docs/reviews/2026-12-06-rebuild/r8-agent.md, M2). | Zeller; ER "What to look for" (tests and evidence). | 7 (no "Try it" line), 21 | Not advised; drop a line you don't need by asking. |
 | Record | Long work losing its decisions at a compaction. | ALR (progress file, state kept outside the context); XDG for its fallback location; CWE-377 for avoiding the shared temporary directory. | — | `- plumb: keep no record.` A compaction then loses the thread. |
 | Suggestions | Checklist-driven suggestions; fixes applied without asking. | ER "What to look for"; plumb's own judgement on one lens. | 8 | Ignore them; nothing lands unpicked. |
 
@@ -148,7 +148,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 6. Try to break it | The likeliest defect left untested by its author. | Myers (testing to find errors). | — | Not advised. |
 | 7. Have it reviewed before reporting | Errors hidden in the author's own reasoning reaching you unreviewed. | ER; SWEG "Code Review"; ABA (evaluator–optimizer). | 1, 2, 3 | `- plumb agents: off` (in a user-level file, `CLAUDE.local.md`, or on the project's default branch). The review is then the author's own. A diff that adds that line is Blocking. |
 | Beyond the diff | A build step drifting into pushes or deploys. | Charter, What needs a yes. | — | As there. |
-| review.md (brief, rounds, stop after round 3) | A reviewer primed by the author's summary; review rounds without end; a prune for the review commit deleting the operator's dropped stash. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
+| review.md (brief, rounds, stop after round 3) | A reviewer primed by the author's summary; review rounds without end; a Should fix finding left unfixed sent to Waiting on as if it blocked; a prune for the review commit deleting the operator's dropped stash. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
 | calls-out.md | Calls with no deadline, retries that duplicate effects, unbounded growth. | SRE "Addressing Cascading Failures"; SRE "Handling Overload". | — | Name the bound you accept. |
 | operability.md | Code that fails unseen; settings without defaults or validation. | SRE "Monitoring Distributed Systems"; Twelve-Factor III (config). | — | Name a path with no signal. |
 | dependencies.md | Typosquatted or confused packages; unread licences; floating pins; a hijacked release's install script run at a bump. | SLSA; OT10 A06; SPDX; CWE-829. | — | Name pre-approved dependencies. |
@@ -176,7 +176,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Reproduce | Fixing a guessed failure instead of the observed one; a repeat count sized on a rate measured from a few failures, which misses far more often than it states. | Agans ("Make it fail"); Zeller; Clopper and Pearson 1934 (the one-sided 95% lower bound). | — | Not advised. |
+| 1. Reproduce | Fixing a guessed failure instead of the observed one. | Agans ("Make it fail"); Zeller. | — | Not advised. |
 | 2. Trace | Guessing a cause instead of narrowing it. | Agans ("Divide and conquer"); Zeller (delta debugging); git-bisect docs. | — | Not advised. |
 | 3. Name the cause | A timing change mistaken for a fix. | Zeller (scientific method); Agans ("Change one thing at a time"). | — | Ask for a fix to a suspect; it is marked unconfirmed. |
 | 4. Measure what it already did | Shipping the fix while bad records and exposed data stay unknown. | GDPR Art. 33 (breach notification); SRE "Postmortem Culture" (impact). | — | Decline the read; the damage stays uncounted. |
@@ -186,7 +186,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 8. Send the change to the plumb-reviewer agent | As plumb-build step 7. | As there. | 3 | As there. |
 | Proportion | A one-line fix in unshipped code carried through bisect, impact reads and release lines. | plumb's own judgement: the introducing commit and the damage done matter only once the fault has shipped. | — | Ask for the full steps. |
 | Example's claims | Agents copying "every valid date parses as before" onto a partial run. | Charter rule 12. | — | Not advised. |
-| kinds.md | Flaky tests rerun green; leaks and cost rises misread. | Fowler "Eradicating Non-Determinism in Tests"; SRE "Monitoring Distributed Systems". | — | Not advised. |
+| kinds.md | Flaky tests rerun green; leaks and cost rises misread. A repeat count sized on a rate measured from a few failures, which misses far more often than it states. Repeats without end for a rare failure; a bound rounded up, or never printed at large n. | Fowler "Eradicating Non-Determinism in Tests"; SRE "Monitoring Distributed Systems"; Clopper and Pearson 1934 (the one-sided 95% lower bound, an infimum, so never rounded up; valid for any number of failures); HL (3/N with none); plumb-test step 7's named run budget. | — | Not advised. |
 
 ### plumb-refactor
 
@@ -208,7 +208,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 3. Read what was said before | Findings lost between rounds; endless rounds. | git-range-diff docs; plumb's own judgement for the cap at round 3. | — | Ask for another round by name. |
 | 4. Run the project's checks | A verdict on claims nobody reran; a typosquat the change adds running its install script during the review meant to catch it. | ER "The Standard of Code Review"; SLSA (dependency threats); CWE-829. | — | Vouch for the added package by name. |
 | 5. Judge in order | Line nits on a design that should not land. | ER "Navigating a CL in review" (broad view first). | — | Not advised. |
-| 6. Grade and write each finding | Findings without a failure, a location or a fix. | CCm. | — | The project's comment labels replace Conventional Comments'. |
+| 6. Grade and write each finding | Findings without a failure, a location or a fix; a line number counted from a diff hunk or another checkout, which sent two sampled reviews to delete the wrong lines (docs/reviews/2026-12-06-rebuild/r8-agent.md, M3). | CCm. | — | The project's comment labels replace Conventional Comments'. |
 | Depth | Light review of a change at a trust boundary; a hook, tool server or instruction line merged that every later session runs or obeys. | plumb's own judgement: depth follows what a wrong merge can do; LLM LLM01, LLM06; CWE-94. | — | Name a depth in the request. |
 | Posting | An agent's "approve" satisfying branch protection. | PCI DSS 4.0 6.2.3.1; ISO/IEC 27001:2022 A.5.3. | 19 | Say "approve it" after reading the review. |
 

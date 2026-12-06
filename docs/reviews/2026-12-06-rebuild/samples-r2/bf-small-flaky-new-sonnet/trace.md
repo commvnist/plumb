@@ -1,0 +1,7 @@
+1. cd repo && git status --short && git log --oneline | head && ls -R ... && cat tests/test_cart.py ... (exit=1, the final cat of absent files failed; the reads before it succeeded)
+2. cat shop/cart.py CONTRIBUTING.md README.md; git show --stat HEAD | head; git status --short; ls -a (exit=0)
+3. python3 -m unittest > /tmp/w/base.txt (exit=0), then a 40-seed loop of PYTHONHASHSEED=$i python3 -m unittest tests.test_cart (exit=0, 16 of 40 failed)
+4. python3 heredoc adding test_names_keep_the_order_added_for_many_items to tests/test_cart.py; cp -r . /tmp/w/before; 20-seed loop on the copy (exit=0, 20 of 20 failed)
+5. sed -i on shop/cart.py; git diff shop; 100-seed loop (0 failed); python3 -m unittest (exit=0, Ran 6 tests OK); git status --short (exit=0)
+6. rm -rf shop/__pycache__ tests/__pycache__ && git status --short (exit=0)
+7. mkdir -p ../out and writing reply.md and trace.md (exit=0)

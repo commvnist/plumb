@@ -13,7 +13,7 @@ date: 2026-12-06
 Sources for the decision, which was made in the rebuild before this record was written:
 - The charter's Labels bullet (`plumb/skills/plumb/SKILL.md`, Report) and its template, which hold the thirteen labels.
 - The Breaking entries of `## Unreleased` in `plumb/CHANGELOG.md`, which map each removed label to its new home.
-- The rebuild's comparison review of 2026-12-06 (`docs/reviews/2026-12-06-rebuild/comparison.md`), finding E3: twenty labels and a 1,036-word Output section, against a report that needs what was done, how it was verified, what was not, and what the operator must decide.
+- The rebuild's comparison review of 2026-12-06 ([docs/reviews/2026-12-06-rebuild/comparison.md](../reviews/2026-12-06-rebuild/comparison.md)), finding E3: twenty labels and a 1,036-word Output section, against a report that needs what was done, how it was verified, what was not, and what the operator must decide.
 
 ## Decision drivers
 
@@ -77,6 +77,6 @@ The charter's Labels bullet holds the list. `plumb/hooks/check-reply.sh` (`LABEL
 
 ## More information
 
-The owner accepted this record under the standing grant for the 2026-12-06 rebuild: full authority to rewrite plumb, record its decisions as ADRs, then merge and release.
+commvnist's request of 2026-12-06 for the rebuild gave "full authority to rewrite, restructure, add, merge or delete anything, including the charter, skills, agents, hooks, evals, ADRs, formats and the repo layout ... record decisions as ADRs ... After an independent final review, merge and release." This record is accepted under that request.
 
 This record supersedes [ADR 28](0028-a-menu-number-names-one-item-all-session.md) whole, since a change to any part of an accepted record is a new record; ADR 28's numbering decision stands as restated above. ADR 28's status reads `superseded by ADR 29`. It is reopened if replies show a removed label's content lost rather than moved, or if a host's parser needs a label back.

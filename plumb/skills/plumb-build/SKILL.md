@@ -81,4 +81,4 @@ The reply ends in the charter's report, with these lines filled as follows:
 - **Verified:** the project's checks before the change (step 1), the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
 - **Reviewed:** as step 7 says.
 - **Unchecked:** also each place the change must run (another platform, an environment) where it hasn't yet.
-- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why, as review.md's "After the verdict" says; a Blocking finding still standing goes under Waiting on> (or none)
+- **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why, as review.md's "After the verdict" says; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)

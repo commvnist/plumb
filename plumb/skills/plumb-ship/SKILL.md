@@ -159,6 +159,6 @@ Record what changes for users and what they must do, never the commit list. Use 
 - **Done:** <each commit by hash, subject and branch; a pull request by link, base and head, with its title and description whole where the request named it; a merge by the full hash it left and its method; a release by version, tag, tagged commit, and each artifact's address and digest>
 - **Reviewed:** <the independent review on the head shipped, else the project's review the merge still needs>
 - **Unchecked:** <each check that ran on no tree this commit holds, and each still running>
-- **Waiting on:** <n>. <title>: <the title and description where the request didn't name the pull request, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
+- **Waiting on:** <next n>. <title>: <the title and description where the request didn't name the pull request, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
 
 Where this skill ran, its Done replaces the charter's and any other skill's Done. Add the charter's other lines where the work has something to say under them.

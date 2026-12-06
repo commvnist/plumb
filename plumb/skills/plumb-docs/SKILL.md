@@ -55,6 +55,6 @@ Read a file beside this one whole as soon as the work is known to need it:
 - **Verified:** <each run and read behind a statement, a guide's clean-environment run, a skill's fresh-session run>
 - **Reviewed:** <the independent review of the diff, else why none ran>
 - **Unchecked:** <each statement or step not run, and why>
-- **Should fix:** <n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none)
-- **Waiting on:** <n>. <title>: <a publish, a post, or an instruction-file line given whole, for a yes> (or none)
-- **Suggestions:** <n>. <title>: <other docs found wrong or missing, each with the failure it prevents>
+- **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
+- **Waiting on:** <next n>. <title>: <a publish, a post, or an instruction-file line given whole, for a yes> (or none)
+- **Suggestions:** <next n>. <title>: <other docs found wrong or missing, each with the failure it prevents>

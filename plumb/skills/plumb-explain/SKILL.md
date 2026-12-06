@@ -33,8 +33,8 @@ The body is the explanation's why, so the reply has no Why line. It ends with th
 - **Assumed:** A1. <title>: <a reading the code doesn't show, such as what a value means or which caller is real>
 - **Verified:** <each run, step 6's check with its output where it ran>
 - **Unchecked:** <step 6's check where it didn't run, with what it should print; any changed file not traced; what else no run reached>
-- **Waiting on:** <n>. <title>: <as the charter's>
-- **Suggestions:** <n>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
+- **Waiting on:** <next n>. <title>: <as the charter's>
+- **Suggestions:** <next n>. <title>: <file:line>: <what goes wrong, in a case the code can meet> (<the run or trace that shows it>) — <smallest fix>
 
 An example reply:
 

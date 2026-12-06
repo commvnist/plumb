@@ -42,8 +42,8 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 ## When to stop
 
-- A finding raised in one round and still standing after the next goes under Waiting on, with both sides' evidence.
-- Round 3 is the last. Every finding still standing after it goes under Waiting on the same way, however late it was raised.
+- A Blocking finding raised in one round and still standing after the next goes under Waiting on, with both sides' evidence; a Should fix finding left unfixed stays under Should fix.
+- Round 3 is the last. Every Blocking finding still standing after it goes under Waiting on the same way, however late it was raised.
 - Offer there the choice between a structure that removes that class of defect and the remaining risk, stated under Risk and way back.
 - Don't fix, resend or close such a finding yourself.
 

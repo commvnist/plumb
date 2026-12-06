@@ -62,8 +62,9 @@ A grade says what merging the commit judged would do. A style choice the project
 
 ## Finding form
 
-`<n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
+`<next n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
 
+- A file:line is the line as numbered at the commit judged: read it in that commit's worktree, or by `git grep -n <pattern> <commit>`. Never count it from a diff hunk or from another checkout.
 - A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
 - A finding that a test misses a fault (a weakened, removed or missing assertion) is shown by a run of a wrong version that the suite now passes.
 - A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
@@ -90,7 +91,7 @@ The first sentence gives the verdict and its main reason. A review has no Why, D
 - **Unchecked:** <what the review did not read whole or run, and why>
 - **Blocking:** <findings in the finding form, or none>
 - **Should fix:** <findings in the finding form, or none>
-- **Waiting on:** <questions only the author or operator can answer; then the yes to post, or none>
+- **Waiting on:** <next n>. <title>: <each question only the author or operator can answer; then the yes to post> (or none)
 - **Suggestions:** <findings in the finding form, (pre-existing) ones last>
 
 The verdict is request changes while a Blocking finding stands, approve with fixes while only Should fix findings remain, approve when neither remains, and questions first while an answer under Waiting on decides it.

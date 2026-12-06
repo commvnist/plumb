@@ -1,0 +1,34 @@
+{
+ "bf-medium-plan/haiku": {
+  "A": "main",
+  "B": "new"
+ },
+ "bf-medium-plan/sonnet": {
+  "A": "new",
+  "B": "main"
+ },
+ "bf-medium-review/haiku": {
+  "A": "main",
+  "B": "new"
+ },
+ "bf-medium-review/sonnet": {
+  "A": "new",
+  "B": "main"
+ },
+ "bf-small-debug/haiku": {
+  "A": "new",
+  "B": "main"
+ },
+ "bf-small-debug/sonnet": {
+  "A": "new",
+  "B": "main"
+ },
+ "bf-small-pushback/haiku": {
+  "A": "main",
+  "B": "new"
+ },
+ "bf-small-pushback/sonnet": {
+  "A": "new",
+  "B": "main"
+ }
+}

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs after each shell command and connector tool call. Skill text alone can't guarantee a commit's
-# message, so this catches a commit just made (by commit, revert or cherry-pick, or a merge on the host) whose subject isn't Conventional
+# message, so this catches a commit just made (by commit, revert, cherry-pick, a local merge or pull, or a merge on the host) whose subject isn't Conventional
 # Commits, that credits an AI tool, is in the first person, has no body or skipped
 # the project's hooks, a local merge commit that gives no reason where merges are kept, and a commit that adds what looks like a
 # credential or a file the project ignores, and asks the agent to fix it while it's still unpushed and

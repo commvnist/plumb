@@ -19,8 +19,9 @@ Two questions, in this order:
    the grader is checked on a known-good output before the wording is called ineffective.
 
 The first six main runs both decide that a case reproduces and count in the comparison, and each stage is a
-fresh look at the data. Both raise the chance of a false landing above the nominal 5%: _built/sim_inflation.py
-measures it (seed 1: 3.7% to 7.7% of reproduced cases, for main pass rates from 20% to 90%).
+fresh look at the data. Both raise the chance of a false landing above a single stage's size (at most 3.3%):
+_built/sim_inflation.py measures it (seed 1: 3.7% to 7.7% of reproduced cases, for main pass rates from 20% to
+90%), above the nominal 5% at every rate but 20%.
 
 With --guard, every check is read as a guard: it fell when main beats the change at p <= 0.05, and it holds
 once each arm has 18 runs per model without that. "Holds" means only that no drop was seen: each such verdict
