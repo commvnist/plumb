@@ -200,6 +200,23 @@ class SessionStart(unittest.TestCase):
             os.chmod(os.path.join(repo, ".git", "plumb"), 0o770)
             self.assertNotIn("parse_price", run(False, cwd=repo, env=env))
 
+    def test_names_a_record_folder_it_skips_as_one_made_under_umask_002(self):
+        # r6 PE 2: umask 002 (Fedora's and RHEL's default) makes every record folder group-writable, and each was
+        # skipped with no word, so no later session offered to resume. A branch folder alone counts too.
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "-b", "feat", d], check=True)
+            subprocess.run("umask 002; mkdir -p .git/plumb/feat && printf 'fix the crash\\n' > .git/plumb/feat/2026-12-06T10-00Z",
+                           shell=True, cwd=d, check=True)
+            out = run(False, cwd=d)
+            self.assertNotIn("fix the crash", out)
+            self.assertIn("plumb read no record in .git/plumb:", out)
+            subprocess.run(["chmod", "-R", "go-w", ".git/plumb"], cwd=d, check=True)
+            self.assertIn("  > fix the crash", run(False, cwd=d))
+            os.chmod(os.path.join(d, ".git", "plumb", "feat"), 0o775)
+            out = run(False, cwd=d)
+            self.assertNotIn("fix the crash", out)
+            self.assertIn("plumb read no record in .git/plumb:", out)
+
     def test_offers_no_resume_of_a_record_whose_work_was_reported(self):
         # A record stays until its change lands, which no later session sees happen; one marked reported is
         # finished as far as the work goes, so offering to resume it is a needless question.

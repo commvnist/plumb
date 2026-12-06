@@ -21,9 +21,9 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
    - Where the old commit can't be fetched, run a full round and say so in the first sentence.
    - Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
-   - Mark for the operator, with both sides' evidence, each finding still standing after two rounds and each Blocking finding raised from round 3 on against code an earlier fix added. The author puts these under Waiting on. Round 3 is the last.
+   - Mark for the operator, with both sides' evidence, each finding that outlived the round after the one that raised it, and each Blocking finding raised from round 3 on against code an earlier fix added. The author puts these under Waiting on. Round 3 is the last.
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
-   - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
+   - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds and removed (`git worktree remove --force`) once no round follows. Never write to the checkout you were given, which may hold the author's uncommitted work.
    - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
    - Install what the runs need by the project's own command from the base branch's lockfile. Install a package the diff adds with install scripts off, else hold it as unvetted and put what needs it under Unchecked. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
    - Name under Unchecked what still differs from the author's setup.
@@ -104,7 +104,7 @@ Request changes: each token refresh writes the new refresh token to the info log
   - A1. Intent: renew a session before its token expires, from the request and issue AUTH-212
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
-  - V2: `grep -n "refresh_token" /tmp/rv/wt/auth/session.py > /tmp/rv/grep.txt 2>&1; echo "exit=$?"` → exit=0, 44: log.info("refreshed %s", refresh_token)
+  - V2: `(cd /tmp/rv/wt && python3 -c 'import logging; from auth.session import refresh; logging.basicConfig(level=logging.INFO); refresh("u1", "tok-123")') > /tmp/rv/log.txt 2>&1; echo "exit=$?"` → exit=0, `INFO:auth.session:refreshed tok-123`: the token's value in the info log
 - **Unchecked:** the client retry path in web/auth.js, which no test or run reaches
 - **Blocking:**
   1. Token in the log: auth/session.py:44: every refresh writes the token's value to the info log, so anyone with log access can sign in as each user who refreshed (V2) — log the session id instead

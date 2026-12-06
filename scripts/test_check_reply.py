@@ -545,6 +545,16 @@ class CheckReply(unittest.TestCase):
             # The operator's own words in the session.
             self.assertIsNone(answer(prompt="Fix the rounding, and skip the review this time."))
             self.assertEqual(answer(prompt="Fix the rounding.")["decision"], "block")
+            # r6 sec M4: only an instruction turns it off, never a prompt that mentions a review.
+            for prompt, off in [("Why is there no review on PR 12? Fix the rounding.", False),
+                                ("Address the review comments; the bot left no review summary.", False),
+                                ("Fix the rounding without review delays, it's urgent", False),
+                                ("Some PRs merged with no review last week; fix the rounding.", False),
+                                ("Why did you skip the review?", False),
+                                ("Fix it. No review needed.", True), ("Fix it. Don't run the reviewer.", True),
+                                ("Fix it; no need to review it.", True), ("Please skip the review.", True)]:
+                with self.subTest(prompt=prompt):
+                    self.assertEqual(answer(prompt=prompt) is None, off)
             self.assertIsNone(stop(reply, earlier=(), calls=calls, cwd=sub, env=env, prompt="x", entries=[
                 {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "No review needed."}]}}]))
             # r5 minor: the same words from anyone else (a subagent's conversation, a background task's

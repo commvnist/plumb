@@ -94,6 +94,18 @@ class ReviewState(unittest.TestCase):
         self.assertEqual(git(self.repo, "show", f"{commit}:change.py"), "change.py v2\n")
         self.assertEqual(open(os.path.join(self.repo, "shared.py")).read(), before)
 
+    def test_hunks_apply_from_a_subfolder_too(self):
+        # r6 PE 1: git apply skips every path outside the folder it runs in, so from sub/ the judged commit was
+        # HEAD's tree, with no error. The patch is named by its full path, and relative to sub/.
+        hunk = self.write_shared_file()
+        sub = os.path.join(self.repo, "sub")
+        os.makedirs(sub)
+        for name in (hunk, os.path.relpath(hunk, sub)):
+            with self.subTest(patch=name):
+                out = subprocess.run(["sh", SCRIPT, "--hunks", name], cwd=sub, env=ENV, capture_output=True,
+                                     text=True, check=True).stdout
+                self.assertIn("line 9 the change", git(self.repo, "show", f"{fields(out)['Judge']}:shared.py"))
+
     def test_refuses_hunks_that_dont_apply_to_head(self):
         hunk = self.write_shared_file()
         with open(hunk, "w") as f:

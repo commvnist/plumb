@@ -27,6 +27,11 @@
 - Repeats: runs of eight or more words shared by two files are pinned too, so a rule restated in a second place is
   seen in review (CONTRIBUTING.md: say it once).
 
+- Docs: every sentence of the docs an operator reads (DOCS) is at most DOC_LONG words, a code span counting as
+  one word and each table cell read apart, with no lock, since they hold no older long sentence.
+- Record roots: README.md's fallback line for hosts without plumb's hooks names both places a record lives, as
+  hooks/session-start.sh searches them, so an agent that reads only the line still finds the record.
+
 A changed size or a new repeat fails until the lock is rewritten with --update, as scripts/refs.lock works.
 
 Usage: python3 scripts/lint_skills.py [--update]
@@ -287,9 +292,56 @@ def long_sentences(found):
     return out
 
 
+DOCS = ["README.md", "CONTRIBUTING.md", "plumb/README.md", "plumb/RATIONALE.md"]
+DOC_LONG = 40  # words: the plain-words bar the skills' rebuild set for text an operator reads
+
+
+def doc_sentences(text):
+    """[(words, sentence)] for each sentence outside fenced blocks, split as long_sentences splits, and also at
+    each table row and cell and before a quote, link or parenthesis; a code span counts as one word."""
+    prose = re.sub(r"(?ms)^\s*```.*?^\s*```", "", text)
+    out = []
+    for para in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )|\n(?=\|)", prose):
+        cells = para.split("|") if para.lstrip().startswith("|") else [para]
+        for cell in cells:
+            for s in re.split(r'(?<=[.;])\s+(?=[A-Z`*"\[(])', " ".join(cell.split())):
+                out.append((len(re.sub(r"`[^`]*`", "C", s).split()), s))
+    return out
+
+
+def long_doc_sentences():
+    """[error] for each sentence over DOC_LONG words in DOCS."""
+    errors = []
+    for rel in DOCS:
+        for n, s in doc_sentences(open(os.path.join(ROOT, rel)).read()):
+            if n > DOC_LONG:
+                errors.append(f"{rel}: a sentence of {n} words, over {DOC_LONG}: split it ({s[:60]!r}...)")
+    return errors
+
+
+def record_roots():
+    """[error] where README.md's fallback line and hooks/session-start.sh disagree on where a record lives."""
+    readme = open(os.path.join(ROOT, "README.md")).read()
+    hook = open(os.path.join(PLUGIN, "hooks", "session-start.sh")).read()
+    line = next((l for l in readme.splitlines() if l.startswith("- plumb: before any software engineering work")), "")
+    errors = []
+    if not line:
+        errors.append("README.md: the fallback line for hosts without plumb's hooks is gone")
+    for root, why in (("git's common directory", "git rev-parse --git-common-dir"),
+                      ("${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/", "/plumb/records/")):
+        if root not in line:
+            errors.append(f"README.md: the fallback line doesn't name {root!r}, where session-start.sh looks for records")
+        if why not in hook:
+            errors.append(f"hooks/session-start.sh no longer reads records via {why!r}: update README.md's fallback line")
+    if "statedir=${XDG_STATE_HOME:-$HOME/.local/state}" not in hook:
+        errors.append("hooks/session-start.sh's state directory changed: update README.md's fallback line")
+    return errors
+
+
 def main(update):
     found = texts()
     errors, sizes, shared = check(found, probes())
+    errors += long_doc_sentences() + record_roots()
     long = long_sentences(found)
     pinned = json.load(open(LOCK)) if os.path.exists(LOCK) else {"words": {}, "repeats": {}}
     # The long sentences the lock holds only shrink: one a change writes or rewrites is split, never pinned.

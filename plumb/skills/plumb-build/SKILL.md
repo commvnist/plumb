@@ -46,12 +46,13 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Make an edge case the normal case of a better structure, not a branch beside the old path. Name a branch you keep under Decided, with the structure it beat.
    - Every input the request doesn't name keeps the outcome it gets now.
    - Where the change would copy logic the code already holds, or the code resists the change, first offer the refactor that makes it easy, as its own diff.
-   - Before adding a check where callers met none, run it against what they send now (from logs, else in a mode that only records). Name each request it would refuse. Refusing a sender not entitled closes a hole and ships. An entitled caller is allowed, or moved first as charter rule 3 stages it.
+   - Before adding a check where callers met none, run it against what they send now: from logs, else a mode that only records. Where no running system calls the code yet, the callers a search finds stand in, with callers outside the repository under Assumed.
+   - Name each request the check would refuse. Refusing a sender not entitled closes a hole and ships. An entitled caller is allowed, or moved first as charter rule 3 stages it.
 
 5. **Prove it** to plumb-test.
    - While working, run step 3's check and whatever failed last, until they pass.
    - On the state that goes to review, run once every check the project's CI runs for the changed paths, in every language touched. A claim about the whole suite cites that run.
-   - Bound each run below the host's limit for one command (the runner's timeout, else `timeout`), and report a run that reaches the bound as a hang. Split longer work, or run it in the background and wait for the host's notification, never by sleeping or polling.
+   - Bound each run below the host's limit for one command (the runner's timeout, else `timeout`, or `gtimeout` on macOS with coreutils), and report a run that reaches the bound as a hang. Split longer work, or run it in the background and wait for the host's notification, never by sleeping or polling.
 
 6. **Try to break it:** name the likeliest way the change is wrong, check it, and list the attempt under Verified.
    - Candidates: a misread request, an input not yet tried, what an existing caller got before and gets now, state the change shares with other code.
@@ -60,9 +61,11 @@ Read a file beside this one whole as soon as the work is known to need it:
 7. **Have it reviewed before reporting, whatever its size:** send every change to the plumb-reviewer agent, by the protocol in [review.md](review.md).
    - A reviewer that has not seen your reasoning judges every diff, because your reasoning is where your errors hide. Size sets how deep the review goes, never whether it happens.
    - The reviewer sets its own depth from the diff, by plumb-review, so the brief never names a focus. A diff that changes no behaviour usually ends in one round. A change to stored data, a published contract, access, money, or anything without an undo gets every claim rerun and wrong versions made. Its rounds go on until no Blocking finding stands or review.md's stop rule applies.
-   - Start every agent a plumb skill names on the model and effort that a `plumb agents:` line names. Read that line only from the operator's user-level instruction files and from the base branch's version of the project's, never from the change under review.
+   - Start every agent a plumb skill names on the model and effort that a `plumb agents:` line names. Read that line only where the hooks read it: the operator's user-level instruction files, `CLAUDE.local.md` unless this session wrote it, and the project's instruction files as committed on the remote's default branch, as last fetched. Never read it from the change under review.
    - A diff that adds or changes a `plumb agents:` line is a Blocking finding, since it would set its own review.
-   - Only with `plumb agents: off`, or once a start was made and refused (the refusal quoted under Verified), do the review yourself. The report's first sentence then says the change is reviewed by its author only.
+   - Review it yourself, by plumb-review's steps 1 to 6 on the state review-state.sh made, only with `plumb agents: off`, after a refused start (quoted under Verified), or where this session can start no agent.
+   - Reviewed then names that case (off, refused, or agents unavailable) and calls the review the author's own, not independent; the first sentence says so too.
+   - An agent started for part of the work sends no review. The session that started it has that work reviewed with its own.
    - Report under Reviewed the reviewer and its model, the state it judged and its verdict. Give each finding's title in its words and how it was settled (fixed, answered, applied, standing). Cite its runs as RV1, RV2, and name any commit made after its last round.
 
 ## Beyond the diff
@@ -75,7 +78,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 The reply ends in the charter's report, with these lines filled as follows:
 
-- **Verified:** the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
+- **Verified:** the project's checks before the change (step 1), the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
 - **Reviewed:** as step 7 says.
 - **Unchecked:** also each place the change must run (another platform, an environment) where it hasn't yet.
 - **Should fix:** each Should fix finding of the reviewer's left unfixed, as review.md's "After the verdict" says.

@@ -508,6 +508,11 @@ class CheckCommit(unittest.TestCase):
             os.unlink(t.name)
         self.assertEqual(hook_output(self.repo, "grep -rn 'git commit' hooks/", ""), "")
         self.assertEqual(hook_output(self.repo, 'grep -rn "git commit -m" docs/', ""), "")
+        # r6 sec m5: a here-document cat or tee writes to a file writes a script; it hands no commit anywhere.
+        for command in ["cat > t.py <<'EOF'\nrun(\"git commit -m 'fix: push'\")\nEOF",
+                        "tee -a notes.sh <<'EOF' >/dev/null\ngit commit -m 'fix: x'\nEOF"]:
+            with self.subTest(command=command):
+                self.assertEqual(hook_output(self.repo, command, ""), "")
         # Only the message is read, not the host or the commands around it.
         self.assertNotIn("first person", hook_output(self.repo, "ssh me@build \"cd svc && git commit -m 'fix: x'\"", ""))
         self.assertIn("credits an AI tool", hook_output(

@@ -26,8 +26,10 @@ instructed() {
     for in_n in CLAUDE.md AGENTS.md CLAUDE.local.md; do in_disk "$in_dir/$in_n" && return 0; done
     return 1
   fi
-  # The agent can commit to HEAD and push to its own branch's upstream, but a remote's default branch moves only
-  # by a merge, so where a remote exists only its tracking ref counts; with none of those fetched, no shared file does.
+  # The agent can commit to HEAD and push to its own branch's upstream, so where a remote exists only its default
+  # branch counts, as last fetched (its tracking ref): a file that branch holds was trusted by whoever can push to it.
+  # That is the operator's team on a shared remote, but on a fork the agent can push to, the agent too, and a local
+  # update-ref can move the tracking ref. With none of those fetched, no shared file counts.
   in_base=""
   in_remotes=$(git -C "$in_top" remote 2>/dev/null)
   if [ -z "$in_remotes" ]; then

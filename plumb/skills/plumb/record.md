@@ -8,8 +8,9 @@ A wait on the operator starts a record only while the work's own steps are unfin
 
 ## Where it lives
 
-- Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on.
-- If the host refuses writes there, use `plumb/records/<repository folder>/<branch>/<start time, UTC>` under the operator's state directory (`${XDG_STATE_HOME:-$HOME/.local/state}`) instead. Create its folders with `umask 077`, so only the operator can read or write them; never use the shared temporary directory, where another user can read the record or plant one.
+- Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on. Write the start time as `2026-12-06T10-00Z`, with no colon, so the name is valid on Windows too.
+- If the host refuses writes there, use `plumb/records/<repository folder>/<branch>/<start time, UTC>` under the operator's state directory (`${XDG_STATE_HOME:-$HOME/.local/state}`) instead. Never use the shared temporary directory, where another user can read the record or plant one.
+- In either place, create the `plumb` folder, its folders and the record under `umask 077` (folders mode 0700), so only the operator can read or write them. A later session's start reads no record from a folder another user or group could write, and says which folder it skipped; a default umask of 002 (Fedora, RHEL) makes every folder so.
 - Writing, updating and removing this file is part of the work and needs no yes. Change nothing else in that folder: other sessions keep their records there.
 - The first report after the record exists names its path under Done, so the operator can open it.
 

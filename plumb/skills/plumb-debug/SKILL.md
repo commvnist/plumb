@@ -72,7 +72,7 @@ The result sentence gives, for the reported class of input, what it should get, 
 
 - **Why** carries:
   - the cause and the runs that confirmed it;
-  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with `git bisect log` (or the `git log -L` run) under Verified; else the search that found none;
+  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with the `git log -L` run, or the `git bisect run` command and the first bad commit it printed, under Verified; else the search that found none;
   - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
   - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
 - **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
@@ -90,7 +90,7 @@ A date written as 2026-02-29 now raises ValueError naming its field instead of b
   - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
   - V3: `python3 -m unittest > /tmp/w/all.txt 2>&1; echo "exit=$?"` → exit=0, Ran 41 tests, OK
-  - V4: `git bisect log > /tmp/w/bisect.txt 2>&1; echo "exit=$?"` → exit=0, first bad commit 4e1c0d2a9b7f
+  - V4: `git log -L 17,17:importer/dates.py --format='%h %s' > /tmp/w/log-L.txt 2>&1; echo "exit=$?"` → exit=0, one commit, 4e1c0d2 (feat(importer): accept month-end dates), adding `if day > last + 1:`
   - V5: `git worktree add /tmp/w/bad 4e1c0d2a9b7f && cp tests/test_dates.py /tmp/w/bad/tests/ && cd /tmp/w/bad && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year
   - V6: `git worktree add /tmp/w/parent 4e1c0d2a9b7f^ && cp tests/test_dates.py /tmp/w/parent/tests/ && cd /tmp/w/parent && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK
   - V7: `git tag --contains 4e1c0d2a9b7f > /tmp/w/tags.txt 2>&1; echo "exit=$?"` → exit=0, v2.3.0, v2.4.0

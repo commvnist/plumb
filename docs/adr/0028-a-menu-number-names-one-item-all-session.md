@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 29
 date: 2026-12-05
 decision-makers: commvnist
 ---

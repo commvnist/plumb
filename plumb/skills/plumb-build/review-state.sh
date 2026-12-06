@@ -16,7 +16,8 @@ if [ "${1:-}" = --hunks ]; then
     echo "review-state.sh: --hunks needs a patch file; usage: sh review-state.sh [--hunks <patch>] [<path> ...]" >&2
     exit 2
   fi
-  hunks=$2
+  # Absolute, since git apply runs from the top level: from a subfolder it skips every path outside it unsaid.
+  hunks=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
   shift 2
 fi
 head=$(git rev-parse --verify HEAD)
@@ -26,14 +27,15 @@ if [ "$#" -eq 0 ] && [ -z "$hunks" ]; then
   echo "Judge: $head"
 else
   index="$dir/index"
+  [ -z "$hunks" ] || top=$(git rev-parse --show-toplevel)
   if [ -n "$hunks" ] && ! { GIT_INDEX_FILE="$index" git read-tree HEAD \
-      && GIT_INDEX_FILE="$index" git apply --cached --check "$hunks"; }; then
+      && (cd "$top" && GIT_INDEX_FILE="$index" git apply --cached --check "$hunks"); }; then
     echo "review-state.sh: $hunks does not apply to HEAD ($head); make it with git diff against HEAD" >&2
     exit 1
   fi
   if commit=$(GIT_INDEX_FILE="$index" git read-tree HEAD 2>/dev/null \
       && { [ "$#" -eq 0 ] || GIT_INDEX_FILE="$index" git add -A -- "$@" 2>/dev/null; } \
-      && { [ -z "$hunks" ] || GIT_INDEX_FILE="$index" git apply --cached "$hunks" 2>/dev/null; } \
+      && { [ -z "$hunks" ] || (cd "$top" && GIT_INDEX_FILE="$index" git apply --cached "$hunks" 2>/dev/null); } \
       && tree=$(GIT_INDEX_FILE="$index" git write-tree 2>/dev/null) \
       && git commit-tree "$tree" -p HEAD -m review 2>/dev/null); then
     echo "Judge: $commit"

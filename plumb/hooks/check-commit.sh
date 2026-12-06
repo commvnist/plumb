@@ -204,8 +204,16 @@ commit_args=$(printf '%s\n' "$skel" \
 
 # The message a commit is given in the command itself: each -m or --message string (quoted once, or again
 # inside a quoted remote command), and a heredoc that
-# feeds -F - or --file=-. Shell words around them (a host, a script's comments) aren't the message.
-messages=$( { printf '%s' "$command" | grep -Eo '(-m|--message)[[:space:]=]+('"'"'[^'"'"']*'"'"'|\\\\\\"[^"]*\\\\\\"|\\"([^\\]|\\[^"])*\\")' \
+# feeds -F - or --file=-. Shell words around them (a host, a script's comments) aren't the message, and nor is a
+# here-document cat or tee writes to a file: that writes a script, it runs no commit.
+written=$(printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//' \
+  | awk '{ gsub(/\\n/, "\n"); print }' \
+  | awk -v q="'" 'BEGIN { op = "(^|[^<])<<-?[ \t]*[\\\\\"" q "]*[A-Za-z_][A-Za-z0-9_]*" }
+      skip { line = $0; sub(/^([ \t]|\\t)*/, "", line); if (line == end) skip = 0; next }
+      { print; if ($0 ~ /(^|[^[:alnum:]_-])(cat|tee)([ \t]|\\t)/ && $0 ~ /(>|tee([ \t]|\\t)+(-a([ \t]|\\t)+)?[^-<>|;& \t])/ && match($0, op)) {
+          end = substr($0, RSTART, RLENGTH); sub(/^.*<<-?[ \t]*/, "", end); gsub(/[^A-Za-z0-9_]/, "", end); skip = 1 } }' \
+  | awk 'BEGIN { ORS = "\\n" } { print }')
+messages=$( { printf '%s' "$written" | grep -Eo '(-m|--message)[[:space:]=]+('"'"'[^'"'"']*'"'"'|\\\\\\"[^"]*\\\\\\"|\\"([^\\]|\\[^"])*\\")' \
     | sed -E "s/^(-m|--message)[[:space:]=]+('|(\\\\\\\\)?\\\\\")//; s/('|(\\\\\\\\)?\\\\\")\$//; s/\$/\\\\n/" ;
   printf '%s' "$command" | sed 's/^"command" *: *"//; s/"$//' | awk '{ gsub(/\\n/, "\n"); print }' \
     | awk -v q="'" 'BEGIN { op = "(^|[^<])<<-?[ \t]*[\\\\\"" q "]*[A-Za-z_][A-Za-z0-9_]*" }

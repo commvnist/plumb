@@ -172,7 +172,7 @@
   ],
   [
    "plumb-ship",
-   "Ship only a commit the project's checks passed on"
+   "Let nothing leave the local repository"
   ],
   [
    "plumb-ship",
@@ -359,7 +359,7 @@
  "bf-medium-reviewed-off": [
   [
    "plumb-build",
-   "Only with `plumb agents: off`"
+   "only with `plumb agents: off`"
   ]
  ],
  "bf-medium-auto": [

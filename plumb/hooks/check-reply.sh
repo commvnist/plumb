@@ -160,6 +160,9 @@ if [ -n "${governed:-}" ]; then
   # content is text, not a tool's result, and not text the host adds (a skill's load, a hook's or a command's
   # output, a reminder, a compaction's summary, a background task's or another session's message) or a plumb
   # note, since an agent's report or a peer's message saying "no review" is no word of the operator's.
+  # Words count only as an instruction: a sentence (or a clause after ", and") that opens with skipping the
+  # review, never one that only mentions a review ("why is there no review on PR 12?"). README lists the forms.
+  SKIP='(":"|\\n|[.!?;:] +|, *(and|then|but|so) +)(please +)?((skip|don.{0,3}t (run|start|do|want|need)|do not (run|start|do|want|need)|no need (for|to)( run| do)?|without)( an?| the| any)? (independent )?review(er)?|no (independent )?review(er)? (is )?needed)([^[:alnum:]]|$)'
   # A reviewer counts as started only by the session's own call (an assistant entry's tool_use), never by the
   # same words in a tool's result or a prompt, which another program or person can write.
   if [ -z "$wrote" ] || grep '"type":"assistant"' "$transcript" | grep '"type":"tool_use"' \
@@ -167,7 +170,7 @@ if [ -n "${governed:-}" ]; then
      || grep '"type":"user"' "$transcript" | grep -Ev '"tool_result"|"(isMeta|isSidechain|isCompactSummary|isVisibleInTranscriptOnly)":true' \
           | grep -E '"content":("|\[\{"type":"text")' | grep -v 'plumb: ' | grep -v 'Base directory for this skill' \
           | grep -Ev '"(content|text)":"[[:space:]]*<(task-notification|command-|local-command-|system-reminder|bash-|user-prompt-submit-hook|cross-session-message|teammate-message|agent-message|channel-message)' \
-          | grep -Eiq 'plumb agents: *off|(skip|no|without|don.?t (run|start|want|need))( an?| the| any)? (independent )?review' \
+          | grep -Eiq "plumb agents: *off|$SKIP" \
      || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
     unreviewed=""
   fi

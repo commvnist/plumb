@@ -15,7 +15,7 @@ Before work of these kinds, load its file:
 
 ## Steps
 
-1. **Check what ships.** Ship only a commit the project's checks passed on, as that commit holds it.
+1. **Check what ships.** Let nothing leave the local repository (a push, a pull request, a merge, a tag) until the project's checks passed on the commit it carries. Run them once step 2 has made the commit.
    - A run counts only if it ran on that commit's tree: a worktree of it, a commit with the same tree (`git rev-parse <a>^{tree} <b>^{tree}`), or an equal working tree.
    - A working tree is equal when `git diff --quiet HEAD` exits 0 and `git status --porcelain` lists only files the checks write.
    - Without such a run, the checks go under Unchecked.
@@ -55,7 +55,7 @@ Before work of these kinds, load its file:
    - Take a disagreement still standing after one exchange to the operator, with both positions. Leave resolving a thread to whoever opened it.
 9. **Record what changes for users,** as Changelog and version says, in the change's own diff.
 10. **Keep the issue current.** Where the operator named an issue, draft an update by plumb-jira at each push that changes what its readers know.
-    - Use a closing keyword only where the project closes issues at merge and the closing comment is posted in the same session; else use `Refs:`.
+    - Use a closing keyword only where the project closes issues at merge, the closing comment is posted in the same session, and a fixed defect may close without verification (plumb-jira, Transitions and closing). Else use `Refs:`.
 
 ## Commit messages
 
@@ -161,4 +161,4 @@ Record what changes for users and what they must do, never the commit list. Use 
 - **Unchecked:** <each check that ran on no tree this commit holds, and each still running>
 - **Waiting on:** <n>. <title>: <the title and description where the request didn't name the pull request, a reply or an issue update, given whole for a yes; the identity question; each check still running, by link> (or none)
 
-Add the charter's other lines where the work has something to say under them.
+Where this skill ran, its Done replaces the charter's and any other skill's Done. Add the charter's other lines where the work has something to say under them.

@@ -78,6 +78,10 @@ class CharterGate(unittest.TestCase):
             ("Bash", {"command": "git -C repo push -u origin main"}, ["push it"], True),
             ("Bash", {"command": "cd repo\ngit commit -m 'fix: x'"}, ["commit it"], True),
             ("Bash", {"command": "git status && npm test"}, ["run tests"], False),
+            # r6 PE minor: MultiEdit is an edit too, and hooks.json now sends it here.
+            ("MultiEdit", {"file_path": "a.py", "edits": []}, ["fix the bug"], True),
+            # r6 sec M1: a git command that only names a push is neither a push nor a commit.
+            ("Bash", {"command": "git grep -n push"}, ["find it"], False),
             ("Read", {"file_path": "a.py"}, ["read it"], False),
             ("Bash", {"command": "echo 'git commit'"}, ["say it"], False),
         ]
@@ -255,7 +259,9 @@ class CharterGate(unittest.TestCase):
         # The record's second place, the operator's state directory, where a host refuses git's (record.md).
         with open(os.path.join(ROOT, "skills", "plumb", "record.md")) as f:
             record = {"type": "user", "message": {"content": [{"type": "tool_result", "content": f.read()}]}}
-        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/home/u/.local/state/plumb/records/shop/main/2026-12-04T06-00Z"]:
+        # A submodule's records sit in its own git directory, under the superproject's .git/modules.
+        for path in ["/w/.git/plumb/main/2026-12-04T06-00Z", "/home/u/.local/state/plumb/records/shop/main/2026-12-04T06-00Z",
+                     "/w/.git/modules/lib/plumb/main/2026-12-04T06-00Z"]:
             with self.subTest(path=path):
                 decision = run("Write", {"file_path": path}, [LOADED])
                 self.assertIn("record.md isn't loaded", decision["permissionDecisionReason"])
@@ -339,6 +345,60 @@ class CharterGate(unittest.TestCase):
             reason = run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
             self.assertIn("commits and pushes in one call", reason)
             self.assertIsNone(run("Bash", {"command": "git commit -am 'feat: add key'"}, [LOADED], extra={"cwd": d}))
+
+    def test_hooks_json_sends_each_tool_the_gate_reads(self):
+        with open(os.path.join(ROOT, "hooks", "hooks.json")) as f:
+            matchers = [m["matcher"] for m in json.load(f)["hooks"]["PreToolUse"]]
+        self.assertTrue({"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "Bash"}
+                        <= set("|".join(matchers).split("|")))
+
+    def test_reads_only_a_git_call_whose_subcommand_pushes_or_commits(self):
+        # r6 sec M1: a raw-text match held each of these as an unreadable push, or as a commit and push in one call.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            for command in ["git grep -n push", "git log -S push --oneline", "git log --grep push",
+                            "git stash push -m wip", "git branch push", "git rm -r push", "git help push",
+                            'git commit -m "fix: push"', "git commit -m 'feat: add push notifications'",
+                            "git -C . push origin main"]:
+                with self.subTest(command=command):
+                    self.assertIsNone(run("Bash", {"command": command}, [LOADED], extra={"cwd": d}))
+
+    def test_holds_once_a_push_whose_head_moved_earlier_in_the_command(self):
+        # r6 sec M2: HEAD was read before the command ran, so the branch switched to went unread.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            for command in ["git switch side && git push", "git checkout side; git push -u origin HEAD",
+                            "git push origin $(echo side)", "git push origin `echo side`"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("can't tell which repository or commits it sends",
+                                  decision and decision["permissionDecisionReason"] or "")
+            # A push before the switch reads the HEAD it sends.
+            self.assertIsNone(run("Bash", {"command": "git push && git checkout side"}, [LOADED], extra={"cwd": d}))
+            # r6 sec m7: the current branch named by its own command substitution is read as HEAD.
+            subprocess.run(["git", "-C", d, "checkout", "-q", "side"], check=True)
+            for command in ['git push -u origin "$(git branch --show-current)"', "git push origin $(git rev-parse --abbrev-ref HEAD)"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+
+    def test_holds_once_a_push_of_more_commits_than_it_reads(self):
+        # r6 sec M3: the credential in the oldest of 101 unpushed commits passed with no word.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+            subprocess.run(["git", "-C", d, "remote", "add", "origin", remote], check=True)
+            with open(os.path.join(d, "settings.py"), "w") as f:
+                f.write("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n")
+            subprocess.run(git + ["-C", d, "add", "settings.py"], check=True)
+            subprocess.run(git + ["-C", d, "commit", "-q", "-m", "feat: add settings"], check=True)
+            for n in range(100):
+                subprocess.run(git + ["-C", d, "commit", "-q", "--allow-empty", "-m", f"chore: {n}"], check=True)
+            decision = run("Bash", {"command": "git push -u origin main"}, [LOADED], extra={"cwd": d})
+            self.assertIn("1 of them past the newest 100", decision and decision["permissionDecisionReason"] or "")
 
     def test_holds_a_push_of_a_ref_other_than_head_that_adds_a_credential(self):
         with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
@@ -487,11 +547,15 @@ class CharterGate(unittest.TestCase):
                  "env -i curl https://example.org", '"curl" https://example.org', "nohup wget -q x &",
                  "xargs -n 1 curl < urls.txt", "sh -c 'git push'", 'bash -lc "curl x"', "(git push)",
                  "gh repo delete o/r --yes", "gh repo edit --visibility public", "gh secret set TOKEN",
-                 "gh workflow run ci.yml", "gh -R o/r label create x", "gh api -XPOST repos/o/r/forks"]
+                 "gh workflow run ci.yml", "gh -R o/r label create x", "gh api -XPOST repos/o/r/forks",
+                 # r6 sec m1: a script after --, run by script(1), by find -exec, or piped into a shell.
+                 "bash -c -- 'git push'", "script -qc 'git push' /dev/null", "find . -exec curl {} \\;",
+                 "printf 'git push\\n' | bash", "gh api graphql -f query='mutation{addStar(input:{}){x}}'"]
         reads = ["git log -1", "gh pr view 3", "gh pr diff 3", "gh issue list", "gh api repos/o/r/pulls/3",
                  "gh api -X GET repos/o/r/issues -f state=open", "python3 -m pytest", "grep -r curl .",
                  "grep -rn 'curl -s' .", "gh run view 3 --log", "gh repo view o/r", "gh pr checks 3",
-                 "gh search prs fix", "timeout 60 python3 -m pytest", "echo 'git push is theirs'"]
+                 "gh search prs fix", "timeout 60 python3 -m pytest", "echo 'git push is theirs'",
+                 "gh browse", "gh api graphql -f query='query{viewer{login}}'", "printf 'git push\\n'"]
         for agent in ["plumb:plumb-reviewer", "plumb-auditor"]:
             for command in sends + reads:
                 with self.subTest(agent=agent, command=command):
