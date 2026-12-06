@@ -1,21 +1,44 @@
-plumb 10: Names carry meaning; comments carry what code can't show
-plumb 15: Use the project's own checks
-plumb 17: The test floor
+plumb 9: Names carry meaning; comments carry what code can't show
+plumb 14: Use the project's own checks
+plumb 18: Stop when the ground moves
+plumb-audit 1: Set the scope
+plumb-audit 6: Price the debt
+plumb-audit 7: Grade, rank and confirm
 plumb-auto 1: Read until nothing surprises you
 plumb-auto 2: Plan the diffs
-plumb-auto 5: Build each diff
 plumb-auto 7: Record what was learned
 plumb-build 2: Size it
 plumb-build 6: Try to break it
 plumb-debug 4: Measure what it already did
 plumb-debug 7: Clean up
+plumb-docs 1: Name the reader and the type
+plumb-docs 2: Read before writing
+plumb-docs 3: Write to the type
+plumb-docs 4: Write for the reader
+plumb-docs 5: Check every statement
+plumb-docs 6: Settle drift by history
 plumb-explain 1: Take scope and depth from the question
 plumb-explain 2: Read before explaining
 plumb-explain 5: Say where the code could misbehave
+plumb-jira 1: Confirm the write and who will read it
+plumb-jira 5: Keep the description current
+plumb-operate 1: Read what serves now
+plumb-operate 3: Release in shares and watch
 plumb-plan 1: State the goal as outcomes
 plumb-plan 2: Decide only what is expensive to reverse, in the open
 plumb-plan 3: Ask what can go wrong
 plumb-plan 5: Have it reviewed
+plumb-plan 6: Get the yes, then keep the plan current
 plumb-refactor 1: Name the goal
-plumb-refactor 3: Move in small steps
 plumb-refactor 4: Send the change to the plumb-reviewer agent
+plumb-review 6: Grade and write each finding
+plumb-ship 3: Commit as the person answerable
+plumb-ship 4: Write the message
+plumb-ship 6: Open the pull request
+plumb-ship 8: Answer every review point
+plumb-ship 9: Record what changes for users
+plumb-ship 10: Keep the issue current
+plumb-test 3: Choose the cases
+plumb-test 4: Choose the level and the collaborators
+plumb-test 6: See it fail, then pass
+plumb-test 7: Run it where it will run

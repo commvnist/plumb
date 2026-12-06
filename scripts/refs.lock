@@ -1,28 +1,35 @@
 {
   "charter rules": {
-    "1": "Do exactly what was asked, completely",
-    "2": "Nothing else lands without a yes",
-    "3": "One purpose per diff",
-    "4": "Keep each diff reviewable in one sitting",
-    "5": "Take the first rung that works",
-    "6": "Follow a convention wherever something depends on it",
-    "7": "No speculative generality",
-    "8": "Give every input that can arrive a defined outcome",
-    "9": "Prefer plain",
-    "10": "Names carry meaning; comments carry what code can't show",
-    "11": "Fail loudly, early, with context",
-    "12": "Never fake success",
-    "13": "Claims need evidence",
-    "14": "Verify before relying",
-    "15": "Use the project's own checks",
-    "16": "A test, or any other guard, earns its place",
-    "17": "The test floor",
-    "18": "Never write tests that fail on harmless changes or pass on real bugs",
-    "19": "Write in a neutral technical voice",
-    "20": "Leave the next session less to rediscover",
-    "21": "Keep private things private"
+    "1": "Do what was asked, completely, and nothing else",
+    "2": "One purpose per diff, reviewable in one sitting",
+    "3": "Stage a breaking change",
+    "4": "Take the first rung that works",
+    "5": "Follow a convention wherever something depends on it",
+    "6": "No speculative generality",
+    "7": "Give every input that can arrive a defined outcome",
+    "8": "Prefer plain",
+    "9": "Names carry meaning; comments carry what code can't show",
+    "10": "Fail loudly, early and with context",
+    "11": "Never fake success",
+    "12": "Claims need evidence",
+    "13": "Verify before relying",
+    "14": "Use the project's own checks",
+    "15": "A test earns its place by catching a realistic fault",
+    "16": "Write in a neutral, technical voice",
+    "17": "Keep private things private",
+    "18": "Stop when the ground moves",
+    "19": "Leave the next session less to rediscover"
   },
   "steps": {
+    "plumb-audit": {
+      "1": "Set the scope",
+      "2": "Run the project's checks once",
+      "3": "Split what one pass can't hold",
+      "4": "Audit the code",
+      "5": "Audit the tests",
+      "6": "Price the debt",
+      "7": "Grade, rank and confirm"
+    },
     "plumb-auto": {
       "1": "Read until nothing surprises you",
       "2": "Plan the diffs",
@@ -51,6 +58,14 @@
       "7": "Clean up",
       "8": "Send the change to the plumb-reviewer agent"
     },
+    "plumb-docs": {
+      "1": "Name the reader and the type",
+      "2": "Read before writing",
+      "3": "Write to the type",
+      "4": "Write for the reader",
+      "5": "Check every statement",
+      "6": "Settle drift by history"
+    },
     "plumb-explain": {
       "1": "Take scope and depth from the question",
       "2": "Read before explaining",
@@ -59,12 +74,26 @@
       "5": "Say where the code could misbehave",
       "6": "Hand them one check they can run"
     },
+    "plumb-jira": {
+      "1": "Confirm the write and who will read it",
+      "2": "Search before creating",
+      "3": "Read what the write depends on",
+      "4": "Write in the markup the channel renders",
+      "5": "Keep the description current"
+    },
+    "plumb-operate": {
+      "1": "Read what serves now",
+      "2": "Ask once, with the way back",
+      "3": "Release in shares and watch",
+      "4": "Confirm and record"
+    },
     "plumb-plan": {
       "1": "State the goal as outcomes",
       "2": "Decide only what is expensive to reverse, in the open",
       "3": "Ask what can go wrong",
       "4": "Sequence the diffs",
-      "5": "Have it reviewed"
+      "5": "Have it reviewed",
+      "6": "Get the yes, then keep the plan current"
     },
     "plumb-refactor": {
       "1": "Name the goal",
@@ -77,7 +106,29 @@
       "2": "Read the whole diff, then what it touches",
       "3": "Read what was said before",
       "4": "Run the project's checks",
-      "5": "Judge in order"
+      "5": "Judge in order",
+      "6": "Grade and write each finding"
+    },
+    "plumb-ship": {
+      "1": "Check what ships",
+      "2": "Commit only this change",
+      "3": "Commit as the person answerable",
+      "4": "Write the message",
+      "5": "Branch and keep history clean",
+      "6": "Open the pull request",
+      "7": "Read the checks after each push",
+      "8": "Answer every review point",
+      "9": "Record what changes for users",
+      "10": "Keep the issue current"
+    },
+    "plumb-test": {
+      "1": "Decide whether a test should exist",
+      "2": "Settle the behaviour before the code",
+      "3": "Choose the cases",
+      "4": "Choose the level and the collaborators",
+      "5": "Write it so it controls its outcome",
+      "6": "See it fail, then pass",
+      "7": "Run it where it will run"
     }
   }
 }
