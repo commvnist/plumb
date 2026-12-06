@@ -50,7 +50,7 @@ plan → build → (test · debug · refactor as needed) → review → ship (co
 
 Every reply has one layout: a plain sentence with the result, then the body where the work needs one, then labelled lines that end the reply, in this order:
 
-- the format's head lines: Done (what now exists; anything left is in the opening sentence) and Read first (where to start reading); a plan's Goal and Steps; a review's Verdict and Intent; an audit's Tests
+- the format's head lines: Done (what now exists; anything left is in the opening sentence); a review's or audit's Verdict
 - **Why:** what is wrong or missing without the change
 - **Decided:** each choice left open, what rests on it, the strongest alternative and what decided it
 - **Assumed:** each reading taken without asking you, and what changes if it's wrong
@@ -58,22 +58,21 @@ Every reply has one layout: a plain sentence with the result, then the body wher
 - **Verified:** the runs behind each claim, lettered V1, V2 so other lines cite them
 - **Reviewed:** who reviewed the work independently, on the state you find, what each finding came to, or why no one did (agents off, or none could start)
 - **Unchecked:** what nothing that ran exercised
-- a review's Blocking findings; an audit's Fix first findings and Delete items
+- a review's or audit's findings: Blocking, then Should fix
 - **Waiting on:** only what the work stopped for, the next step first, each step shown whole with the answer recommended and why, and any text to be posted in full under it
 - **Suggestions:** ranked, yours to take or leave
 
-A line holds only what you would act on or check beyond the opening sentence, never a project default, a rule followed or a step you didn't ask for; a line whose template gives a none says exactly none when it has nothing (Waiting on; Reviewed says why no review ran); the charter's Output (`skills/plumb/SKILL.md`) is the full definition.
+A line holds only what you would act on or check beyond the opening sentence, never a project default, a rule followed or a step you didn't ask for; a line whose template gives a none says exactly none when it has nothing (Waiting on; Reviewed says why no review ran); the charter's Report (`skills/plumb/SKILL.md`) is the full definition.
 
 Work that reaches a second review round, a second diff or a wait on you keeps its state (the step reached, the next action, the tree it is at) and its runs, choices, assumptions and each yes, with what it showed, in a file in git's shared directory of the repository the session runs in (`.git/plumb/<branch>`, outside your working tree and never committed; `plumb_records/` under the system's temporary directory where the host refuses writes there), even when the work changes a repository elsewhere, which the file names. The report is written from it; after a compaction a session reads it back instead of the summary, repeating any run it doesn't hold for the tree reported; it is removed when the work ends.
 
-An answer, explanation or diagnosis changes nothing, so it has no Done, Read first, Risk and way back or Reviewed to write, and every pull request description uses the same labels as headings, Reviewed aside. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. A later reply keeps each earlier item's number and title and numbers new items on from the highest the session has used, so a number you send names one item for the whole session, whichever reply you read it in. On Claude Code, each request you send carries the session's 20 highest menu numbers, with their titles, to the agent, so that "do 3" can still name its item after a long session has compacted the reply that gave it, while 3 is among those 20, which no session that compacted has yet been run to show. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; O1, S1 and T1 a plan's outcomes and steps and an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
+An answer, explanation or diagnosis changes nothing, so it has no Done, Risk and way back or Reviewed to write. A pull request description uses the report's labels as headings, from Why to Unchecked with Reviewed aside, after a Where to start heading for a change with several parts to read. The last lines are the menu of what you can order: a review's or audit's findings, then Waiting on's items, then Suggestions', numbered in one run from 1, so "do 1 3" names each once. A later reply keeps each earlier item's number and title and numbers new items on from the highest the session has used, so a number you send names one item for the whole session, whichever reply you read it in. On Claude Code, each request you send carries the session's 20 highest menu numbers, with their titles, to the agent, so that "do 3" can still name its item after a long session has compacted the reply that gave it, while 3 is among those 20, which no session that compacted has yet been run to show. Every other item carries its line's letter (D1 a choice, A1 an assumption, V1 a run; R1 and S1 a plan's requirements and steps, T1 an explanation's trace), so you overturn a choice by its letter (D2). Each item you can answer opens with a short title. A line holding several items gives each its own line.
 
 A report for a small change reads like this:
 
 Typed prices with thousands separators, like 1,200.50, now parse instead of crashing.
 
 - **Done:** fix(pricing): accept thousands separators in typed prices (uncommitted)
-- **Read first:** shop/pricing.py:10, the one new step: that it removes a comma only before a group of three digits
 - **Why:** `Decimal("1,200.50")` raises; `parse_price` passed the text to `Decimal` with the comma still in it (V2).
 - **Decided:** D1. Grouping commas only: `parse_price` (shop/pricing.py:4, :10) accepts a comma only before a group of three digits, over stripping every comma, since stripping would read "1,50" (a European decimal comma) as 150 (V3).
 - **Assumed:** A1. Dot decimals: a typed price never uses a comma as its decimal mark; the request's own example, 1,200.50, uses a dot. If some do, "1,50" keeps raising rather than reading as 1.50.
