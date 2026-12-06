@@ -25,14 +25,14 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
    - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
    - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
-   - Install what the runs need by the project's own command from the commit's lockfile. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
+   - Install what the runs need by the project's own command from the base branch's lockfile. Install a package the diff adds with install scripts off, else hold it as unvetted and put what needs it under Unchecked. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
    - Name under Unchecked what still differs from the author's setup.
    - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
    - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
    - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
-   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review.
+   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
    - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
    - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
    - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name is a finding.
@@ -45,7 +45,7 @@ Take the deepest level that matches anything the change touches; when unsure, th
 
 - **Light.** The change touches nothing that runs (docs, comments), or is a local change with no new input and an obvious undo. Cover the diff, its direct callers, the checks over the touched files and each claim's run.
 - **Standard.** The change touches code that runs, with no Deep trigger. Cover every step in full: each class of input at each changed function, and each new test's wrong-version run.
-- **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
+- **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. A change to files that run code or steer later sessions once checked out is Deep too: CLAUDE.md, AGENTS.md, host settings that hold hooks, MCP server configuration, `.envrc` and the like. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
 
 ## Grades
 

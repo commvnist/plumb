@@ -45,7 +45,7 @@ A runbook is a how-to for one situation. Its parts, each under its own heading, 
 
 A runbook counts as verified only by that run.
 
-A yes to follow a named runbook covers its steps as written, in order, while each step's output matches what it expects. Check each output before the next step. A mismatch, a step the runbook lacks, or a step that destroys data waits for its own yes.
+Ask to follow a named runbook by its path and the commit its text is read at. That yes covers its steps as written at that commit, in order, while each step's output matches what it expects. Check each output before the next step. A mismatch, a step the runbook lacks, or a step that can't be undone (charter, What needs a yes) waits for its own yes.
 
 A runbook followed again for the same cause is toil. Offer under Suggestions the fix that removes the cause, else automation of the steps, with what past runs cost.
 

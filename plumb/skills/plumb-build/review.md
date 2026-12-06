@@ -53,4 +53,5 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 - Put the reviewer's Suggestions under the report's Suggestions, unapplied.
 - The state Reviewed names is a commit on the work's branch, else the uncommitted change, a review hash only in parentheses.
 - For a change this work only packaged, Reviewed names the project's review before merge.
-- Remove the review's means (its commit, the claims file, a scratch worktree) before the report. One the host won't let you remove is named once under Done, with the command that removes it.
+- Remove the review's means (the claims file, a scratch worktree) before the report. One the host won't let you remove is named once under Done, with the command that removes it.
+- Leave the review commit as it is: no ref names it, so git's normal gc removes it. Never run a prune or `gc --prune` for it, since that also deletes the operator's other unreachable objects, such as a dropped stash.

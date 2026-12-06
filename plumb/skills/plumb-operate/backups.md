@@ -10,7 +10,8 @@ Part of plumb-operate, read before work on backups, restores, recovery targets, 
 - Keep at least one copy in another failure domain, such as another region or account.
 - Keep at least one copy that no credential able to delete the store can delete or change.
 - Encrypt backups, with keys and access credentials held apart from production's.
-- A backup scheme counts once a restore from it has run at full size within the recovery time. Record that run's date as the restore runbook's Last verified.
+- Keep those keys themselves recoverable, by a copy in another failure domain, so losing production's keys loses no backup.
+- A backup scheme counts once a restore from it has run at full size within the recovery time, using the keys held apart. Record that run's date as the restore runbook's Last verified.
 - Run that restore as an automated test at the project's stated cadence, else propose one for a yes. Record each result.
 
 ## Restores

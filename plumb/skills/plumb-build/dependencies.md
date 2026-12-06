@@ -21,6 +21,7 @@ Part of plumb-build, read whole before adding, moving or removing a dependency (
 
 **Moving one.**
 - Move a dependency in a change of its own, by the project's update tool where it has one. Let the package manager write the lockfile.
+- Resolve every move lock-only with install and build scripts off, as adding one does, and read the lockfile's diff before anything installs; where the package manager can't, treat the new versions as unvetted code.
 - Take a version only once it has been public as long as the project's update policy sets, else a week, so a hijacked release is caught upstream first. A fix for a vulnerability the project's use reaches may go sooner, its age named under Decided.
 - Carry the evidence for the move: the upstream changes between the two versions that the project's use reaches, and what the lockfile's diff adds (new packages, install-time scripts, a licence change).
 - Across versions that break callers, first clear the deprecations the current version reports. Then cross one step the upstream supports at a time, by its own upgrade tooling where it has some, with the checks green after each. Plan a move too big for one diff with plumb-plan.

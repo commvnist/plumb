@@ -22,6 +22,7 @@ A live system is anything users or other systems rely on now, and the stores it 
 
 1. **Read what serves now.** Read from the platform the version or digest serving, its signals and its error budget. Read its owner from the project's records (a service catalogue, code owners, the on-call schedule). Say first when the service already breaches its objective; while its error budget is spent, only reliability fixes go ahead without the yes its policy names. Mark anything unreadable as unread; never infer it from local history.
    - Read every migration the deploy will apply. Probe each against the code serving now and the code being deployed, both writing to the new shape (a scratch copy of the schema is enough). A migration either side's writes fail against, or one that drops what serving code reads, is staged first, as plumb-plan's [staging.md](../plumb-plan/staging.md) says.
+   - Count what callers receive as read. A column the code returns to clients (a whole row selected into a response) is read by those clients, though no search of the code finds them, so dropping it changes a contract.
 
 2. **Ask once, with the way back.** The ask for its yes is one Waiting on item: the step whole, then these parts nested under it in this order, each citing its read or run under Verified or marked unread.
    - Runs: the commit or digest, and whether it passed the project's checks and review on the shared branch. Anything else needs a yes that names it.

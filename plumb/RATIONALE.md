@@ -148,12 +148,12 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 6. Try to break it | The likeliest defect left untested by its author. | Myers (testing to find errors). | — | None useful. |
 | 7. Have it reviewed before reporting | Errors hidden in the author's own reasoning reaching you unreviewed. | ER; SWEG "Code Review"; ABA (evaluator–optimizer). | 1, 2, 3 | `- plumb agents: off` (base branch or user-level file). The review is then the author's own. A diff that adds that line is Blocking. |
 | Beyond the diff | A build step drifting into pushes or deploys. | Charter, What needs a yes. | — | As there. |
-| review.md (brief, rounds, stop after round 3) | A reviewer primed by the author's summary; review rounds without end. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
+| review.md (brief, rounds, stop after round 3) | A reviewer primed by the author's summary; review rounds without end; a prune for the review commit deleting the operator's dropped stash. | ER "Handling reviewer comments"; plumb's own judgement for the three-round cap (each round past three rarely settled a dispute that the operator could not). | 3 | Ask for more rounds by name. |
 | calls-out.md | Calls with no deadline, retries that duplicate effects, unbounded growth. | SRE "Addressing Cascading Failures"; SRE "Handling Overload". | — | Name the bound you accept. |
 | operability.md | Code that fails unseen; settings without defaults or validation. | SRE "Monitoring Distributed Systems"; Twelve-Factor III (config). | — | Name a path with no signal. |
-| dependencies.md | Typosquatted or confused packages; unread licences; floating pins. | SLSA; OT10 A06; SPDX. | — | Name pre-approved dependencies. |
+| dependencies.md | Typosquatted or confused packages; unread licences; floating pins; a hijacked release's install script run at a bump. | SLSA; OT10 A06; SPDX; CWE-829. | — | Name pre-approved dependencies. |
 | delivery.md | Pipelines running outside code with secrets; script injection through titles. | SLSA build track; GitHub's security hardening guide for Actions. | — | Name the pipeline exception; you carry its exposure. |
-| migrations.md | A migration that breaks the old code during deploy or rollback; long locks. | Fowler ParallelChange; SWEG "Large-Scale Changes". | — | Accept downtime in the request. |
+| migrations.md | A migration that breaks the old code during deploy or rollback; long locks; a rebuild or down step claimed that the store's version or the runner contradicts. | Fowler ParallelChange; SWEG "Large-Scale Changes"; charter rule 13. | — | Accept downtime in the request. |
 | interfaces.md | Screens unusable by keyboard or screen reader. | WCAG 2.2 AA. | — | The project's or law's standard replaces it. |
 | access.md | Broken access control, weak sign-in and sessions, prompt leakage and unbounded model spend. | ASVS V6, V7, V8, V9, V11; OT10 A01; LLM LLM07, LLM10. | — | The project's security standard replaces ASVS. |
 | messages.md | Webhooks forged or replayed; duplicates applied twice. | OCS (timing-safe comparison); Outbox. | — | Name a source that promises exactly-once. |
@@ -168,7 +168,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 4. Choose the level and the collaborators | Mocks of code you don't own that pass while the real thing fails. | SWEG "Test Doubles"; Meszaros; Fowler "Mocks Aren't Stubs". | — | Ask for mocks by name. |
 | 5. Write it so it controls its outcome | Tests that depend on order, time or shared state. | Meszaros (erratic tests); Fowler "Eradicating Non-Determinism in Tests". | — | None useful. |
 | 6. See it fail, then pass | A test that never failed and so may test nothing. | Beck; DLS (mutation). | — | None useful. |
-| 7. Run it where it will run | A flaky test called fixed after a few green runs. | HL (rule of three). | — | Name a lower run count; the bound is wider. |
+| 7. Run it where it will run | A flaky test called fixed after a few green runs; a run count no session can carry out, cut quietly so the reported bound is false. | HL (rule of three: zero failures in N runs bound the rate below 3/N); charter rule 12. | — | Name a lower run count; the bound is wider and the gap is listed. |
 | failure.md, data.md, approaches.md | Faults at boundaries, contracts and live data left unseen; untestable code edited blind. | Feathers (seams, characterization tests); SWEG "Larger Testing". | — | Name the class you accept untested. |
 | pruning.md | Deleting a test whose case no other test holds. | DLS; SWEG "Unit Testing". | — | None useful. |
 
@@ -184,6 +184,8 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 6. Fix at the origin | Suppressing a symptom so the cause hits another input. | Agans; Zeller. | — | Ask for a workaround; it is named under Decided. |
 | 7. Clean up | Debug instrumentation shipped; a fix claimed while the reproduction still fails. | Agans ("If you didn't fix it, it ain't fixed"). | — | None useful. |
 | 8. Send the change to the plumb-reviewer agent | As plumb-build step 7. | As there. | 3 | As there. |
+| Proportion | A one-line fix in unshipped code carried through bisect, impact reads and release lines. | plumb's own judgement: the introducing commit and the damage done matter only once the fault has shipped. | — | Ask for the full steps. |
+| Example's claims | Agents copying "every valid date parses as before" onto a partial run. | Charter rule 12. | — | None useful. |
 | kinds.md | Flaky tests rerun green; leaks and cost rises misread. | Fowler "Eradicating Non-Determinism in Tests"; SRE "Monitoring Distributed Systems". | — | None useful. |
 
 ### plumb-refactor
@@ -204,10 +206,10 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 1. Learn the intent | Judging the change by its own description. | ER "What to look for". | — | None useful. |
 | 2. Read the whole diff, then what it touches | Verdicts on lines not read; callers missed. | ER "Navigating a CL in review". | — | None useful. |
 | 3. Read what was said before | Findings lost between rounds; endless rounds. | git-range-diff docs; plumb's own judgement for the cap at round 3. | — | Ask for another round by name. |
-| 4. Run the project's checks | A verdict on claims nobody reran. | ER "The Standard of Code Review". | — | None useful. |
+| 4. Run the project's checks | A verdict on claims nobody reran; a typosquat the change adds running its install script during the review meant to catch it. | ER "The Standard of Code Review"; SLSA (dependency threats); CWE-829. | — | Vouch for the added package by name. |
 | 5. Judge in order | Line nits on a design that should not land. | ER "Navigating a CL in review" (broad view first). | — | None useful. |
 | 6. Grade and write each finding | Findings without a failure, a location or a fix. | CCm. | — | The project's comment labels replace Conventional Comments'. |
-| Depth | Light review of a change at a trust boundary. | plumb's own judgement: depth follows what a wrong merge can do. | — | Name a depth in the request. |
+| Depth | Light review of a change at a trust boundary; a hook, tool server or instruction line merged that every later session runs or obeys. | plumb's own judgement: depth follows what a wrong merge can do; LLM LLM01, LLM06; CWE-94. | — | Name a depth in the request. |
 | Posting | An agent's "approve" satisfying branch protection. | PCI DSS 4.0 6.2.3.1; ISO/IEC 27001:2022 A.5.3. | 19 | Say "approve it" after reading the review. |
 
 ### plumb-plan
@@ -221,7 +223,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 5. Have it reviewed | A plan's gaps found only in code. | ER. | 3 | As plumb-build step 7. |
 | 6. Get the yes, then keep the plan current | Code built on an unapproved or stale plan. | MADR (status). | — | Under plumb-auto the request is the yes once review allows. |
 | records.md | Records edited after acceptance; choices without a record. | MADR 4.0; Nygard. | 17 | The project's record format replaces MADR. |
-| staging.md | Removals that break unseen callers. | Fowler ParallelChange; SWEG "Deprecation"; RFC 8594 (Sunset header). | 22 | None for outside callers. |
+| staging.md | Removals that break unseen callers; a response key emptied when the old column stops being written; a constraint or down step assumed, not run. | Fowler ParallelChange; SWEG "Deprecation"; RFC 8594 (Sunset header); Hyrum's Law; charter rule 13. | 22 | None for outside callers. |
 | spikes.md, tracker.md | Spike code shipped; estimates read as commitments. | plumb's own judgement: an estimate is only as good as the history behind it. | — | None useful. |
 
 ### plumb-ship
@@ -231,29 +233,29 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 1. Check what ships | Shipping a commit the checks never ran on. | SWEG "Continuous Integration"; SLSA (provenance). | 23 | Name a failure to ship with; it needs a yes. |
 | 2. Commit only this change | Your unrelated edits or a secret swept into a commit. | Kernel ("Separate your changes"); OCS Secrets Management. | — | None useful. |
 | 3. Commit as the person answerable | A tool's identity on the shared branch; trailers certifying for someone. | DCO. | 25 | Name an identity in the request. |
-| 4. Write the message | Messages that say what, not why. | Beams; CC. | — | The project's commit form replaces Conventional Commits; the commit check follows history's form where most of the last 20 subjects use another. |
+| 4. Write the message | Messages that say what, not why; a reason invented for the record. | Beams; CC; charter rule 13 for the reason's source. | — | The project's commit form replaces Conventional Commits; the commit check follows history's form where most of the last 20 subjects use another. |
 | 5. Branch and keep history clean | Review noise in history; rewrites that lose work. | git docs (fixup, autosquash). | — | `- plumb: work lands on main.` |
-| 6. Open the pull request | Titles and bodies retyped and drifting from what was shown. | ER "Writing good CL descriptions". | 26 | The project's template wins. |
+| 6. Open the pull request | Titles and bodies retyped and drifting from what was shown; a draft left a draft, so no reviewer is asked. | ER "Writing good CL descriptions"; plumb's own judgement for marking ready at the next read of the checks. | 26 | The project's template wins. |
 | 7. Read the checks after each push | Waiting in a loop; reporting a stale run. | plumb's own judgement: one read, reported, keeps the session moving. | — | None useful. |
 | 8. Answer every review point | Fixes that answer one point and break another; replies posted unasked. | ER "Handling reviewer comments". | — | None useful. |
 | 9. Record what changes for users | A changelog that lists commits; a wrong version bump. | KAC 1.1; SV 2.0. | 22, 23 (plumb's own releases) | The project's scheme replaces both. |
 | 10. Keep the issue current | Issues closed by a merge before the fix is verified. | plumb's own judgement: an issue is read later by someone with only the issue. | — | None useful. |
 | history.md | Merging what never ran its checks; rewriting shared history. | git docs; SWEG "Version Control and Branch Management". | — | A bypass needs a yes naming it. |
-| releases.md | Releases nobody can trace to source; early disclosure in a security release. | SLSA; SV; CVD. | 5, 23 | The project's release process replaces it. |
+| releases.md | Releases nobody can trace to source; early disclosure in a security release, a hotfix or a backport. | SLSA; SV; CVD (embargo); charter rule 17. | 5, 23 | The project's release process replaces it. |
 
 ### plumb-operate
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Read what serves now | Acting on a guess of what runs; spending an exhausted error budget. | SRW "Error Budget Policy". | 20 | The project's policy replaces it. |
+| 1. Read what serves now | Acting on a guess of what runs; spending an exhausted error budget; dropping a column clients receive in a response that no search of the code finds. | SRW "Error Budget Policy"; Hyrum's Law. | 20 | The project's policy replaces it. |
 | 2. Ask once, with the way back | A live change approved without its rollback, owner or signals. | SRW "Canarying Releases"; SRE "Release Engineering". | — | None for a live system others rely on. |
 | 3. Release in shares and watch | A bad release reaching every user at once. | SRW "Canarying Releases"; Fowler CanaryRelease. | — | Accept all-at-once by name. |
 | 4. Confirm and record | "Deployed" claimed before the path ran there. | SRE "Release Engineering". | — | None useful. |
 | Signals and thresholds | Thresholds that fire on noise or miss real harm. | SRE "Monitoring Distributed Systems" (four golden signals). | — | Name your own thresholds. |
 | Changing a live system | Data fixes that skip side effects; infrastructure applied unlike its dry run; certificate outages. | Morris (infrastructure as code); 800-57 (key lifetimes); ITIL change enablement. | — | The project's change process adds to it. |
 | alerts.md | Pages on noise; alerts that miss a fast burn. | SRW "Alerting on SLOs"; SRW "Implementing SLOs". | — | The project's thresholds replace them. |
-| backups.md | Backups that were never restored. | 800-34. | — | None useful. |
-| runbooks.md | Mitigation delayed for diagnosis; a leaked secret left valid. | 800-61r3; SRE "Managing Incidents"; SRE "Postmortem Culture". | — | The project's incident process replaces it. |
+| backups.md | Backups that were never restored; backups whose keys were lost with production. | 800-34 (§3.4.2); SRE "Data Integrity". | — | None useful. |
+| runbooks.md | Mitigation delayed for diagnosis; a leaked secret left valid; a yes given to one runbook text covering another, or an irreversible step run under it. | 800-61r3; SRE "Managing Incidents"; SRE "Postmortem Culture"; SRW ch. 8; LLM LLM06. | — | The project's incident process replaces it. |
 | retiring.md | Removed systems whose names are reclaimed; erasure that misses copies. | GDPR Art. 17; SWEG "Deprecation". | — | Retention rules and legal holds outrank it. |
 
 ### plumb-docs
@@ -299,7 +301,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 | 2. Run the project's checks once | Repeated suite runs per area. | plumb's own judgement: one run is enough evidence for every step. | — | None useful. |
 | 3. Split what one pass can't hold | An audit that skims a large repository. | ABA (orchestrator–workers). | 1, 3 | `plumb agents: off` audits area by area in one session. |
 | 4. Audit the code | Security findings by pattern instead of by standard. | ASVS 5.0; OT10; SLSA. | — | The project's standard. |
-| 5. Audit the tests | Gaps judged by coverage; quarantined tests forgotten. | DLS; SWEG "Testing Overview". | — | None useful. |
+| 5. Audit the tests | Gaps judged by coverage; quarantined tests forgotten; a whole suite rerun thousands of times to bound one rate. | DLS; SWEG "Testing Overview"; HL (shuffled runs bound order dependence, not a rate). | — | Name a larger run count. |
 | 6. Price the debt | Debt ranked by smell rather than cost. | Fowler TechnicalDebt; Tornhill (change frequency). | — | None useful. |
 | 7. Grade, rank and confirm | An auditor's unrepeated run presented as confirmed. | CVSS; plumb's own judgement for the grades. | — | The project's severity scale. |
 
@@ -326,7 +328,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 ## Rules with no published authority
 
-These rest on plumb's own judgement, each with its reason in its row: Free; A yes; Ask for a step with its automatic effects; the read-first part of Repeat a failed step; rule 16 (the operator's decision, ADRs 9 and 13); Asking; the Report's Form, Numbering and Text to send; review's Depth and its three-round cap; plumb-ship steps 7 and 10; plumb-jira steps 1 and 3; plumb-explain steps 1, 3 and 6; plumb-audit steps 2 and 7's grades; plumb-auto step 4; spikes.md and tracker.md.
+These rest on plumb's own judgement, each with its reason in its row: Free; A yes; Ask for a step with its automatic effects; the read-first part of Repeat a failed step; rule 16 (the operator's decision, ADRs 9 and 13); Asking; the Report's Form, Numbering and Text to send; review's Depth and its three-round cap; plumb-debug's Proportion; plumb-ship steps 7 and 10 and step 6's marking ready; plumb-jira steps 1 and 3; plumb-explain steps 1, 3 and 6; plumb-audit steps 2 and 7's grades; plumb-auto step 4; spikes.md and tracker.md.
 
 ## Sources
 

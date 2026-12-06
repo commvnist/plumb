@@ -22,6 +22,8 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 
 ## Release lines
 
+For a vulnerability not yet disclosed, every step below runs in the private channel, as Security releases says; the default branch takes the fix at disclosure.
+
 - A fix for a released version lands on the default branch first. Carry it, on a yes, to each supported line that holds the fault; a line with no branch gets one from its last release's tag.
 - Carry it with `git cherry-pick -x`, so the source is recorded. Show its regression test failing on the line's tip and passing with the pick.
 - Where the code has diverged, the carried fix is its own diff, whose body names the original commit and what differs.
@@ -30,7 +32,7 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 
 ## Hotfix
 
-A hotfix is a fix released for the version serving now, ahead of the default branch's next release.
+A hotfix is a fix released for the version serving now, ahead of the default branch's next release. For a vulnerability not yet disclosed, every step runs in the private channel, as Security releases says; the default branch takes the fix at disclosure.
 1. Reproduce the fault on the tag of the version serving now, never on the default branch's head, which holds unreleased changes.
 2. Land the fix on the default branch, with its usual review and checks.
 3. Cherry-pick it with `git cherry-pick -x` onto the branch of the release line that tag belongs to, as Release lines says. A line with no branch gets one made from that tag.

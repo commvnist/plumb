@@ -49,7 +49,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 6. **See it fail, then pass.** Scale the proof charter rule 15 asks for to what the test is said to cover, as Proof below says.
 
 7. **Run it where it will run.** Run the test with the project's own test command on the state that goes to review, and show it ran by its name or a risen count.
-   - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times: zero failures bound the rate below the target at 95% confidence.
+   - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times, capped at a run budget named under Decided (what fits the host's command time limit, say). Report the bound reached: zero failures in N runs put the rate below 3/N at 95% confidence. Put any gap between 3/N and the target under Unchecked.
    - Until a test has failed as step 6 says and passed here, it is unfinished. Make it fail or remove it; never list it under Unchecked.
 
 ## Proof

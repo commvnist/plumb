@@ -40,10 +40,11 @@ Before work of these kinds, load its file:
 6. **Open the pull request,** as Pull requests says. Write the title and description to a file, and send them from that file (`--body-file`), never retyped.
    - Where the request named this step, its yes is given (charter). Open it once nothing it carries waits, and show the title and description whole under Done.
    - Else ask under Waiting on, showing both whole, title first.
-   - Open a draft where the host has drafts. Mark it ready under the same yes once checks pass on its head and the independent review (plumb-build, step 7) stands with no Blocking finding.
+   - Open a draft where the host has drafts, and say under Done that it is a draft. Mark it ready under the same yes once step 7 reads its checks passing on its head and the independent review (plumb-build, step 7) stands with no Blocking finding.
    - Set reviewers, labels and milestone as the project's rules say, else only on a yes that names them.
 7. **Read the checks after each push.** Read them once, without waiting.
-   - Report each failing check with the log of its failed steps alone. Name each one still running, by its link, under Waiting on.
+   - Report each failing check with the log of its failed steps alone. Name each one still running, by its link, under Waiting on, with the marking ready it holds.
+   - Read the running ones again when the operator next asks, or at the next turn, and mark the draft ready then if they passed.
    - In a pull request or issue update, name the commit each run ran on. After a push, mark a run line stale where the push changed what it covers.
 8. **Answer every review point.** Read all the points together, and check each against the code, before fixing any.
    - Answer each where it was raised, with the fix and its commit or a reasoned disagreement. Post replies only on a yes.
@@ -82,6 +83,7 @@ BREAKING CHANGE: <what callers must change>
 - **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links.
   - Its paragraphs follow the report's order from Why to Unchecked. Each appears only where it says something not true of every commit.
   - Each paragraph opens with a plain sentence about the change, never a label, so no tool reads it as a footer.
+  - Take the reason for the change only from the request, an issue or the code, never inferred beyond them. Where none gives it, the body says what changed for whom, and Waiting on asks for the reason if it matters.
   - It cites a commit by 12 or more hash characters and its subject, a file by its path, anything else by a link that lasts.
 - **Footers** hold only what a tool reads: `BREAKING CHANGE:`, and `Refs:` or a closing keyword.
 - **The commit a fault came from** is named in the body. Use a `Fixes:` trailer for it only where the project's history does, since GitHub and GitLab read `Fixes` as a closing keyword.

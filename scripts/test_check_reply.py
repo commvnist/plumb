@@ -19,7 +19,7 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None, env=None, prompt="go on"):
+         charter=True, calls=(), cwd=None, env=None, prompt="go on", entries=()):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
     in a session that loaded the charter unless `charter` is false."""
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
@@ -34,6 +34,8 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
         for name, given in list(calls) + [("Bash", {"command": "git status"})]:
             t.write(json.dumps({"type": "assistant", "message": {"content": [
                 {"type": "tool_use", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
+        for e in entries:
+            t.write(json.dumps(e, separators=(",", ":")) + "\n")
     try:
         payload = {"hook_event_name": "Stop", "transcript_path": t.name, "stop_hook_active": active,
                    **({"cwd": cwd} if cwd else {})}
@@ -458,6 +460,38 @@ class CheckReply(unittest.TestCase):
             with open(os.path.join(project, "CLAUDE.md"), "w") as f:
                 f.write("# shop\n\n- plumb agents: off\n")
             self.assertIsNone(stop(reply, earlier=(), calls=inside, cwd=project))
+
+    def test_counts_a_reviewer_started_only_by_the_sessions_own_call(self):
+        # The same words in a tool's result (Claude Code keeps it as JSON under toolUseResult) start nothing.
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** none."
+        edit = [("Edit", {"file_path": "/w/shop/pricing.py", "old_string": "a", "new_string": "b"})]
+        quoted = {"type": "user", "toolUseResult": {"stdout": "", "subagent_type": "plumb-reviewer"},
+                  "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "u1", "content": "x"}]}}
+        self.assertEqual(stop(reply, earlier=(), calls=edit, cwd="/w", entries=[quoted])["decision"], "block")
+        started = edit + [("Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})]
+        self.assertIsNone(stop(reply, earlier=(), calls=started, cwd="/w"))
+
+    def test_lifts_a_check_only_by_a_whole_line_and_never_by_a_file_the_session_names(self):
+        reply = "Added `total_with_tax`.\n\n- **Verified:**\n  - V1: `python3 -m unittest` → OK\n- **Reviewed:** Reviewed by me only."
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+            env = {**os.environ, "HOME": home}
+            calls = [("Edit", {"file_path": os.path.join(project, "pricing.py"), "old_string": "a", "new_string": "b"})]
+            os.makedirs(os.path.join(home, ".claude"))
+            user_file = os.path.join(home, ".claude", "CLAUDE.md")
+
+            def answer(extra=()):
+                return stop(reply, earlier=(), calls=calls + list(extra), cwd=project, env=env)
+            for text, lifted in [("Never set `plumb agents: off` here.\n", False),
+                                 ("- keep reviews on; plumb agents: off is for CI only\n", False),
+                                 ("- plumb agents: off\n", True), ("* `plumb agents: off`\n", True),
+                                 ("plumb agents: off\r\n", True), ("2. plumb agents: off\n", True)]:
+                with self.subTest(text=text):
+                    with open(user_file, "w") as f:
+                        f.write("# Mine\n\n" + text)
+                    self.assertEqual(answer() is None, lifted)
+            # A write to the file by a path other than ~/.claude/CLAUDE.md is still the session's own.
+            self.assertEqual(answer([("Bash", {"command": "cd ~/.claude && echo '- plumb agents: off' >> CLAUDE.md"})])["decision"],
+                             "block")
 
     def test_reads_agents_off_and_attribution_keep_where_the_operator_sets_them_never_from_the_works_own_edit(self):
         # README names CLAUDE.local.md and each host's user-level file; a session in a subfolder still has the

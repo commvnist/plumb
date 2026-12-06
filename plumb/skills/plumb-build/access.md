@@ -4,6 +4,7 @@ Part of plumb-build, read whole when the code calls a language model, signs peop
 
 ## Access checks
 
+Meet OWASP ASVS 5.0's chapter V8 (authorization), at the level the project sets.
 - Decide access on the server, on every request, against the record touched (its owner or tenant), not only the route or the role.
 - Deny by default. Answer a record that is forbidden as you answer one that is absent, so a caller learns nothing it isn't entitled to.
 - Test the refusals as plumb-test's trust boundary case says.

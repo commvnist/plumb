@@ -158,7 +158,10 @@ if [ -n "${governed:-}" ]; then
   # The operator turns the review off by `plumb agents: off` in an instruction file (rules.sh says which are
   # read), or by their own words in a prompt of this session: an entry of the user's that is neither a tool's
   # result, nor text the host adds, nor a plumb note.
-  if [ -z "$wrote" ] || grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' "$transcript" \
+  # A reviewer counts as started only by the session's own call (an assistant entry's tool_use), never by the
+  # same words in a tool's result or a prompt, which another program or person can write.
+  if [ -z "$wrote" ] || grep '"type":"assistant"' "$transcript" | grep '"type":"tool_use"' \
+       | grep -q '"subagent_type" *: *"[a-z:]*plumb-reviewer"' \
      || grep '"type":"user"' "$transcript" | grep -v '"tool_result"' | grep -v '"isMeta":true' | grep -v 'plumb: ' \
           | grep -Eiq 'plumb agents: *off|(skip|no|without|don.?t (run|start|want|need))( an?| the| any)? (independent )?review' \
      || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then

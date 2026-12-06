@@ -33,6 +33,11 @@ done | awk '!seen[$1]++')
 # A record's opening lines reach the agent as context and its log as evidence, so a folder is read only where no
 # one else could have written it: a real directory, not a link, owned by the operator and writable by no group or
 # other user. find does not follow links below it, and a file another user put there can't be, since none can write.
+# A record's file and branch name are repeated only in plain characters, so a name can't speak in plumb's voice
+# (the same filter as check-commit.sh's; scripts/test_session_start.py holds the two equal); its opening lines
+# lose every control character but the line break, so none can end the quote or reach the terminal.
+plain() { awk '{ if ($0 !~ /^[A-Za-z0-9._\/:~-]+$/ || length($0) > 120) $0 = "a path with other characters"
+    printf "%s%s", (NR > 1 ? ", " : ""), $0 }'; }
 own() {
   [ -d "$1" ] && [ ! -L "$1" ] && [ -O "$1" ] && [ -z "$(find "$1" -prune \( -perm -0020 -o -perm -0002 \) -print 2>/dev/null)" ]
 }
@@ -63,8 +68,8 @@ if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compac
       git --git-dir="$g" show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"
       # A reported record's work was handed over: it waits on the operator's words, never on an offer.
       grep -qx 'Status: reported' "$f" 2>/dev/null && state="$state (reported: resume only if the operator's words return to it)"
-      printf -- '- %s, branch %s%s:\n' "$f" "$b" "$state"
-      head -n 2 "$f" | cut -c1-300 | sed 's/^/  > /'
+      printf -- '- %s, branch %s%s:\n' "$(printf '%s\n' "$f" | plain)" "$(printf '%s\n' "$b" | plain)" "$state"
+      head -n 2 "$f" | LC_ALL=C tr -d '\000-\011\013-\037\177' | cut -c1-300 | sed 's/^/  > /'
     done
   done)
   if [ -n "$list" ]; then

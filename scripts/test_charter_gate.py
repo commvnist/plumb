@@ -315,6 +315,69 @@ class CharterGate(unittest.TestCase):
                      {"type": "assistant", "message": {"id": "t2", "content": [{"type": "text", "text": "A fixture."}]}}]
             self.assertIsNone(run("Bash", push, after, extra={"cwd": d}))
 
+    def pushed_repo(self, d, remote):
+        # A repository whose main is pushed, with a credential committed on an unpushed branch `side`.
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+        subprocess.run(git + ["-C", d, "commit", "-q", "--allow-empty", "-m", "chore: start"], check=True)
+        subprocess.run(["git", "-C", d, "remote", "add", "origin", remote], check=True)
+        subprocess.run(["git", "-C", d, "push", "-q", "-u", "origin", "main"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", d, "checkout", "-q", "-b", "side"], check=True)
+        with open(os.path.join(d, "settings.py"), "w") as f:
+            f.write("KEY = '" + "AKIA" + "ABCDEFGHIJKLMNOP" + "'\n")
+        subprocess.run(git + ["-C", d, "add", "settings.py"], check=True)
+        subprocess.run(git + ["-C", d, "commit", "-q", "-m", "feat: add settings"], check=True)
+
+    def test_holds_once_a_call_that_commits_and_pushes(self):
+        # The commit doesn't exist when the hook runs, so nothing could read it before it is sent.
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            command = {"command": "git commit -am 'feat: add key' && git push"}
+            reason = run("Bash", command, [LOADED], extra={"cwd": d})["permissionDecisionReason"]
+            self.assertIn("commits and pushes in one call", reason)
+            self.assertIsNone(run("Bash", {"command": "git commit -am 'feat: add key'"}, [LOADED], extra={"cwd": d}))
+
+    def test_holds_a_push_of_a_ref_other_than_head_that_adds_a_credential(self):
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d:
+            self.pushed_repo(d, remote)
+            subprocess.run(["git", "-C", d, "checkout", "-q", "main"], check=True)
+            for command in ["git push origin side", "git push origin +side:refs/heads/other", "git push --all origin"]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": d})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+            self.assertIsNone(run("Bash", {"command": "git push origin main"}, [LOADED], extra={"cwd": d}))
+
+    def test_holds_a_push_in_the_repository_git_c_or_a_cd_names(self):
+        with tempfile.TemporaryDirectory() as remote, tempfile.TemporaryDirectory() as d, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            self.pushed_repo(d, remote)
+            parent, name = os.path.dirname(d), os.path.basename(d)
+            for command, cwd in [(f"git -C {d} push", elsewhere), (f"cd '{d}' && git push", elsewhere),
+                                 (f"git -C {name} push origin side", parent), (f"cd {name}\ngit push", parent)]:
+                with self.subTest(command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})
+                    self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
+
+    def test_refuses_the_reviewer_and_auditor_a_command_that_sends(self):
+        sends = ["git push", "git -C x push origin main", "gh pr create --fill", "gh pr comment 3 -b ok",
+                 "gh pr review 3 --approve", "gh issue create -t x", "glab mr create", "gh release create v1",
+                 "gh api -X POST repos/o/r/issues", "gh api repos/o/r/issues -f title=x", "glab api --method=PATCH x",
+                 "curl -s https://example.org", "cd x && wget https://example.org"]
+        reads = ["git log -1", "gh pr view 3", "gh pr diff 3", "gh issue list", "gh api repos/o/r/pulls/3",
+                 "gh api -X GET repos/o/r/issues -f state=open", "python3 -m pytest", "grep -r curl ."]
+        for agent in ["plumb:plumb-reviewer", "plumb-auditor"]:
+            for command in sends + reads:
+                with self.subTest(agent=agent, command=command):
+                    decision = run("Bash", {"command": command}, [LOADED], extra={"agent_type": agent})
+                    refused = bool(decision) and "plumb refused this command" in decision["permissionDecisionReason"]
+                    self.assertEqual(refused, command in sends)
+        # Any other agent, and the session itself, is left to its yes.
+        for extra in [{"agent_type": "general-purpose"}, {"agent_type": "plumb:plumb-scout"}, {}]:
+            with self.subTest(extra=extra):
+                self.assertIsNone(run("Bash", {"command": "gh pr create --fill"}, [LOADED], extra=extra))
+
     def test_lets_a_credited_commit_through_where_the_project_keeps_the_credit(self):
         trailer = "Co-Authored-By: Claude <noreply@anthropic.com>"
         command = {"command": f"git commit -m 'feat: add tax' -m '{trailer}'"}

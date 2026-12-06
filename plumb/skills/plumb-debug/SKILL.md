@@ -78,11 +78,11 @@ The result sentence gives, for the reported class of input, what it should get, 
 A reply in this form:
 
 <example>
-A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; every valid date parses as before.
+A date written as 2026-02-29 now raises ValueError naming its field instead of being stored as 2026-03-01; the change alters only the branch for a day past the month's last, so valid dates parse as before (argued; V3 runs the suite's valid dates).
 
 - **Done:** fix(dates): refuse a day past the month's last (uncommitted)
 - **Why:** importer/dates.py:17 compared the day with `last + 1`, so an overflowing day rolled into the next month (V1, V2); introduced in 4e1c0d2a9b7f (V4 to V6), released in v2.3.0 and v2.4.0 (V7)
-- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before (V3); discarding the change undoes it, and it writes no stored data
+- **Risk and way back:** for whoever runs the importer, a date such as 2026-02-29 was stored as the next month's day and now raises ValueError; valid dates parse as before (argued: only the overflow branch changed; V3 runs the suite's); discarding the change undoes it, and it writes no stored data
 - **Verified:**
   - V1: `git worktree add /tmp/w/before HEAD && cp tests/test_dates.py /tmp/w/before/tests/ && cd /tmp/w/before && python3 -m unittest tests.test_dates > out.txt 2>&1; echo "exit=$?"` → exit=1, FAIL: test_refuses_february_29_in_a_common_year, AssertionError: ValueError not raised
   - V2: `python3 -m unittest tests.test_dates > /tmp/w/after.txt 2>&1; echo "exit=$?"` → exit=0, Ran 9 tests, OK

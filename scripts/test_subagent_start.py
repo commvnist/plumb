@@ -29,6 +29,12 @@ class SubagentStart(unittest.TestCase):
         self.assertIn("If your brief asks you to write, change, test or judge code, first load", context)
         self.assertNotIn("end with your runs and findings", context)
 
+    def test_tells_an_agent_whose_software_work_is_no_code_to_load_the_charter(self):
+        # The charter governs docs, plans, runbooks and tracker writes as it does code, and work handed to an
+        # agent names the skills that govern it.
+        context = run("general-purpose")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("load them too where it asks you to write or judge docs, a plan, a runbook or a tracker issue", context)
+
     def test_a_search_or_read_is_not_told_to_load_the_charter(self):
         # An agent that only searches or reads (Explore) runs commands but writes no code: loading the
         # charter for that costs its whole length and changes nothing it returns.
