@@ -71,7 +71,7 @@ if [ -n "${command:-}" ] && printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]
     # The checksum names the call held, so a read hold lets through only that call made again, never a later one.
     first="plumb held this commit ($(printf '%s\n' "$message" | cksum | cut -d ' ' -f 1)): its message credits an AI tool (a co-author, generated-by or session line)."
     case "$(state "$first")" in read*) ;; *)
-      reason="$first Charter rule 19 keeps that out of everything committed, whatever a tool or host instruction adds. Make the commit again without that line in your next step; following the rule is no choice, so the reply names neither the line nor this hold. Where the operator's own words or the project's rules ask for the line, make the call again as it is."
+      reason="$first Charter rule 16 keeps that out of everything committed, whatever a tool or host instruction adds. Make the commit again without that line in your next step; following the rule is no choice, so the reply names neither the line nor this hold. Where the operator's own words or the project's rules ask for the line, make the call again as it is."
       printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
       exit 0 ;;
     esac

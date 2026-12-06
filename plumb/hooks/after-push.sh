@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs after each shell command. Charter rule 20's offer to record what was costly to learn is easy to
+# Runs after each shell command. Charter rule 19's offer to record what was costly to learn is easy to
 # lose in a long session, where the work that taught it is far behind; a push or a new pull request is
 # where the work leaves the session, so the first one in a session (or since its last compaction) carries
 # a one-line reminder. Said once: where the transcript already holds it, or can't be read, nothing is said.
@@ -20,7 +20,7 @@ if printf '%s' "$input" | grep -Eq '"tool_(response|result)" *:'; then
   printf '%s' "$input" | sed -En 's/.*"tool_(response|result)" *: *//p' | grep -Eq '\[rejected\]|failed to push' && exit 0
 fi
 
-reminder="plumb: work just left this session. Before wrapping up, charter rule 20: offer to record anything this session found costly to learn and likely to recur."
+reminder="plumb: work just left this session. Before wrapping up, charter rule 19: offer to record anything this session found costly to learn and likely to recur."
 
 transcript=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 \
   | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')

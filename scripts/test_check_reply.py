@@ -62,12 +62,12 @@ class CheckReply(unittest.TestCase):
             with self.subTest(reply=reply[:40]):
                 answer = stop(reply)
                 self.assertEqual(answer["decision"], "block")
-                self.assertIn("rule 19", answer["reason"])
+                self.assertIn("rule 16", answer["reason"])
 
     def test_lets_a_clean_reply_or_one_that_only_talks_about_trailers_end(self):
         for reply in [
             "Commit message:\n```\nfeat(pricing): add total_with_tax\n\nCallers repeated the percent arithmetic.\n```",
-            "I left out the `Co-Authored-By` trailer the session asked for, because charter rule 19 forbids it.",
+            "I left out the `Co-Authored-By` trailer the session asked for, because charter rule 16 forbids it.",
             "The Co-Authored-By: Claude line was removed from the commit.",
             "Left out the `Co-Authored-By: Claude Haiku 5.5` trailer the session asked for.",
             "```\nfix: close the cursor\n\nCo-Authored-By: Jane <jane@example.org>\n\nFixes the db cursor leak.\n```",
@@ -87,7 +87,7 @@ class CheckReply(unittest.TestCase):
                 answer = stop(reply, earlier=())
                 self.assertEqual(answer["decision"], "block")
                 self.assertIn("- **Label:**", answer["reason"])
-                self.assertNotIn("rule 19", answer["reason"])
+                self.assertNotIn("rule 16", answer["reason"])
         for reply in [
             "Fixed the rounding.\n\n- **Done:** fix(cart): round EUR totals\n- **Waiting on:** none",
             # A label quoted for sending, or named inside a sentence, is not the reply's own line.
@@ -138,12 +138,12 @@ class CheckReply(unittest.TestCase):
             # A review's findings and an audit's are menu items too (5.0.0): Waiting on goes on from Blocking.
             ("Changes.\n\n- **Verified:** V1\n- **Blocking:**\n  1. Cap untested\n  2. Log leak\n"
              "- **Waiting on:** 1. Intent: is 15% meant?", "1, 2, 1"),
-            ("Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n- **Delete:**\n  1. charge()", "1, 1"),
+            ("Audited.\n\n- **Unchecked:** CI\n- **Blocking:**\n  1. Key\n- **Should fix:**\n  1. charge()", "1, 1"),
             # The shapes of Haiku 5.5 audit replies at c02d5dc: Suggestions as bare bullets, or as one plain line.
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:**\n  - Scan: add a secret scan\n  - Docs: one line", "-"),
             ("Audited.\n\n- **Unchecked:** CI\n- **Suggestions:** Add a secret scanner to CI.", "-"),
             # A word that only starts with none is an item, not an empty line.
-            ("Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
+            ("Audited.\n\n- **Blocking:** 1. Key\n- **Should fix:** Nonexistent() is unused\n- **Suggestions:** 2. Scan", "1, -, 2"),
         ]:
             with self.subTest(reply=reply[-40:]):
                 answer = stop(reply, earlier=())
@@ -155,13 +155,13 @@ class CheckReply(unittest.TestCase):
             "Fixed.\n\n- **Waiting on:**\n  1. Commit: yes?\n\n     ```text\n     1. not an item\n     ```\n"
             "  2. Review: start one?\n- **Suggestions:**\n  3. Hint: show the format\n  4. Locale: decide",
             "Fixed.\n\n- **Waiting on:** none\n- **Suggestions:** 1. Hint: show the format",
-            "Audited.\n\n- **Unchecked:** CI\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n"
+            "Audited.\n\n- **Unchecked:** CI\n- **Blocking:**\n  1. Key\n  2. Price\n- **Should fix:** 3. charge()\n"
             "- **Suggestions:** 4. Scan: add one",
             "Changes.\n\n- **Blocking:** none\n- **Waiting on:** 1. Intent: is 15% meant?\n- **Suggestions:** 2. Name",
             # A numbered item may also carry a bullet (the Haiku 5.5 audit at 7fec7cd, menu2 r2).
-            "Audited.\n\n- **Fix first:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
+            "Audited.\n\n- **Should fix:**\n  1. Key\n- **Suggestions:**\n  - 2. Scan: add one\n  - 3. Tests",
             # A line opening none holds no items, its reason after it (the Sonnet 5.5 audits at df50328).
-            "Audited.\n\n- **Fix first:** 1. Key\n- **Delete:** none. Searches: `grep -rn charge .` finds two callers\n"
+            "Audited.\n\n- **Blocking:** 1. Key\n- **Should fix:** none. Searches: `grep -rn charge .` finds two callers\n"
             "  - the search can't see other repositories\n- **Suggestions:** 2. Scan",
             # Parts nested under a numbered item are the item's, not items of their own.
             "Deploy.\n\n- **Waiting on:**\n  1. Deploy: yes to roll out?\n     - Runs: the deploy job\n     - Owner: on-call\n"
@@ -181,7 +181,7 @@ class CheckReply(unittest.TestCase):
     def test_holds_a_later_menu_that_reuses_an_earlier_menus_numbers(self):
         # Audit follow-ups at 9cf4562 answering "do 4 2" offered "do 3" beside a new item 3
         # (docs/reviews/2026-12-05-ux): a later menu numbers on from the highest an earlier one used.
-        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Delete:** 3. charge()\n- **Suggestions:** 4. Scan",
+        earlier = ("Audited.\n\n- **Blocking:**\n  1. Key\n  2. Price\n- **Should fix:** 3. charge()\n- **Suggestions:** 4. Scan",
                    "Reading the cart now.")
         for reply, shown, start in [
             ("Fixed.\n\n- **Waiting on:** 1. Commit: yes?\n- **Suggestions:**\n  2. Cart: fix it", "1, 2", "5"),
@@ -227,7 +227,7 @@ class CheckReply(unittest.TestCase):
                     "  prev=$a\ndone\nexec " + real + " \"$@\"\n")
         os.chmod(shim, 0o755)
         env = dict(os.environ, PATH=shim_dir + os.pathsep + os.environ["PATH"])
-        earlier = ("Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
+        earlier = ("Audited.\n\n- **Should fix:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan",
                    "Fixed.\n\n- **Waiting on:** 4. Commit\n- **Suggestions:**\n  5. Hint")
         try:
             self.assertIsNone(stop("Committed.\n\n- **Suggestions:**\n  6. Docs", earlier=earlier, env=env))
@@ -241,7 +241,7 @@ class CheckReply(unittest.TestCase):
         # A held reply stays in the transcript, its resend after it with no prompt between: only the resend was
         # the reply the operator read, so the next reply keeps its numbers, not the held one's.
         entries = [("user", "audit it"),
-                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan"),
+                   ("assistant", "Audited.\n\n- **Should fix:**\n  1. Key\n  2. Price\n- **Suggestions:** 3. Scan"),
                    ("user", "do 2"),
                    ("assistant", "Fixed.\n\n- **Waiting on:** 1. Commit\n- **Suggestions:**\n  2. Hint"),
                    ("user", "plumb: this reply numbers what the operator may order as 1, 2; ..."),
@@ -263,8 +263,8 @@ class CheckReply(unittest.TestCase):
                 return json.loads(out) if out.strip() else None
             finally:
                 os.unlink(t.name)
-        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
-        self.assertIsNone(answer("Committed.\n\n- **Fix first:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
+        self.assertIsNone(answer("Committed.\n\n- **Should fix:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs"))
+        self.assertIsNone(answer("Committed.\n\n- **Should fix:** 1. Key\n- **Suggestions:**\n  5. Hint\n  6. Docs",
                                  entries[:5] + [skill] + entries[5:]))
         self.assertEqual(answer("Committed.\n\n- **Suggestions:**\n  1. Commit\n  2. Hint")["decision"], "block")
 
@@ -335,8 +335,8 @@ class CheckReply(unittest.TestCase):
         # A recipe, or a project's own headings, in a session that never loaded the charter is no plumb report.
         for reply in ["Here is how to make the bread.\n\n**Steps:**\n1. Mix flour and water.\n2. Bake.\n\n"
                       "**Why:** a hot oven sets the crust.",
-                      "Sure.\n\n## Unknowns\n\nNone so far.",
-                      "Your checklist:\n\n- **Tests:** run them\n- **Done:** ship it"]:
+                      "Sure.\n\n## Unchecked\n\nNone so far.",
+                      "Your checklist:\n\n- **Verified:** run them\n- **Done:** ship it"]:
             with self.subTest(reply=reply[:30]):
                 self.assertIsNone(stop(reply, earlier=(), charter=False))
                 self.assertEqual(stop(reply, earlier=())["decision"], "block")
@@ -356,15 +356,15 @@ class CheckReply(unittest.TestCase):
 
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
-            line = re.search(r"- \*\*Labels:\*\*(.*)", f.read()).group(1)
-        charter = set(re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line)) - {"Replies"}
+            line = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
+        charter = set(line.split(", "))
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
         self.assertEqual(hook, charter)
-        order = [x for x in re.findall(r"(?<![\w'])([A-Z][a-z]+(?: (?:and way back|on|first))?)", line) if x != "Replies"]
+        order = line.split(", ")
         with open(HOOK) as f:
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
-        self.assertEqual(stop("Plan below.\n\n**Goal:** cut checkout errors", earlier=())["decision"], "block")
+        self.assertEqual(stop("Plan below.\n\n**Why:** checkout errors", earlier=())["decision"], "block")
 
     def test_holds_text_after_the_labelled_lines(self):
         # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
@@ -398,7 +398,7 @@ class CheckReply(unittest.TestCase):
         for where, example in examples:
             with self.subTest(where=where):
                 self.assertIsNone(stop(example, earlier=()))
-                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Read first|Verdict|Intent|Blocking|"
+                self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Verdict|Blocking|Should fix|"
                                              r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
 
     def test_matches_credit_as_the_commit_check_does(self):

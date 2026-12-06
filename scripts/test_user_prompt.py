@@ -58,7 +58,7 @@ class UserPrompt(unittest.TestCase):
         # After a compaction the agent no longer holds the reply that gave "do 3" its meaning, and Sonnet 5.5
         # restarted its later menus at 1 in 10 of 12 follow-ups (docs/reviews/2026-12-05-ux).
         entries = [("user", self.charter), ("user", "audit it"),
-                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. Key: rotate it\n  2. Price. Refuse NaN\n"
+                   ("assistant", "Audited.\n\n- **Should fix:**\n  1. Key: rotate it\n  2. Price. Refuse NaN\n"
                                  "- **Suggestions:** 3. Scan"),
                    ("user", "do 2"),
                    # Sent back by the end-of-turn check, then resent: only the resend was read.
@@ -88,7 +88,7 @@ class UserPrompt(unittest.TestCase):
         # A title the line shows is one a later reply can relist as shown and pass the end-of-turn check: after a
         # compaction the line is the agent's only copy of it.
         entries = [("user", self.charter),
-                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. `parse_price` accepts _any_ text. Refuse it\n"
+                   ("assistant", "Audited.\n\n- **Should fix:**\n  1. `parse_price` accepts _any_ text. Refuse it\n"
                                  "  2. No test covers the input checks, so the suite passes. Add them\n"
                                  '  3. Refuse "NaN" in C:\\prices: do it'),
                    ("user", "do 1")]
@@ -115,7 +115,7 @@ class UserPrompt(unittest.TestCase):
 
     def test_numbers_new_items_past_the_highest_when_an_earlier_item_is_listed_last(self):
         entries = [("user", self.charter),
-                   ("assistant", "Audited.\n\n- **Fix first:**\n  1. Key: rotate it\n  2. Price: refuse NaN\n  3. Scan"),
+                   ("assistant", "Audited.\n\n- **Should fix:**\n  1. Key: rotate it\n  2. Price: refuse NaN\n  3. Scan"),
                    ("user", "do 1"),
                    ("assistant", "Rotated.\n\n- **Waiting on:** 4. Push: yes?\n- **Suggestions:**\n  2. Price: refuse NaN"),
                    ("user", "yes")]

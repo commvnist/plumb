@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(__file__), "..", "plumb", "hooks", "after-push.sh")
-REMINDER = "charter rule 20"
+REMINDER = "charter rule 19"
 
 
 def run(command, transcript_lines=(), output=" * [new branch]      HEAD -> main", copilot=False, transcript=True, stderr=None):
