@@ -16,11 +16,12 @@ Read the file beside this skill that the work needs, whole, once its kind is kno
 - [retiring.md](retiring.md): retiring a system, feature or store; erasing a person's data or a whole store.
 - [review.md](../plumb-build/review.md): every change, before it is reported.
 
-A live system is anything users or other systems rely on now, and the stores it holds. Each change to what it runs or holds needs a yes, as production does in the charter's What needs a yes: a deploy, a flag, configuration, a data fix, a one-off command. So is load put on it, such as a replayed request or a query on its stores. While users are being harmed, restore service before looking for the cause.
+A live system is anything users or other systems rely on now, and the stores it holds. Each change to what it runs or holds needs a yes, as production does in the charter's What needs a yes: a deploy, a flag, configuration, a data fix, a one-off command. Load put on it needs a yes too, such as a replayed request or a query heavy enough to slow what users meet. A read-only query that puts no such load is free, run on a replica or bounded where it can be. While users are being harmed, restore service before looking for the cause.
 
 ## Steps
 
 1. **Read what serves now.** Read from the platform the version or digest serving, its signals and its error budget. Read its owner from the project's records (a service catalogue, code owners, the on-call schedule). Say first when the service already breaches its objective; while its error budget is spent, only reliability fixes go ahead without the yes its policy names. Mark anything unreadable as unread; never infer it from local history.
+   - Read every migration the deploy will apply. Probe each against the code serving now and the code being deployed, both writing to the new shape (a scratch copy of the schema is enough). A migration either side's writes fail against, or one that drops what serving code reads, is staged first, as plumb-plan's [staging.md](../plumb-plan/staging.md) says.
 
 2. **Ask once, with the way back.** The ask for its yes is one Waiting on item: the step whole, then these parts nested under it in this order, each citing its read or run under Verified or marked unread.
    - Runs: the commit or digest, and whether it passed the project's checks and review on the shared branch. Anything else needs a yes that names it.
@@ -59,12 +60,14 @@ Each kind below adds to steps 1 to 4.
 **Infrastructure in code.** Change it only through its code. Show the dry run in the ask: what it creates, changes, replaces and destroys, and the cost. Apply the dry run that was shown, saved where the tool can save one. A fresh dry run that differs waits for its own yes.
 
 **Data fixes.** A data fix (a backfill, a repair of stored records) is code in the repository, reviewed like any other.
-- Make the change through the code that makes it in normal operation, so its side effects happen (money moved, events, messages, audit rows, caches). A fix written beneath that code lists each side effect and how it is matched or why it is skipped.
+- Make the change through the code that makes it in normal operation where its rules must hold, else beneath it.
+- On either route, list each side effect (money moved, events, messages, audit rows, caches), whether the repair should trigger it, and what stops it repeating (an idempotency key, a suppression flag).
+- Show each side effect that can't be recalled, such as a charge or a sent message, as irreversible in the ask.
 - Select records by the condition being repaired, so a rerun changes nothing already fixed.
 - Count the records it will touch first, read-only, without loading what users meet (a replica, a bounded query).
 - Keep what it overwrites, except personal data it exists to erase.
 - Run in bounded batches, each its own transaction. It is done when the same count shows none left.
-- Rehearse a migration of shared data on a copy of the same size.
+- Rehearse a migration of shared data on a copy of the same size, with personal data masked or synthetic.
 
 **Change process.** Where the project requires an approved change, a freeze or a window, the change waits for it as well. Its change record carries the parts plumb-jira sets for a change. In an incident, a change that restores service takes the process's emergency path; its record may follow but is never skipped.
 
@@ -72,7 +75,7 @@ Each kind below adds to steps 1 to 4.
 
 ## Report
 
-- **Done:** <what now runs where: version or digest, environment, share; each step beyond the working tree, its yes and its undo; for an open incident, who is in command and where the log is>
+- **Done:** <what now runs where: version or digest, environment, share; each step that left the local repository, its yes and its undo; for an open incident, who is in command and where the log is>
 - **Why:** <the harm or need the change answers; in an incident, what changed near the onset and the reading that ties it to the harm>
 - **Decided:** D1. <title>: <a choice such as the mitigation and the next-quickest one it beat, or the shares and thresholds>
 - **Assumed:** A1. <title>: <a reading taken without asking, such as the incident's onset, and what changes if it is wrong>

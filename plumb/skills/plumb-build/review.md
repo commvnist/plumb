@@ -42,8 +42,8 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 ## When to stop
 
-- Stop at the second round on one finding. A finding still standing after round 2, or a Blocking finding from round 3 on in code an earlier fix added, goes under Waiting on with both sides' evidence.
-- Stop the review after round 3. Every finding still standing then goes under Waiting on, with both sides' evidence.
+- A finding still standing after two rounds goes under Waiting on with both sides' evidence. So does a Blocking finding raised in round 3 or later against code an earlier fix added.
+- Round 3 is the last. Every finding still standing after it goes under Waiting on, with both sides' evidence.
 - Offer there the choice between a structure that removes that class of defect and the remaining risk, stated under Risk and way back.
 - Don't fix, resend or close such a finding yourself.
 

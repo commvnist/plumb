@@ -43,7 +43,8 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 6. **Settle drift by history.** Where a doc and the code disagree, read the commit that last changed each, and whether that change was meant, before changing either.
    - Code that drifted from what callers were told is a defect, fixed by plumb-debug.
-   - A doc that was never true is corrected to the code, since callers rely on what it does.
+   - A doc that was never true, where it is a contract callers were given (an API reference, a promised status code, limit or check), means stop. Offer two options: fix the code, or change the contract by plumb-plan.
+   - Other prose that was never true is corrected to the code.
    - Cite the commit that settled it under Why.
 
 ## Report

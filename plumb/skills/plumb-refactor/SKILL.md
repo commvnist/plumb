@@ -5,7 +5,7 @@ description: Use for "refactor", "clean up", "simplify", "extract", "rename", "r
 
 # Plumb: refactor
 
-This skill restructures the code the operator pointed at, keeping every observable behaviour, in small steps each seen green.
+This skill restructures the code the operator pointed at, keeping every behaviour its callers rely on, in small steps each seen green.
 
 Load `plumb`, the charter, and `plumb-test` before this skill's first step if they aren't loaded.
 
@@ -35,11 +35,14 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
 
 ## What counts as behaviour
 
-Behaviour is whatever a caller, a stored record, a tool or an operator can observe:
+Behaviour is what a caller, a stored record, a tool or an operator relies on, or the docs state:
 - results, errors and their types;
-- side effects and their order, and iteration order;
+- side effects, and their order where a caller can see it;
+- iteration order where the docs state it or step 1's search finds a user that depends on it;
 - what is logged or measured for something to read;
-- the work done: queries, calls, allocations.
+- the work done, pinned as a bound on its growth, never as exact counts of queries, calls or allocations.
+
+Where step 1's search can't rule out a user relying on something observable, pin it.
 
 A name is behaviour wherever it leaves the process: stored or serialised, sent, logged for a parser, configured, looked up at run time, exported. Changing such a name is a contract change (charter rule 3), not a refactor.
 
@@ -55,9 +58,9 @@ Merge copies only where they hold one fact. Code that only looks alike can hold 
 - List a reformat of code others will blame in the project's blame-ignore file, where git reads one.
 - A rename too large to land at once keeps the old name as an alias of the new one until the last caller moves, then removes it.
 
-## Output
+## Report
 
-The reply ends in the charter's report, with these lines filled as follows:
+Fill these lines of the charter's report, which ends the reply, as follows:
 
 - **Done:** the structure before and after, one line each, after the commit subjects.
 - **Verified:** each pin's red run on its wrong version, then the pins passing on the state before the first move and on the state after the last, each state by its commit or snapshot hash.

@@ -42,7 +42,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Plan a change charter rule 3 names in stages, by [staging.md](staging.md).
    - Every requirement is delivered by a step and proven by a check, else it is an open question.
 5. **Have it reviewed** before it is put to the operator. Send the plan, its decision records included, to the plumb-reviewer agent as plumb-build's [review.md](../plumb-build/review.md) says, the plan's file in place of a commit.
-6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes. Under plumb-auto, the request is that yes once the plan's review allows it.
+6. **Get the yes, then keep the plan current.** A plan changes no code before the operator's yes. Under plumb-auto, the request is that yes once the plan's review allows it. It covers no requirement still marked proposed: no step delivers one, and each waits under Waiting on.
    - Its status moves from draft to in review to approved, each change dated. An approved plan of several pull requests marks each landed step where it is kept, by merge commit.
    - A step reads its line where the plan is kept, never from a pull request description. A plan kept only in a reply offers, with its first pull request's yes, to move into a tracking issue (plumb-jira).
    - When a step disproves an assumption or a requirement changes, revise the plan as a new version for its own yes, kept beside the old.
@@ -69,7 +69,7 @@ It opens with its status, owner, approvers and dated changes. Then these heading
   `S<n>. <commit subject> — delivers <requirement ids> — proven by <the check and its level> — after <step ids, or none> — ~<n> lines — way back: <its way back once shipped, or why it has none>`
 - **Open questions:** each question no read settles now, with the read, spike or owner that settles it.
 
-## Reply
+## Report
 
 The document carries the plan; the reply reports on it.
 

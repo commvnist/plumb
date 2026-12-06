@@ -70,19 +70,21 @@ each assumption, what changes for whom and how to undo it>
 
 <evidence the project's checks don't hold, as command and result>
 
+<for a fix, the commit that introduced the fault, by hash and subject>
+
 Refs: <KEY>
-Fixes: <12-character hash> ("<subject of the commit that introduced the fault>")
 BREAKING CHANGE: <what callers must change>
 ```
 
 - **Header.** At most 72 characters. The subject is an imperative that reads whole in a one-line log, lowercase after the colon unless a name starts it, with no closing period.
-- **Type:** `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore` or `revert`. Add `!` only where Changelog and version's test makes the change major.
+- **Type:** `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore` or `revert`. Mark every breaking change with `!` and a `BREAKING CHANGE:` footer, whatever the version. The size of the bump is Changelog and version's call.
 - **Scope** names the area changed, never an issue key.
 - **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links.
   - Its paragraphs follow the report's order from Why to Unchecked. Each appears only where it says something not true of every commit.
   - Each paragraph opens with a plain sentence about the change, never a label, so no tool reads it as a footer.
   - It cites a commit by 12 or more hash characters and its subject, a file by its path, anything else by a link that lasts.
-- **Footers** hold only what a tool reads: `BREAKING CHANGE:`, `Refs:` or a closing keyword, and `Fixes:` naming the commit a fault came from where history shows it.
+- **Footers** hold only what a tool reads: `BREAKING CHANGE:`, and `Refs:` or a closing keyword.
+- **The commit a fault came from** is named in the body. Use a `Fixes:` trailer for it only where the project's history does, since GitHub and GitLab read `Fixes` as a closing keyword.
 - **A fixup commit** keeps git's `fixup!` subject and no body.
 
 Before the first body, find which text stands in history after the merge: from the project's rules, else the host's merge settings, else by asking.
@@ -100,8 +102,10 @@ Rounding moves from each line to the group total, matching the
 invoice service. Rounding each line was rejected because it drifts
 from the invoice by up to one cent per line.
 
+The fault came in with 3f2a9c1d7e0b ("feat(pricing): group prices by
+tax band").
+
 Refs: SHOP-42
-Fixes: 3f2a9c1d7e0b ("feat(pricing): group prices by tax band")
 ```
 
 ## Pull requests
@@ -141,10 +145,10 @@ Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Lea
 
 Record what changes for users and what they must do, never the commit list. Use the project's changelog and versioning scheme, else Keep a Changelog and Semantic Versioning.
 - **The bump** comes from the scheme's test against the public API the project declares, stated with that evidence, never from commit types alone.
-- **Under Semantic Versioning,** major is anything a caller written against the last release can observe failing: a removed or renamed name, a changed signature, default, error or documented behaviour. Minor is an addition or a deprecation; patch, a fix that restores documented behaviour.
+- **Under Semantic Versioning,** major is a change that breaks the declared public API: a removed or renamed name, or a changed signature, default, error or documented behaviour within it. Minor is an addition or a deprecation; patch, a fix that makes the code do what the declared API says.
 - **Below 1.0.0,** follow the project's rule, else the ecosystem's reading of 0.y. Declare 1.0.0 only by a decision record its owner accepts.
 - **Where no public API is declared,** ask what it holds before the first release that rests on it.
-- **A breaking change** comes first in its version's section and opens with what users must do.
+- **A breaking change's entry** goes first within its group (Changed, Removed and the like), prefixed `Breaking:`, and opens with what users must do.
 - **The entry** goes where the release reads it: the unreleased section, a change file, or commit text written for users where a tool builds the changelog. Never edit a generated file by hand.
 - **The unreleased section** states the net change since the last release, so a later change rewrites or removes an entry it makes untrue.
 

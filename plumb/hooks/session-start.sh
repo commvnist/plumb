@@ -50,9 +50,9 @@ if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
 
 The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record, where it keeps one (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill, and each file beside one, that it names and whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops. A run counts as evidence now only as that record gives it, on the tree the report will name; any other, the summary's account included, is run again or goes under Unchecked."
 fi
-# A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Output, Record),
+# A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Report, Record),
 # so a missing branch is reported as missing here, never as the work having ended.
-# Records (charter Output, Record) are named only at a start that carries no earlier conversation (startup,
+# Records (charter Report, Record) are named only at a start that carries no earlier conversation (startup,
 # clear, Copilot's new): a resumed, forked or compacted session carries its own. Their opening lines are
 # quoted as data, so no session writes to or reports from another's.
 if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compact|resume|fork)"'; then

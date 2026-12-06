@@ -58,7 +58,7 @@ The kinds and their parts:
 
 ## Comments
 
-A comment does one job. It opens with the result as it stands, then puts each part under the report label that holds it, in the report's order. Each run it cites names the commit it ran on.
+A comment does one job. It opens with the result as it stands, then gives its kind's parts below, in that order, as plain paragraphs. Each run it cites names the commit it ran on.
 - **An update:** what changed, read from the commit, diff or run rather than the request, with its link; then what happens next, from whom.
 - **A blocker:** what blocks, who can clear it, and what they need.
 - **A question:** one question, and what it takes to answer it.

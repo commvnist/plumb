@@ -14,7 +14,9 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 While users are being hurt now, plumb-operate's mitigation comes first; this skill then finds the cause.
 
-**Proportion.** Every step applies to every failure, except three parts that apply only once the fault has run where users meet it: bisecting in step 2, step 4, and the introducing commit and release lines under Why. A failure in code that hasn't shipped needs none of the three.
+A fault has shipped once it has run where users meet it.
+
+**Proportion.** Every step applies to every failure, except three parts that apply only once the fault has shipped: bisecting in step 2, step 4, and the introducing commit and release lines under Why. A failure in code that hasn't shipped needs none of the three.
 
 ## Steps
 
@@ -26,7 +28,7 @@ While users are being hurt now, plumb-operate's mitigation comes first; this ski
 
 2. **Trace** backward from the symptom: the nearest state that passes (the default branch, an earlier commit) bounds the cause.
    - Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
-   - Where the failure is a rate or a measurement, judge each commit by repeated runs against a margin set on the two known ends.
+   - Where the failure is a rate or a measurement, judge each commit by repeated runs against a margin set on the two known ends. For a failure at rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range, so the whole search misjudges a step under 1% of the time.
    - Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
 
 3. **Name the cause** in one sentence. Confirm it by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1 showed. Put both runs under Verified.
@@ -35,28 +37,30 @@ While users are being hurt now, plumb-operate's mitigation comes first; this ski
    - An unconfirmed cause is a suspect. Report it with its evidence, leave it unfixed, and offer the smallest observation that would confirm or clear it when it next occurs (a log line with the values involved, a captured input).
    - Asked only why, stop here and offer the fix.
 
-4. **Measure what it already did.** Find what the fault wrote, sent or exposed since it first ran where users meet it (records, messages, caches, copies downstream), by a read-only query or search given with its count.
+4. **Measure what it already did.** Find what the fault wrote, sent or exposed since it shipped (records, messages, caches, copies downstream), by a read-only query or search given with its count.
    - A read on a live store goes under Waiting on, whole, with the load it adds, for a yes.
    - Say, with the read that shows it, whether the fixed code repairs that damage on its next run.
    - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
    - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
 
-5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. Where the cause can't be forced, the test fails before the fix at step 1's rate over N runs; give N and the bound under Verified.
+5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
+   - Where nothing can force it, the test repeats the scenario inside itself k times, k ≥ ln(0.001)/ln(1−p) for step 1's rate p, so it fails before the fix on at least 999 runs in 1,000. Give p, k and the test's run time under Verified.
+   - The test never itself passes and fails on the same code; one that would is no lock.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
    - Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
    - A narrower fix goes under Decided, with what still fails.
    - A fix that turns a loud failure into a quiet outcome (a skip, a default, a fallback) counts that outcome in the same diff, since the failure was its only signal.
-   - Remove any mitigation an incident shipped, or keep it on a yes with its reason.
+   - Remove any mitigation put in during an incident, or keep it on a yes with its reason.
    - Place the origin outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails. Then the change here is a workaround, named under Decided, its comment citing the upstream issue and the version that lets it go. Offer the upstream report, on a yes. Exclude only the versions shown broken, never a cap a library's users inherit.
 
 7. **Clean up** the instrumentation and scratch files this session added, then rerun step 1's reproduction. While it fails, the bug isn't fixed.
-   - Where the cause can't be forced, show the fix by clean runs, claimed only to charter rule 12's bound against the old rate.
+   - Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures and Fisher's exact test separates the old and new counts.
    - A failure reported from where the code runs for others (a service, a scheduled job, a pipeline) is fixed only once the fix runs there and its signal stays clear over the same exposure. Until then, say the fix is shown in code only, and put the run that would show it there first under Waiting on.
 
-8. **Send the change to the plumb-reviewer agent** as plumb-build's step 7 says, then report as Output says.
+8. **Send the change to the plumb-reviewer agent** as plumb-build's step 7 says, then report as Report says.
 
-## Output
+## Report
 
 The result sentence gives, for the reported class of input, what it should get, what it got before and what it gets now. It names any input of that class that still fails.
 

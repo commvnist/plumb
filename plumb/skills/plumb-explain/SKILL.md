@@ -23,7 +23,7 @@ An explanation changes nothing, the working tree included: `git status --porcela
 5. **Say where the code could misbehave:** each case the code can meet where it goes wrong, shown by a run or the trace, as a Suggestion with its smallest fix.
 6. **Hand them one check they can run:** one command, pasteable from the repository root, that runs the traced case and prints what the explanation says it should. The command makes any edit it needs (a mode swapped, a line removed) in a scratch copy itself. Give its output where you ran it, else what it should print.
 
-## Reply
+## Report
 
 The reply has the charter's opening sentence, a body and the labelled lines. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
 

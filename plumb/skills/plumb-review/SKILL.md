@@ -9,7 +9,7 @@ A review produces a verdict on one change or plan, at one commit or revision, wi
 
 Load `plumb`, the charter, and `plumb-test` before the first step if they aren't loaded.
 
-A review changes nothing it judges. Work you wrote or planned in this conversation is your own work; inside plumb-reviewer, the work under review never is. Send your own work to the plumb-reviewer agent with the brief its description lists, and report its verdict as given. Where its reviewer already judged the state asked about, report that verdict instead of a second review, and send only what changed since as a later round. Review here only where no agent can start or one couldn't load its skills, and say so under Reviewed.
+A review changes nothing it judges. Work you wrote or planned in this conversation is your own work. Inside plumb-reviewer, the work under review is never your own. Send your own work to the plumb-reviewer agent with the brief its description lists, and report its verdict as given. Where its reviewer already judged the state asked about, report that verdict instead of a second review, and send only what changed since as a later round. Review here only where no agent can start or one couldn't load its skills, and say so under Reviewed.
 
 ## Steps
 
@@ -21,7 +21,7 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
    - Where the old commit can't be fetched, run a full round and say so in the first sentence.
    - Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
-   - Round 3 is the last. In it, mark each finding still standing as for the operator, with both sides' evidence; the author puts it under Waiting on.
+   - Mark for the operator, with both sides' evidence, each finding still standing after two rounds and each Blocking finding raised from round 3 on against code an earlier fix added. The author puts these under Waiting on. Round 3 is the last.
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
    - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds. Never write to the checkout you were given, which may hold the author's uncommitted work.
    - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
@@ -32,7 +32,7 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
    - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review.
-   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15).
+   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
    - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
    - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name is a finding.
    - Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
@@ -77,7 +77,7 @@ Asking for a review is not asking to post it. Post only on a yes naming where, a
 - The body holds the reply's lines from Verdict to Suggestions, less Reviewed, each finding by location and one line, so the body alone is complete.
 - The yes to post is the last item under Waiting on, each line comment given whole under it.
 
-## Reply
+## Report
 
 The first sentence gives the verdict and its main reason. A review has no Why, Decided or Risk and way back line.
 
@@ -108,7 +108,7 @@ Request changes: each token refresh writes the new refresh token to the info log
 - **Blocking:**
   1. Token in the log: auth/session.py:44: every refresh writes the token's value to the info log, so anyone with log access can sign in as each user who refreshed (V2) — log the session id instead
 - **Should fix:**
-  2. Log untested: tests/test_session.py:30: test_refresh asserts only the new expiry and no test reads the log line, so the leak could return unseen (tests/test_session.py:30) — assert the logged text holds the session id and not the token
+  2. Log untested: tests/test_session.py:30: test_refresh asserts only the new expiry and no test reads the log line, so the leak could return unseen (V1: the suite passes with the token logged) — assert the logged text holds the session id and not the token
 - **Waiting on:** none
 - **Suggestions:**
   3. Password in the log (pre-existing): auth/login.py:18: the login path logs the raw request body, password field included (auth/login.py:18) — redact the body by field name; offered as an issue

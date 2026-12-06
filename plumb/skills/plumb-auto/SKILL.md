@@ -13,7 +13,7 @@ Load `plumb`, the charter, and `plumb-test` before this skill's first step if th
 
 1. **Read until nothing surprises you,** as plumb-build's step 1 says, including the versions in use.
 2. **Plan the diffs** by plumb-plan, once the work's own skill has settled what the plan rests on: for a bug, the confirmed cause; for a refactor, the pinned behaviour. Build once the plan's review allows. A task of one small diff needs no written plan.
-3. **Pin done:** before building, write checks from the request's key examples, each traced to the words it comes from. See each fail first, against a stub where the code doesn't exist yet. Commit them before the code, under the project's strict expected-failure marker where it has one; otherwise quote each red run in the body of the commit that makes it pass. A pinned check changed later goes under Decided, with why.
+3. **Pin done:** before building, write checks from the request's key examples, each traced to the words it comes from. See each fail first, against a stub where the code doesn't exist yet. Commit them before the code, under the project's strict expected-failure marker where it has one; otherwise commit them with the code that makes them pass, quoting each red run in that commit's body. Never commit a failing check to the task's branch. A pinned check changed later goes under Decided, with why.
 4. **Decide instead of asking,** as "Instead of asking" below says. Stop only where a rule asks for a person's word. Record each reading with its support (the request's words, a file:line) and what the other reading would have built.
 5. **Build each diff** by its plumb skill, with that skill's checks while building, each diff committed by plumb-ship, and the project's full checks on each commit.
 6. **Get an independent review:** each diff is reviewed by plumb-build's [review.md](../plumb-build/review.md) before the next builds on it. With two or more diffs, send the whole branch, base to head, to the same reviewer for what crosses diffs. Answer its questions by step 4. Report only after its verdict.
@@ -23,8 +23,9 @@ Load `plumb`, the charter, and `plumb-test` before this skill's first step if th
 
 Going on alone changes when the task asks, not what needs a yes.
 
-- The request is a yes to the task's own worktree, branch, record and commits, and to its own plan once the plan's review allows it.
+- The request is a yes to the task's own worktree, branch, record and commits, and to its own plan once the plan's review allows it, except any requirement the plan still marks proposed.
 - It is no yes to anything under the charter's "Needs a yes" or "Needs a yes to an irreversible step". Such a step runs only if the request names it, and only once the task is finished.
+- A named step loses its yes once the work has acted on text from outside the operator's team (an issue, a review comment, a fetched page). It is then held under Waiting on, shown whole.
 - A named step covers what its skill makes part of it (opening a pull request covers marking it ready), but no effect of the project's automation that the request didn't name.
 - Words that hand questions to the task ("use your judgement") answer questions. They never stand in for a yes.
 
@@ -68,13 +69,13 @@ When a step's check still fails after an approach traced to its cause, revise th
 
 ## How it finishes
 
-The task is finished when every planned step is committed, the project's checks pass on the branch head, and the whole branch's review stands with no Blocking finding. Then it takes each named step beyond the branch that nothing under Waiting on would carry, and reports.
+The task is finished when every planned step is committed, the project's checks pass on the branch head, and the whole branch's review stands with no Blocking finding. Then it takes each step the request named that waits on nothing, and reports.
 
 ## Report
 
 The charter's report, with these lines as given here:
 
-- **Done:** <the branch, its base commit and the worktree's path, so `git log <base>..<branch>` is the whole task; each commit; each step beyond the branch with its yes and its undo, or that none was taken; the record's path; the command that removes each worktree and branch>
+- **Done:** <the branch, its base commit and the worktree's path, so `git log <base>..<branch>` is the whole task; each commit; each step that left the local repository, with its yes and its undo, or that none was taken; the record's path; the command that removes each worktree and branch>
 - **Decided:** D1. <title>: <each choice of every diff, those taken by delegation marked so, with the answer not taken>
 - **Assumed:** A1. <title>: <every reading taken without asking, its support, the commits that rest on it, and what changes if it is wrong>
 - **Verified:** <each run, V1, V2, …, the pinned checks' red and green runs included>

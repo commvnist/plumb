@@ -29,7 +29,7 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
 5. **Audit the tests,** in modes `tests` and `both`. Load `plumb-test` and read its [pruning.md](../plumb-test/pruning.md) whole. Classify each test by plumb-test's "Keep, merge, rewrite or delete".
    - Find gaps by risk, not coverage: show each, where it can be, by a break the suite survives.
    - List each skipped, expected-failure or quarantined test with its issue and age; one without an open issue is a finding.
-   - Where CI history is reachable, list each test that both passed and failed on one commit, and the slowest tests by their share of the run.
+   - Where CI history is reachable, list each test that both passed and failed on one commit, and the slowest tests by their share of the run. Without it, run the suite shuffled N times in the scratch copy, N set as plumb-test's step 7 says, and list each test that failed in some runs only.
 6. **Price the debt.** Debt is code that makes change costly without being a defect. Price each item by its interest: how often the history shows the code changing, times what each change costs because of it. Read that cost from the history: files that must change together, reverts and fixes that followed a change, time from first commit to merge. Give each item the change that pays it down and what it saves.
 7. **Grade, rank and confirm.** Grade each finding by Grades and rank each line by harm times how easily it is reached. Repeat here each Blocking finding's run that an auditor made, or mark it as the auditor's, unrepeated. Reletter all runs into one sequence.
 
@@ -38,13 +38,13 @@ An audit changes nothing it reads. Anything that writes (a build, a deliberate b
 A grade says what leaving the code as it is would do. A finding that would fit any repository is no finding.
 
 - **Blocking.** Left as it is, the code causes, or lets someone cause, a failure users or data can meet now: an exploitable vulnerability, a reachable vulnerable dependency, a secret ever pushed, a path that loses or exposes data, a pipeline that runs outside code with secrets.
-- **Should fix.** It causes no failure now, but makes failure likelier or change costlier, as the code or its history shows: high-interest debt, risky logic no test would catch breaking, a vulnerable dependency the code doesn't reach, a required ASVS control missing with no reachable exploit, a skipped test with no issue.
+- **Should fix.** It causes no failure now, but makes failure likelier or change costlier, as the code or its history shows: high-interest debt, risky logic no test would catch breaking, a vulnerable dependency the code doesn't reach, a required ASVS control missing with no reachable exploit, a skipped test with no issue, a flaky test.
 - **Suggestion.** It costs little to leave: low-interest debt, dead code, slow tests, tests to merge.
 
 - Rate a vulnerability on the project's severity scale, else CVSS's qualitative rating with its version, beside its grade.
 - Judge how easily a finding is reached, and write it, as plumb-review's Grades and finding form say. Its fix is the change that removes the failure or pays down the debt.
 
-## Reply
+## Report
 
 The first sentence gives the verdict, the scope and the commit. Then a body: the areas and who audited each, the ASVS level and chapters covered, and for tests the counts kept, merged, rewritten, deleted, gaps, skipped and flaky.
 

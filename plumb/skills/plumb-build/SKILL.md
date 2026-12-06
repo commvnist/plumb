@@ -35,7 +35,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 3. **Define done:** write down what the change must do for each class of input (plumb-test, step 2), and the check that will prove it.
    - The check is the project's own test command, at the lowest level that can show the fault. For a step of an accepted plan, it is the check, flag and watch signal the plan names.
-   - Where the change adds or alters behaviour, write its test first. See it fail on its own assertion for the reason the request names, on the code before the change or against the final signature with the body stubbed. That run is Verified's first red.
+   - Where the change adds or alters behaviour, write its test first. See it fail on its own assertion for the reason the request names, on the code before the change or against the final signature with the body stubbed. That run is Verified's first red; then make the wrong versions plumb-test's Proof asks for.
    - A change that alters no behaviour (docs, a comment, a tool-made change) needs no new test. Its check is the existing suite.
 
 4. **Climb the ladder** (charter rule 4) and make the change. Make wrong use hard to write, with types and constructors that can't express an invalid state where the language has them.
@@ -70,11 +70,11 @@ Read a file beside this one whole as soon as the work is known to need it:
 - A request that goes past the diff (commit it, open a pull request, deploy it) reaches another skill. Load plumb-ship before packaging the change, and plumb-operate before changing a live system.
 - Build a request unrelated to a change still in progress in a worktree of its own (`git worktree add`), from the commit it will land on. Leave that change exactly as it was, and say under Done where it waits.
 
-## Output
+## Report
 
 The reply ends in the charter's report, with these lines filled as follows:
 
-- **Verified:** the first red run, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
+- **Verified:** the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
 - **Reviewed:** as step 7 says.
 - **Unchecked:** also each place the change must run (another platform, an environment) where it hasn't yet.
 - **Should fix:** each Should fix finding of the reviewer's left unfixed, as review.md's "After the verdict" says.

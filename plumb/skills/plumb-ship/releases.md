@@ -12,7 +12,7 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 ## Cutting and publishing
 
 - **Notes.** Release notes are the version's changelog entry, then Upgrade steps in the order they must run, then Known issues each with its workaround. Leave out a part the release doesn't have.
-- **Source.** Cut a release from a commit on the shared branch that the project's checks passed on, the version change included. A commit the release writes waits for its own checks before a tag names it.
+- **Source.** Cut a release from a commit that the project's checks passed on, the version change included: on the shared branch, or for a release line's patch, on that line's branch. A commit the release writes waits for its own checks before a tag names it.
 - **Tag.** Annotate the tag, and sign it where the project signs.
 - **Build once.** Build the artifacts from that commit by the project's release pipeline where one exists. Promote the same bytes through each environment.
 - **Provenance.** Attach the signature and provenance the ecosystem supports. Generate a bill of materials (SPDX or CycloneDX) from the built artifact where the project's users, rules or law ask for one.
@@ -27,6 +27,14 @@ Part of plumb-ship, read before any release, tag, hotfix, backport or advisory.
 - Where the code has diverged, the carried fix is its own diff, whose body names the original commit and what differs.
 - Urgency never shortens the checks or review the project requires. The release that carries the fix is the line's next patch version.
 - Add that version's section to the default branch's changelog in the same step, moving its entries out of the unreleased section, so each change is announced once, under the first version that shipped it.
+
+## Hotfix
+
+A hotfix is a fix released for the version serving now, ahead of the default branch's next release.
+- Start from the tag of the version serving now, never from the default branch's head, which holds unreleased changes.
+- Land the fix on the default branch first, with its usual review and checks.
+- Carry it to the release line that tag belongs to with `git cherry-pick -x`, as Release lines says; a line with no branch gets one from that tag.
+- Release it as that line's next patch version, cut from the line's branch.
 
 ## Security releases
 

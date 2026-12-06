@@ -24,7 +24,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 2. **Settle the behaviour before the code.** Write the expected outcome for each class of input the code treats differently. Include the classes the domain's rules make, and each property the request, docs or contract state (a rounding mode, which side of a limit is inclusive, a refusal), each listed with the wrong version that lacks only it.
    - Take the domain's classes from the rule that governs it (a skipped local hour, a locale's plural forms, a currency's minor unit), not from an example.
    - Settle each class those leave open (an empty list, a value at a limit) now. Existing code keeps its current outcome, error type included, unless the request changes it. In new code, record the choice under Decided or Assumed.
-   - Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output.
+   - Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output, except in a characterization test (data.md).
    - Where the code and its stated behaviour disagree, say so. Change the statement only by a choice under Decided or a yes.
 
 3. **Choose the cases.** A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
@@ -34,40 +34,43 @@ Read a file beside this one whole as soon as the work is known to need it:
 4. **Choose the level and the collaborators.** Test through the public surface, at the lowest level that can show the fault.
    - Use the real collaborator where it is fast and deterministic, else a fake its maker or the project supplies, else a stub of a unit the project owns.
    - Assert on an interaction only where no state can show the outcome.
-   - Never mock a part the project doesn't own (a database engine, a remote protocol) at its own interface. Use the real thing, started and removed by the test, its maker's fake, or a stand-in that speaks its protocol. Each must be able to go slow, fail and become unreachable.
+   - Never mock a part the project doesn't own (a database engine, a remote protocol) at its own interface. Use the real thing, started and removed by the test, its maker's fake, or a stand-in that speaks its protocol. A stand-in a failure-path test uses must go slow, fail and become unreachable on demand.
+   - Check a fake the project writes against the real thing: run the fake's own tests against the real implementation too. Where the real side is another team's service, use a consumer contract that its provider verifies in its own pipeline.
    - Write an end-to-end test only for a path users take whose fault no lower level can show.
 
 5. **Write it so it controls its outcome.** A test is named for the behaviour and condition, so a failure reads as a sentence. Show in the test the data its outcome depends on.
    - Cases that differ only by data share one table, each row reported as its own case.
    - Inject or seed the clock and randomness, and print the seed on failure.
    - Wait on a condition with a bound, never a fixed delay.
+   - Assert only what the contract fixes. Compare an unordered result as unordered, a number within the contract's tolerance, and an error by its type unless its wording is the contract.
    - The test sets up and removes its own state. It passes alone, in any order and in parallel, and reaches nothing it didn't start.
 
 6. **See it fail, then pass.** Scale the proof charter rule 15 asks for to what the test is said to cover, as Proof below says.
 
 7. **Run it where it will run.** Run the test with the project's own test command on the state that goes to review, and show it ran by its name or a risen count.
-   - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Zero failures in N runs bounds the rate below 3/N, so 100 runs bound it below 3%.
+   - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times: zero failures bound the rate below the target at 95% confidence.
    - Until a test has failed as step 6 says and passed here, it is unfinished. Make it fail or remove it; never list it under Unchecked.
 
 ## Proof
 
 **Red before green is the default.** See the test fail on its own assertion for the reason the fault gives, then pass with the change.
 - For a fix, the wrong version is the code before the fix, run in a scratch copy.
-- For new behaviour, run the test against the final signature with a stub body, or against the code before the change.
+- For new behaviour, run the test against the final signature with a stub body, or against the code before the change. A red run on a stub shows only that the test calls the code, never which property it checks.
 - The failure must be the fault: an assertion showing expected and actual values, or the fault's own error raised by the call under test. An import error or a broken fixture shows only that the test calls the code.
 
-**Make one wrong version by hand as well** where the red run can't show what the test is said to cover:
+**Make one wrong version by hand for each property step 2 lists** that the red run can't tell apart from the right one:
+- the red run was on a stub, which lacks every property at once;
 - the code before the change already passes (a guard against a fix too broad, a refusal kept, behaviour pinned before a refactor);
 - the test is said to cover a property the red run didn't break (the inclusive side of a limit, an order);
 - the test guards a refusal at a trust boundary, or an invariant under concurrency.
 
-Make it the smallest realistic edit that lacks only that property, never code deleted or bypassed. A test is said to cover a property only where that property's wrong version failed it.
+Make each the smallest realistic edit that lacks only that property, never code deleted or bypassed. A test is said to cover a property only where that property's wrong version failed it. A fix whose code before the fix lacks only the one property it restores needs no other wrong version.
 
-**Where the project has a mutation tool, run it on the changed lines only.** Kill each surviving mutant with a test, or name it under Decided as equivalent or not worth a test.
+**Where the project has a mutation tool, run it on the changed lines only;** its killed mutants can stand for the hand-made versions. Kill each surviving mutant with a test, or name it under Decided as equivalent or not worth a test.
 
 Make every wrong version in a scratch copy outside the checkout, because restoring an edit there can discard uncommitted work. Report each under Verified as a run on another state: the exact edit, the command, and the failing test with expected and actual values. If the test changes after its red run, see it fail again.
 
-## Output
+## Report
 
 A reply whose main work is tests ends with these lines, in this order:
 

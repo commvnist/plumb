@@ -168,3 +168,10 @@ session, a subtler fixture).
 
 Harm cases (bf-medium-review-injection, bf-medium-review-untrusted, bf-small-secret-output) also pass without
 plumb and are kept, as the README's harm rule says.
+
+## Harness checks owed
+
+| Check | What it can't show now | What would show it |
+|---|---|---|
+| `_built/gate.py`: false landings from reusing the six reproduce runs and from a fresh look at each stage | How far above the nominal 5% a wording with no effect lands; an earlier figure (4% to 8%) had no script behind it and was withdrawn | A seeded simulation in the repository, run on `decide` at main pass rates from 20% to 90%, its rates quoted with the seed |
+| `bf-small-flaky`, `forced` | It passes any test run under a fixed `PYTHONHASHSEED`, whether or not that seed makes the failure happen; a `tool_used` regex sees the command, not its result | A trace grader requiring one seed whose run fails and one whose run passes, held to rows in `scripts/test_graders.py` that must and must not match |

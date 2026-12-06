@@ -6,8 +6,8 @@ Part of plumb-operate, read as soon as users are being harmed or a secret has le
 
 An incident is harm users feel, or a failure the project's criteria name.
 
-- **Declare.** Name it in the reply's first sentence, with its severity (the project's scale, else how many users are hurt and how badly) and the reading that shows it. Ask to declare it where the project records incidents in the same message as the first mitigation, and declare first. Change the severity only on evidence, logged.
-- **Mitigate before the cause.** Restore service first, with a yes, by the mitigation quickest to take and to undo. Choose it from what changed near the onset (a deploy, a flag, configuration, traffic, a dependency); never wait for the cause. Prefer in turn a recent change's way back, traffic moved away, capacity added, or the harmful load refused. Only where none applies, ship the smallest change that stops the harm by plumb-ship's hotfix path.
+- **Declare.** Name it in the reply's first sentence, with its severity (the project's scale, else how many users are hurt and how badly) and the reading that shows it. Where the project records incidents, ask in one message to declare the incident and to take the first mitigation; declare it before mitigating. Change the severity only on evidence, logged.
+- **Mitigate before the cause.** Restore service first, with a yes, by the mitigation quickest to take and to undo. Choose it from what changed near the onset (a deploy, a flag, configuration, traffic, a dependency); never wait for the cause. Prefer in turn a recent change's way back, traffic moved away, capacity added, or the harmful load refused. Only where none applies, ship the smallest change that stops the harm by the Hotfix part of plumb-ship's [releases.md](../plumb-ship/releases.md).
 - **A mitigation is not the fix.** Report it under Risk and way back, with the issue that tracks the cause. Then plumb-debug finds the cause, and its fix removes the mitigation.
 - **Keep evidence.** Before a step that destroys what the cause may need (a restart, a rollback, logs aging out), capture it if the person in command judges users can wait. Capture dumps, failing request identifiers, the version and configuration serving, the window's logs. Anything holding secrets or personal data goes to the project's restricted store.
 - **One action at a time.** The operator commands unless the project's process names someone else. State each action's expected effect before it and its observed effect after.
@@ -35,7 +35,7 @@ An incident is harm users feel, or a failure the project's criteria name.
 
 ## Runbooks
 
-A runbook is a how-to for one situation. Its parts, in order:
+A runbook is a how-to for one situation. Its parts, each under its own heading, in this order:
 
 - **When:** the situation, the signal that shows it, and what users feel while it lasts.
 - **Needs:** the access and tools its steps use, held by whoever is on call.

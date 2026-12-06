@@ -366,7 +366,7 @@ class Gate(unittest.TestCase):
 
     def test_a_case_main_passes_says_nothing_about_the_wording(self):
         rows = gate.tally(self.results("s", [True] * 5 + [False], [True] * 6), "main", "new")
-        verdict, _ = gate.decide(rows[("c", "k")], "main", "new")
+        verdict, _, _ = gate.decide(rows[("c", "k")], "main", "new")
         self.assertEqual(verdict, "case didn't reproduce")
 
     def test_a_clear_gain_lands_and_a_promising_one_runs_on(self):
@@ -388,7 +388,23 @@ class Gate(unittest.TestCase):
         rows = gate.tally(self.results("s", [True] * 5 + [False], [False] * 6), "main", "new")
         self.assertEqual(gate.guard(rows[("c", "k")], "main", "new")[0], "fell")
         level = gate.tally(self.results("s", [True] * 18, [True] * 17 + [False]), "main", "new")
-        self.assertEqual(gate.guard(level[("c", "k")], "main", "new")[0], "holds")
+        self.assertTrue(gate.guard(level[("c", "k")], "main", "new")[0].startswith("holds ("))
+
+    def test_a_guard_that_holds_names_the_drop_its_runs_could_miss(self):
+        # 18 runs a side find a fall from 90% to 70% only 29% of the time and to 60% only 55%, so a
+        # "holds" there says nothing about drops of 30 points or less.
+        drop = gate.detectable_drop(18, 0.9)
+        self.assertGreater(drop, 0.3)
+        self.assertGreaterEqual(gate.power(18, base=0.9 - drop, gain=0.9), 0.8)
+        self.assertLess(gate.power(18, base=0.9 - drop + 0.05, gain=0.9), 0.8)
+        level = gate.tally(self.results("s", [True] * 18, [True] * 17 + [False]), "main", "new")
+        self.assertIn("a smaller one goes unseen", gate.guard(level[("c", "k")], "main", "new")[0])
+
+    def test_holm_steps_down_and_stops_at_the_first_p_that_fails(self):
+        # Bonferroni would keep only the first; Holm keeps all three.
+        self.assertEqual(gate.holm([0.01, 0.02, 0.04]), {0, 1, 2})
+        # 0.03 * 2 fails, so the later 0.03 (0.03 * 1) is not kept either.
+        self.assertEqual(gate.holm([0.001, 0.03, 0.03, 0.012]), {0, 3})
 
     def test_two_wordings_run_under_one_arm_name_are_never_pooled(self):
         runs = self.results("s", [False] * 6, [True] * 6)

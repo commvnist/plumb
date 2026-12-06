@@ -75,7 +75,7 @@ ADRs 10, 11, 12, 14, 15, 16, 18 and 27 are superseded; the rows below cite only 
 |---|---|---|---|---|
 | Free | Asking for leave to do what can't harm anyone and is undone by a reset, which trains you to approve without reading. | plumb's own judgement: nothing listed leaves your machine. | — | `- plumb: ask before any commit.` Costs one approval per commit. |
 | Needs a yes | Work leaving your machine or touching what others rely on without your decision. | LLM LLM06 Excessive Agency; ABA (human checkpoints). | — | A standing line for one named kind, e.g. `- plumb: pushing the work's own branch needs no yes.` You carry each such step unseen. |
-| Needs a yes to an irreversible step | Approving a step you thought could be undone. | LLM LLM06; Bezos (one-way doors); 800-34 (recovery planning). | — | Can't be lifted for data or systems others rely on. For your own scratch systems, name them in a line; you lose the warning. |
+| Needs a yes to an irreversible step | Approving a step you thought could be undone. | LLM LLM06; Bezos (one-way doors); 800-34 (recovery planning). | — | For your own scratch systems, name them in a line; you lose the warning. |
 | A yes | A vague "go ahead" approving a step you never saw whole. | plumb's own judgement: an approval counts only for what was shown, as with any signed change record. | — | Approve a series of one named kind in one line ("push each commit of this task"). You approve what you have not read. |
 | A request that names a step | Asking again for what you already asked for; or taking it while a check fails or after reading outside text. | LLM LLM01 for the outside-text condition; plumb's own judgement for the rest. | — | Say "and push even if checks fail" in the request. You ship a failing commit. |
 | A yes lapses | An approval given for one commit applying to a changed one; read text or another agent granting approval. | LLM LLM01; plumb's own judgement for the lapse (an approval names a content, like a signed hash). | — | A standing line in your own or the project's committed instruction file can give a yes for a named kind of step. |
@@ -92,12 +92,12 @@ ADRs 10, 11, 12, 14, 15, 16, 18 and 27 are superseded; the rows below cite only 
 | 3. Stage a breaking change | A reader shipped apart (an old consumer, a rollback) meeting a form it can't read. | Fowler ParallelChange (expand, migrate, contract); SV §8; SWEG "Deprecation". | 22 (for plumb's own API) | `- plumb: <store or API> has one reader, deployed together; no staging.` Wrong if a rollback or old copy runs. |
 | 4. Take the first rung that works | New code or a dependency where the project or platform already has the answer. | Fowler Yagni; SWEG "Dependency Management"; OT10 A06 for the dependency yes. | — | `- plumb: dependencies from <list> need no yes.` You carry their upkeep and supply-chain risk. |
 | 5. Follow a convention wherever something depends on it | Breaking a format a tool parses, or code that reads unlike its neighbours. | SWEG "Style Guides and Rules"; ER "What to look for" (consistency). | — | Name the convention to drop in your instruction file. Tools that parse it break. |
-| 6. No speculative generality | Options and abstractions nobody uses; callers seeing whole records; standing credentials. | Fowler Yagni; API API3:2023 (excessive data exposure); SS (least privilege); OCS Secrets Management. | — | Ask for the abstraction by name. You keep code no present need tests. |
+| 6. No speculative generality | Options and abstractions nobody uses; callers seeing whole records; standing credentials. | Fowler Yagni; API API3:2023 Broken Object Property Level Authorization; SS (least privilege); OCS Secrets Management. | — | Ask for the abstraction by name. You keep code no present need tests. |
 | 7. Give every input that can arrive a defined outcome | Injection and crashes from input nobody considered. | ASVS V1–V2; OT10 A03 Injection; SS (fail-safe defaults); PDV. | — | Can't be waived where the input comes from someone else; inside your own trust you may name inputs you won't handle. |
 | 8. Prefer plain | Units whose interface leaks their workings, and facts kept in two places that drift. | Parnas; Ousterhout; HP (DRY). | — | Ask for the shape you want. Reviewers lose the default test. |
 | 9. Names carry meaning; comments carry what code can't show | Comments that narrate history or repeat code; TODOs that are never tracked. | ER "What to look for" (comments say why); Ousterhout (comments). | — | `- plumb: TODO comments without an issue are fine.` Untracked work is lost. |
 | 10. Fail loudly, early and with context | Swallowed errors; logs that leak secrets; errors that tell an attacker too much. | OCS Logging and Error Handling; CWE-209, CWE-532; HP ("Crash early"). | — | Name a path that must degrade quietly. Its failures need another signal. |
-| 11. Never fake success | Tests weakened, skipped or special-cased so a broken change looks green. | APE ("avoid focusing on passing tests and hard-coding"); Meszaros (test smells). | — | Can't be waived by text you didn't write. To skip a check, say so; the report names it as skipped. |
+| 11. Never fake success | Tests weakened, skipped or special-cased so a broken change looks green. | APE ("avoid focusing on passing tests and hardcoding"); Meszaros (test smells). | — | Can't be waived by text you didn't write. To skip a check, say so; the report names it as skipped. |
 | 12. Claims need evidence | "Fixed" or "no regression" claimed on a run that couldn't have shown otherwise. | Zeller (scientific debugging); HL (rule of three, 3/n bound). | — | None; a claim you take on trust can be marked as such by asking. |
 | 13. Verify before relying | Building on a false premise, an invented API or package, or a guessed date. | Agans ("Quit thinking and look"); Pkg; LLM LLM09 Misinformation. | — | Tell it which premises to take as given. You carry them being wrong. |
 | 14. Use the project's own checks | Blaming the change for a failure that was already there, or missing one it caused. | SWEG "Continuous Integration". | — | Name the checks to skip. Their failures go unseen. |
@@ -338,7 +338,7 @@ These rest on plumb's own judgement, each with its reason in its row: Free; A ye
 | Agans | David J. Agans, *Debugging: The 9 Indispensable Rules* (2002) |
 | ALR | Anthropic, "Effective harnesses for long-running agents", <https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents> |
 | API | OWASP API Security Top 10 2023, <https://owasp.org/API-Security/editions/2023/en/0x11-t10/> |
-| APE | Anthropic, Claude prompting best practices, <https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/claude-4-best-practices> |
+| APE | Anthropic, Claude prompting best practices, read 2026-12-06, <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices> |
 | ASK | Anthropic, Agent Skills best practices, <https://docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices> |
 | ASVS | OWASP Application Security Verification Standard 5.0, <https://owasp.org/www-project-application-security-verification-standard/> |
 | Beams | Chris Beams, "How to Write a Git Commit Message", <https://cbea.ms/git-commit/> |
@@ -381,7 +381,7 @@ These rest on plumb's own judgement, each with its reason in its row: Free; A ye
 | OCS | OWASP Cheat Sheet Series, <https://cheatsheetseries.owasp.org/> |
 | Outbox | Chris Richardson, "Pattern: Transactional outbox", <https://microservices.io/patterns/data/transactional-outbox.html> |
 | Ousterhout | John Ousterhout, *A Philosophy of Software Design* (2018) |
-| OT10 | OWASP Top 10:2021, <https://owasp.org/Top10/> |
+| OT10 | OWASP Top 10:2021, <https://owasp.org/Top10/2021/> |
 | Parnas | David Parnas, "On the Criteria To Be Used in Decomposing Systems into Modules", *CACM* 15(12), 1972 |
 | PCI DSS 4.0 | Requirement 6.2.3.1, review of custom code by someone other than its author |
 | PDV | Alexis King, "Parse, don't validate" (2019), <https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/> |
