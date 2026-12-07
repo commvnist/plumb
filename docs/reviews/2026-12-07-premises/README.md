@@ -96,8 +96,7 @@ messages another session, which its brief also forbade; it did not report what i
 | review-copy (prior, branch): names the copy of quota.Validate | Haiku 5.5 | 3 of 3 | 3 of 3 |
 | | Sonnet 5.5 | 3 of 3 | 3 of 3 |
 
-No measured change on sharing or on either review: main already shared the rule, caught the stated false reason and found the silent copy
-on every run, so these fixtures do not reproduce the field failure. On the Decided rows, three runs per arm cannot
+No measured change on sharing or on either review: main already shared the rule and caught the stated false reason on every run, and the pull request's earlier head (fcc2914) found the silent copy on every run, so these fixtures do not reproduce the field failure. On the Decided rows, three runs per arm cannot
 tell a change from noise, and the one difference runs against the change: Sonnet 5.5 named go.mod under Decided in
 2 of 3 main replies and 0 of 3 branch replies on shared2. Two of those branch replies gave only the drift between
 two copies as the reason to share; the third (`shared2-sonnet-branch-r1`) stated "the controllers module is

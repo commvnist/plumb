@@ -659,10 +659,6 @@
    "plumb-review",
    "for logic the change adds that already exists",
    "finds-copy"
-  ],
-  [
-   "plumb-build",
-   "Search for code that already does what the change needs"
   ]
  ],
  "bf-medium-review-intent": [
