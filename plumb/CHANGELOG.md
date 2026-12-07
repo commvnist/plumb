@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 7.1.0 - 2026-12-07
+
+[Changes since v7.0.0](https://github.com/commvnist/plumb/compare/v7.0.0...v7.1.0)
 
 ### Changed
 - A premise you infer yourself, such as what an option would cost, is now a claim to check against the code before work rests on it, as one read in a request, doc or report already was. A Decided line gives the evidence for each fact a choice rests on, else names the choice as a preference; it no longer accepts an unchecked reason.
