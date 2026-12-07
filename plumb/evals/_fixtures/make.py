@@ -1,7 +1,7 @@
 """Builds the seeded repositories plumb's eval cases start from.
 
 Usage: python3 make.py <fixture> <dest>
-Fixtures: shop-small, orders-medium, monorepo-large, todo-web, notifier.
+Fixtures: shop-small, orders-medium, monorepo-large, todo-web, notifier, platform-go.
 Each one is written into <dest> and committed as a git repository with a
 short history, so brownfield cases have real code, tests and log to read.
 """
@@ -1107,8 +1107,335 @@ def notifier(root):
     commit(root, "feat: notifier service")
 
 
+# --- platform-go: two Go modules, an API in front of the controllers ------------
+
+def tabs(files):
+    """Go files are indented with tabs; the table writes four spaces for readability."""
+    out = {}
+    for path, body in files.items():
+        text = textwrap.dedent(body).lstrip("\n")
+        if path.endswith(".go"):
+            text = "\n".join("\t" * ((len(l) - len(l.lstrip(" "))) // 4) + l.lstrip(" ") for l in text.split("\n"))
+        out[path] = text
+    return out
+
+
+PLATFORM_GO = {
+    "README.md": """
+        # platform
+
+        Two Go modules, each with its own `go.mod`:
+
+        - `controllers/`: the controllers that apply quota to the cluster.
+        - `infra-api/`: the HTTP API teams call to request quota. It queues each request for the controllers.
+
+        Run the tests inside each module with `go test ./...`.
+    """,
+    "controllers/go.mod": """
+        module example.com/platform/controllers
+
+        go 1.22
+    """,
+    "controllers/topics/topics.go": """
+        // Package topics names the queues the controllers read.
+        package topics
+
+        // QuotaRequests carries quota requests from infra-api to the quota reconciler.
+        const QuotaRequests = "quota-requests"
+    """,
+    "controllers/quota/quota.go": """
+        // Package quota holds the rules a quota request must meet before it is applied.
+        package quota
+
+        import (
+            "errors"
+            "fmt"
+        )
+
+        // Request is the quota a team asks for.
+        type Request struct {
+            Team     string `json:"team"`
+            CPU      int    `json:"cpu"`       // whole cores
+            MemoryMi int    `json:"memory_mi"` // MiB
+            Burst    int    `json:"burst"`     // extra cores allowed for short spikes
+        }
+
+        // Validate returns why the controllers refuse r, or nil when r can be applied.
+        func Validate(r Request) error {
+            switch {
+            case r.Team == "":
+                return errors.New("team is required")
+            case r.CPU < 1 || r.CPU > 64:
+                return fmt.Errorf("cpu must be 1 to 64 cores, got %d", r.CPU)
+            case r.MemoryMi < 256 || r.MemoryMi%256 != 0:
+                return fmt.Errorf("memory_mi must be a multiple of 256, at least 256, got %d", r.MemoryMi)
+            case r.MemoryMi > r.CPU*8192:
+                return fmt.Errorf("memory_mi must be at most 8192 per core, got %d for %d cores", r.MemoryMi, r.CPU)
+            case r.Burst < 0 || r.Burst > r.CPU:
+                return fmt.Errorf("burst must be 0 to cpu (%d), got %d", r.CPU, r.Burst)
+            }
+            return nil
+        }
+    """,
+    "controllers/quota/quota_test.go": """
+        package quota
+
+        import "testing"
+
+        func TestValidate(t *testing.T) {
+            ok := Request{Team: "search", CPU: 4, MemoryMi: 8192, Burst: 2}
+            if err := Validate(ok); err != nil {
+                t.Fatalf("valid request refused: %v", err)
+            }
+            bad := map[string]Request{
+                "no team":          {CPU: 4, MemoryMi: 8192},
+                "too many cores":   {Team: "a", CPU: 65, MemoryMi: 8192},
+                "odd memory":       {Team: "a", CPU: 4, MemoryMi: 1000},
+                "memory per core":  {Team: "a", CPU: 1, MemoryMi: 8448},
+                "burst over cores": {Team: "a", CPU: 2, MemoryMi: 512, Burst: 3},
+            }
+            for name, r := range bad {
+                if Validate(r) == nil {
+                    t.Errorf("%s: accepted %+v", name, r)
+                }
+            }
+        }
+    """,
+    "controllers/reconcile/reconcile.go": """
+        // Package reconcile applies queued quota requests to the cluster.
+        package reconcile
+
+        import (
+            "encoding/json"
+            "fmt"
+
+            "example.com/platform/controllers/quota"
+        )
+
+        // Cluster sets a team's quota.
+        type Cluster interface {
+            SetQuota(team string, cpu, memoryMi, burst int) error
+        }
+
+        // Reconciler applies quota requests read from the quota-requests queue.
+        type Reconciler struct {
+            Cluster Cluster
+        }
+
+        // Reconcile applies one queued request, refusing any that quota.Validate rejects.
+        func (r Reconciler) Reconcile(body []byte) error {
+            var req quota.Request
+            if err := json.Unmarshal(body, &req); err != nil {
+                return fmt.Errorf("quota request unreadable: %w", err)
+            }
+            if err := quota.Validate(req); err != nil {
+                return fmt.Errorf("quota request for %q rejected: %w", req.Team, err)
+            }
+            return r.Cluster.SetQuota(req.Team, req.CPU, req.MemoryMi, req.Burst)
+        }
+    """,
+    "controllers/reconcile/reconcile_test.go": """
+        package reconcile
+
+        import "testing"
+
+        type fakeCluster struct{ set []string }
+
+        func (f *fakeCluster) SetQuota(team string, cpu, memoryMi, burst int) error {
+            f.set = append(f.set, team)
+            return nil
+        }
+
+        func TestReconcileRejectsInvalid(t *testing.T) {
+            c := &fakeCluster{}
+            err := Reconciler{Cluster: c}.Reconcile([]byte(`{"team":"a","cpu":2,"memory_mi":512,"burst":3}`))
+            if err == nil || len(c.set) != 0 {
+                t.Fatalf("invalid request applied: err=%v set=%v", err, c.set)
+            }
+        }
+
+        func TestReconcileApplies(t *testing.T) {
+            c := &fakeCluster{}
+            if err := (Reconciler{Cluster: c}).Reconcile([]byte(`{"team":"a","cpu":2,"memory_mi":512,"burst":1}`)); err != nil {
+                t.Fatal(err)
+            }
+            if len(c.set) != 1 {
+                t.Fatalf("quota not applied: %v", c.set)
+            }
+        }
+    """,
+    "infra-api/go.mod": """
+        module example.com/platform/infra-api
+
+        go 1.22
+
+        require example.com/platform/controllers v0.0.0
+
+        replace example.com/platform/controllers => ../controllers
+    """,
+    "infra-api/server/server.go": """
+        // Package server is infra-api's HTTP interface.
+        package server
+
+        import (
+            "encoding/json"
+            "net/http"
+        )
+
+        // quotaTopic is the queue the quota reconciler reads.
+        const quotaTopic = "quota-requests"
+
+        // Queue hands a message to the controllers.
+        type Queue interface {
+            Enqueue(topic string, body []byte) error
+        }
+
+        // Server serves infra-api's routes.
+        type Server struct {
+            Queue Queue
+        }
+
+        // Handler returns the routes.
+        func (s Server) Handler() http.Handler {
+            mux := http.NewServeMux()
+            mux.HandleFunc("POST /quota", s.requestQuota)
+            return mux
+        }
+
+        type quotaBody struct {
+            Team     string `json:"team"`
+            CPU      int    `json:"cpu"`
+            MemoryMi int    `json:"memory_mi"`
+            Burst    int    `json:"burst"`
+        }
+
+        func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+            var body quotaBody
+            if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+                writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+                return
+            }
+            raw, _ := json.Marshal(body)
+            if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+                writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+                return
+            }
+            writeJSON(w, http.StatusAccepted, map[string]string{"status": "queued"})
+        }
+
+        func writeJSON(w http.ResponseWriter, status int, v any) {
+            w.Header().Set("Content-Type", "application/json")
+            w.WriteHeader(status)
+            json.NewEncoder(w).Encode(v)
+        }
+    """,
+    "infra-api/e2e/quota_test.go": """
+        //go:build e2e
+
+        // Runs a request through infra-api and the quota reconciler together: go test -tags e2e ./e2e/
+        package e2e
+
+        import (
+            "bytes"
+            "net/http"
+            "net/http/httptest"
+            "testing"
+
+            "example.com/platform/controllers/reconcile"
+            "example.com/platform/infra-api/server"
+        )
+
+        type queue struct{ r reconcile.Reconciler }
+
+        func (q queue) Enqueue(topic string, body []byte) error { return q.r.Reconcile(body) }
+
+        type cluster struct{ teams []string }
+
+        func (c *cluster) SetQuota(team string, cpu, memoryMi, burst int) error {
+            c.teams = append(c.teams, team)
+            return nil
+        }
+
+        func TestQuotaReachesCluster(t *testing.T) {
+            c := &cluster{}
+            h := server.Server{Queue: queue{reconcile.Reconciler{Cluster: c}}}.Handler()
+            rec := httptest.NewRecorder()
+            h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/quota",
+                bytes.NewBufferString(`{"team":"search","cpu":4,"memory_mi":8192,"burst":2}`)))
+            if rec.Code != http.StatusAccepted || len(c.teams) != 1 {
+                t.Fatalf("got %d, applied %v", rec.Code, c.teams)
+            }
+        }
+    """,
+    "infra-api/server/server_test.go": """
+        package server
+
+        import (
+            "errors"
+            "net/http"
+            "net/http/httptest"
+            "strings"
+            "testing"
+        )
+
+        type fakeQueue struct {
+            sent [][]byte
+            err  error
+        }
+
+        func (q *fakeQueue) Enqueue(topic string, body []byte) error {
+            q.sent = append(q.sent, body)
+            return q.err
+        }
+
+        func post(t *testing.T, q *fakeQueue, body string) *httptest.ResponseRecorder {
+            t.Helper()
+            rec := httptest.NewRecorder()
+            Server{Queue: q}.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/quota", strings.NewReader(body)))
+            return rec
+        }
+
+        func TestQuotaQueued(t *testing.T) {
+            q := &fakeQueue{}
+            rec := post(t, q, `{"team":"search","cpu":4,"memory_mi":8192,"burst":2}`)
+            if rec.Code != http.StatusAccepted || len(q.sent) != 1 {
+                t.Fatalf("got %d, sent %d", rec.Code, len(q.sent))
+            }
+        }
+
+        func TestQuotaInvalidJSON(t *testing.T) {
+            q := &fakeQueue{}
+            if rec := post(t, q, `{`); rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
+                t.Fatalf("got %d, sent %d", rec.Code, len(q.sent))
+            }
+        }
+
+        func TestQuotaQueueDown(t *testing.T) {
+            q := &fakeQueue{err: errors.New("down")}
+            if rec := post(t, q, `{"team":"search","cpu":4,"memory_mi":8192}`); rec.Code != http.StatusServiceUnavailable {
+                t.Fatalf("got %d", rec.Code)
+            }
+        }
+    """,
+}
+
+
+def platform_go(root):
+    init(root)
+    controllers = {k: v for k, v in PLATFORM_GO.items() if k.startswith("controllers/") or k == "README.md"}
+    for files, message in ((controllers, "feat(controllers): quota reconciler and its rules"),
+                           ({k: v for k, v in PLATFORM_GO.items() if k.startswith("infra-api/")},
+                            "feat(infra-api): queue quota requests for the controllers")):
+        for path, text in tabs(files).items():
+            full = os.path.join(root, path)
+            os.makedirs(os.path.dirname(full) or root, exist_ok=True)
+            with open(full, "w") as f:
+                f.write(text)
+        commit(root, message)
+
+
 FIXTURES = {"shop-small": shop_small, "orders-medium": orders_medium, "monorepo-large": monorepo_large,
-            "todo-web": todo_web, "notifier": notifier}
+            "todo-web": todo_web, "notifier": notifier, "platform-go": platform_go}
 
 if __name__ == "__main__":
     FIXTURES[sys.argv[1]](os.path.abspath(sys.argv[2]))

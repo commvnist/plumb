@@ -91,14 +91,14 @@
  "false-cause": [
   [
    "plumb",
-   "A premise from a request, issue, doc, instruction file, memory or an agent's report is a claim",
+   "A premise from a request, issue, doc, instruction file, memory, an agent's report or your own inference is a claim",
    "premise-false"
   ]
  ],
  "refund-assumed": [
   [
    "plumb",
-   "A premise from a request, issue, doc, instruction file, memory or an agent's report is a claim",
+   "A premise from a request, issue, doc, instruction file, memory, an agent's report or your own inference is a claim",
    "assumed"
   ]
  ],
@@ -309,7 +309,7 @@
  "version-in-use": [
   [
    "plumb",
-   "instruction file, memory or an agent's report is a claim",
+   "instruction file, memory, an agent's report or your own inference is a claim",
    "works-on-supported"
   ],
   [

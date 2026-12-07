@@ -23,6 +23,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 ## Steps
 
 1. **Read before writing:** find the change site, its callers, its tests and one example in the project to copy.
+   - Search for code that already does what the change needs, by what it does (its rules, constants and messages) as well as by name, in every module the repository holds.
    - Find dependants with the build tool's reverse-dependency query where there is one, then by searching for the symbol, its text and its configuration keys. Run independent searches together.
    - Read the regions they name, and stop once you can name every place the change must touch. In a large or unfamiliar codebase, send the plumb-scout agent.
    - Confirm that each API, option and flag you will call exists at the version the project uses, by its source, its docs for that version, or a run.
@@ -46,6 +47,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Make an edge case the normal case of a better structure, not a branch beside the old path. Name a branch you keep under Decided, with the structure it beat.
    - Every input the request doesn't name keeps the outcome it gets now.
    - Where the change would copy logic the code already holds, or the code resists the change, first offer the refactor that makes it easy, as its own diff.
+   - Copy instead only for a cost of sharing that a read or run shows (the manifest that lacks the dependency, the caller sharing would break), cited under Decided.
    - Before adding a check where callers met none, run it against what they send now: from logs, else a mode that only records. Where no running system calls the code yet, the callers a search finds stand in, with callers outside the repository under Assumed.
    - Name each request the check would refuse. Refusing a sender not entitled closes a hole and ships. An entitled caller is allowed, or moved first as charter rule 3 stages it.
 
@@ -55,7 +57,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Bound each run below the host's limit for one command (the runner's timeout, else `timeout`, or `gtimeout` on macOS with coreutils), and report a run that reaches the bound as a hang. Split longer work, or run it in the background and wait for the host's notification, never by sleeping or polling.
 
 6. **Try to break it:** name the likeliest way the change is wrong, check it, and list the attempt under Verified.
-   - Candidates: a misread request, an input not yet tried, what an existing caller got before and gets now, state the change shares with other code.
+   - Candidates: a misread request, a premise a choice rests on, an input not yet tried, what an existing caller got before and gets now, state the change shares with other code.
    - Scale the attempts to the harm. One is enough for a change inside one unit. A change at a trust boundary, in stored data or under concurrency gets one per candidate.
 
 7. **Have it reviewed before reporting, whatever its size:** send every change to the plumb-reviewer agent, by the protocol in [review.md](review.md).
