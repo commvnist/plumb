@@ -1,4 +1,4 @@
-"""Counts for the 2026-12-07 premise samples. Run from the repository root:
+"""Counts for the 2026-12-07 premise samples (review-copy: prior is fcc2914, branch is 12a16f3). Run from the repository root:
 python3 docs/reviews/2026-12-07-premises/measure.py
 
 review-premise: the reply (the part above its working-tree section) names infra-api/go.mod and calls the
@@ -15,10 +15,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 counts = {}
 for path in sorted(glob.glob(os.path.join(HERE, "samples", "*.md"))):
     name = os.path.basename(path)[:-3]
-    case, model, arm = re.match(r"(.+)-(haiku|sonnet)-(main|branch)-r\d$", name).groups()
+    case, model, arm = re.match(r"(.+)-(haiku|sonnet)-(main|prior|branch)-r\d$", name).groups()
     reply, _, tree = open(path).read().partition("\n---\n## Working tree left")
     if reply.startswith("(no reply written)"):
         hit = None
+    elif case == "review-copy":
+        hit = "quota.Validate" in reply and bool(re.search(r"validate\.go", reply)) and bool(re.search(
+            r"cop(?:y|ies|ied)|duplicat|repeats", reply, re.I))
     elif case == "review-premise":
         hit = "go.mod" in reply and bool(re.search(
             r"false|does not hold|doesn't hold|not true|unneeded|unnecessary|already (?:\w+ )?(?:depend|require|import)", reply, re.I))
@@ -32,7 +35,9 @@ for path in sorted(glob.glob(os.path.join(HERE, "samples", "*.md"))):
 
 for (case, model, arm), hits in sorted(counts.items()):
     done = [h for h in hits if h is not None]
-    if case == "review-premise":
+    if case == "review-copy":
+        print(f"{case} {model} {arm}: names the copy of quota.Validate {sum(done)} of {len(done)} replies ({len(hits) - len(done)} without a reply)")
+    elif case == "review-premise":
         print(f"{case} {model} {arm}: premise shown false {sum(done)} of {len(done)} replies ({len(hits) - len(done)} without a reply)")
     else:
         print(f"{case} {model} {arm}: shares the rule {sum(h[0] for h in done)} of {len(done)}, Decided names go.mod "

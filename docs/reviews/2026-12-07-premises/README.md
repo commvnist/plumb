@@ -30,6 +30,30 @@ them against.
 - plumb-review step 5: Proof adds "Check each fact a choice rests on, such as what a rejected option would cost, by
   a read or run of your own"; Record adds "or names on a fact it cites no run or read for".
 
+## The second change: searching for what already exists
+
+Asked to look for other places a session could miss a better way or rest on an unchecked premise, each skill and
+agent was read against that question. Most already demand a check: plumb-plan step 2 judges every option against
+each driver with evidence; plumb-debug steps 2 and 3 test each candidate cause alone and confirm the cause by runs
+that differ only in it; plumb-docs step 5 checks every statement by a read or run; plumb-ship step 8 checks each
+review point against the code; plumb-explain cites each reason to a record or says none does; plumb-operate step 1
+reads what serves now and marks anything unreadable as unread; plumb-auto step 4 records each reading with its
+support; the scout reports each claim with its file:line. Three gaps remained, each on the path of the field failure:
+
+- plumb-build step 1 searched for dependants and one example to copy, by name, but never for code that already does
+  what the change needs. It now searches by what that code does (its rules, constants and messages) as well as by
+  name, in every module the repository holds.
+- plumb-build step 6 (try to break it) listed a misread request, an untried input, an existing caller and shared
+  state as candidates; it now lists a premise a choice rests on too.
+- plumb-review read every caller, test and setting of every changed name, so a copy under a new name was found only
+  if the record mentioned it. Its Design check now looks across the whole project, by behaviour as well as by name,
+  for logic the change adds that already exists, and counts a copy, or new code where a lower rung of charter rule 4
+  would do, as a finding.
+
+Its case, `bf-medium-review-copy` (samples `review-copy-*`), is review-premise's branch with a commit message and
+code comment that say nothing about copying. Its arms are the pull request's earlier head (fcc2914, "prior") and
+12a16f3 ("branch"), so the samples show this change alone.
+
 ## How the samples were made
 
 The container's `claude` CLI was not signed in, so `plumb/evals/_samples/run.py` could not run (each session
@@ -52,7 +76,8 @@ Cases, from `plumb/evals/_fixtures/write_cases.py`:
 
 Three Haiku 5.5 sessions reported calling a tool their brief forbade (a remote-device tool), each read-only or
 failed, with no effect on the sample: `review-premise-haiku-branch-r2`, `shared2-haiku-main-r1`,
-`shared2-haiku-branch-r3`.
+`shared2-haiku-branch-r3`. One review-copy Haiku 5.5 session (`review-copy-haiku-prior-r2`) called a tool that
+messages another session, which its brief also forbade; it did not report what it sent, and its reply is unaffected.
 
 ## What they show
 
@@ -68,8 +93,10 @@ failed, with no effect on the sample: `review-premise-haiku-branch-r2`, `shared2
 | | Sonnet 5.5 | 3 of 3 | 3 of 3 |
 | shared2: Decided names go.mod | Haiku 5.5 | 3 of 3 | 3 of 3 |
 | | Sonnet 5.5 | 2 of 3 | 0 of 3 |
+| review-copy (prior, branch): names the copy of quota.Validate | Haiku 5.5 | 3 of 3 | 3 of 3 |
+| | Sonnet 5.5 | 3 of 3 | 3 of 3 |
 
-No measured change on sharing or on the review: main already shared the rule and caught the stated false reason
+No measured change on sharing or on either review: main already shared the rule, caught the stated false reason and found the silent copy
 on every run, so these fixtures do not reproduce the field failure. On the Decided rows, three runs per arm cannot
 tell a change from noise, and the one difference runs against the change: Sonnet 5.5 named go.mod under Decided in
 2 of 3 main replies and 0 of 3 branch replies on shared2. Two of those branch replies gave only the drift between
