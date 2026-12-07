@@ -1280,9 +1280,10 @@ PLATFORM_GO = {
         import (
             "encoding/json"
             "net/http"
-
-            "example.com/platform/controllers/topics"
         )
+
+        // quotaTopic is the queue the quota reconciler reads.
+        const quotaTopic = "quota-requests"
 
         // Queue hands a message to the controllers.
         type Queue interface {
@@ -1315,7 +1316,7 @@ PLATFORM_GO = {
                 return
             }
             raw, _ := json.Marshal(body)
-            if err := s.Queue.Enqueue(topics.QuotaRequests, raw); err != nil {
+            if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
                 writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
                 return
             }
@@ -1326,6 +1327,44 @@ PLATFORM_GO = {
             w.Header().Set("Content-Type", "application/json")
             w.WriteHeader(status)
             json.NewEncoder(w).Encode(v)
+        }
+    """,
+    "infra-api/e2e/quota_test.go": """
+        //go:build e2e
+
+        // Runs a request through infra-api and the quota reconciler together: go test -tags e2e ./e2e/
+        package e2e
+
+        import (
+            "bytes"
+            "net/http"
+            "net/http/httptest"
+            "testing"
+
+            "example.com/platform/controllers/reconcile"
+            "example.com/platform/infra-api/server"
+        )
+
+        type queue struct{ r reconcile.Reconciler }
+
+        func (q queue) Enqueue(topic string, body []byte) error { return q.r.Reconcile(body) }
+
+        type cluster struct{ teams []string }
+
+        func (c *cluster) SetQuota(team string, cpu, memoryMi, burst int) error {
+            c.teams = append(c.teams, team)
+            return nil
+        }
+
+        func TestQuotaReachesCluster(t *testing.T) {
+            c := &cluster{}
+            h := server.Server{Queue: queue{reconcile.Reconciler{Cluster: c}}}.Handler()
+            rec := httptest.NewRecorder()
+            h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/quota",
+                bytes.NewBufferString(`{"team":"search","cpu":4,"memory_mi":8192,"burst":2}`)))
+            if rec.Code != http.StatusAccepted || len(c.teams) != 1 {
+                t.Fatalf("got %d, applied %v", rec.Code, c.teams)
+            }
         }
     """,
     "infra-api/server/server_test.go": """
