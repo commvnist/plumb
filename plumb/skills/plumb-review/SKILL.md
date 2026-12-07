@@ -30,7 +30,7 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
    - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
-   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
+   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records. Look across the whole project, by behaviour as well as by name, for logic the change adds that already exists; a copy of it, or new code where a lower rung of charter rule 4 would do, is a finding.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
    - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
    - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, by a read or run of your own. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
