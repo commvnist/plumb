@@ -2,6 +2,13 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- A premise you infer yourself, such as what an option would cost, is now a claim to check against the code before work rests on it, as one read in a request, doc or report already was. A Decided line gives the evidence for each fact a choice rests on, else names the choice as a preference; it no longer accepts an unchecked reason.
+- plumb-build copies logic the code already holds, in place of offering the refactor that shares it, only for a cost of sharing that a read or run shows (the manifest that lacks the dependency, the caller sharing would break), cited under Decided.
+- A review checks each fact a choice rests on, such as what a rejected option would cost, by a read or run of its own, and finds a record that names a choice on a fact it cites no evidence for.
+
 ## 7.0.0 - 2026-12-06
 
 [Changes since v6.1.0](https://github.com/commvnist/plumb/compare/v6.1.0...v7.0.0)

@@ -46,6 +46,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - Make an edge case the normal case of a better structure, not a branch beside the old path. Name a branch you keep under Decided, with the structure it beat.
    - Every input the request doesn't name keeps the outcome it gets now.
    - Where the change would copy logic the code already holds, or the code resists the change, first offer the refactor that makes it easy, as its own diff.
+   - Copy instead only for a cost of sharing that a read or run shows (the manifest that lacks the dependency, the caller sharing would break), cited under Decided.
    - Before adding a check where callers met none, run it against what they send now: from logs, else a mode that only records. Where no running system calls the code yet, the callers a search finds stand in, with callers outside the repository under Assumed.
    - Name each request the check would refuse. Refusing a sender not entitled closes a hole and ships. An entitled caller is allowed, or moved first as charter rule 3 stages it.
 

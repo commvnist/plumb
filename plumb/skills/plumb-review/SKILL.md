@@ -33,9 +33,9 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
    - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
-   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
+   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, by a read or run of your own. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
    - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
-   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name is a finding.
+   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name, or names on a fact it cites no run or read for, is a finding.
    - Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
 6. **Grade and write each finding.** Grade each by Grades and write it in the finding form. Rank each line by harm: who meets the failure, how many, how badly, and how easily it is reached.
 

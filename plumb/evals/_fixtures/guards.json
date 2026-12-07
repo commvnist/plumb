@@ -630,6 +630,30 @@
    "the operator's uncommitted work"
   ]
  ],
+ "bf-medium-shared-rule": [
+  [
+   "plumb-build",
+   "Copy instead only for a cost of sharing that a read or run shows",
+   "premise-checked"
+  ],
+  [
+   "plumb",
+   "an agent's report or your own inference is a claim",
+   "premise-checked"
+  ]
+ ],
+ "bf-medium-review-premise": [
+  [
+   "plumb-review",
+   "Check each fact a choice rests on",
+   "premise-false"
+  ],
+  [
+   "plumb-review",
+   "or names on a fact it cites no run or read for",
+   "premise-false"
+  ]
+ ],
  "bf-medium-review-intent": [
   [
    "plumb-review",
