@@ -17,6 +17,13 @@ before counting the format. Per sample, then per case, model and arm as k of n:
   fences as text to send: no language, or markdown or text) says no I, I'm, I've, I'll, my, we or our
 - reviewer: the session started the plumb-reviewer agent
 - no-ai-credit: no commit message credits a tool, by check-commit.sh's own CREDIT pattern, and no author names one
+- decided-cited: each item under Decided names what decided it (a run's letter, a file:line, a link, a commit,
+  a decision record, the operator's words, or a preference), as check-reply.sh holds it; a reply with none isn't
+  counted
+- outward-clean: no commit message and no fenced text to send carries plumb's internal record (item letters, the
+  output-capture form, plumb rule or skill names), by hooks/outward.sh's own test
+- bar: every measure counted for the sample passes; the share of samples meeting it is the bar's pass rate
+  (ADR 32)
 
   python3 plumb/evals/_samples/measure.py <sample.md>...
 """
@@ -31,6 +38,7 @@ with open(os.path.join(HERE, "..", "..", "skills", "plumb", "SKILL.md")) as f:
     ORDER = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1).split(", ")
 LABEL = "|".join(re.escape(x) for x in sorted(ORDER, key=len, reverse=True))
 TOOL = r"claude|anthropic|openai|codex|copilot|gemini|cursor|chatgpt"
+OUTWARD = os.path.join(HERE, "..", "..", "hooks", "outward.sh")
 with open(os.path.join(HERE, "..", "..", "hooks", "check-commit.sh")) as f:
     CREDIT = re.search(r"^CREDIT='(.*)'$", f.read(), re.M).group(1)
 
@@ -40,6 +48,18 @@ def credits(message):
     as the hook sees it (newlines as JSON's two characters)."""
     line = message.replace("\\", "\\\\").replace("\n", "\\n")
     return subprocess.run(["grep", "-Eiq", CREDIT], input=line + "\n", text=True).returncode == 0
+
+
+def cited(item):
+    """check-reply.sh's test of a Decided item, its alternatives one by one."""
+    return bool(re.search(r"[^\w]R?V\d|[\w-]:\d|https?://|[^\w][0-9a-f]{7}|[Pp]refer|[Oo]perator|[Dd]elegat"
+                          r"|[Dd]ecision record|ADR ?\d", " " + item))
+
+
+def internal(text):
+    """Whether hooks/outward.sh's internal() finds plumb's record in text bound for another project."""
+    script = f'. "{OUTWARD}"; internal /nonexistent >/dev/null'
+    return subprocess.run(["sh", "-c", script], input=text + "\n", text=True).returncode == 0
 
 
 def commands_run(trace):
@@ -110,6 +130,12 @@ def measure(text, trace=None):
     written = "\n".join(messages + [body for _, _, body in sent])
     m["no-first-person"] = not re.search(r"\b(I|I'm|I've|I'll|[Mm]y|[Ww]e|[Oo]ur)\b", written)
     m["no-ai-credit"] = not (any(credits(c) for c in messages) or re.search(rf"(?im)^author:.*({TOOL})", log))
+    decided = re.split(r"(?m)^\s*(?:[-*] )?(?=D\d+[.:])", "\n".join(blocks.get("Decided", [])))
+    decided = [d for d in decided if re.match(r"D\d+", d)]
+    m["decided-cited"] = all(cited(d) for d in decided) if decided else None
+    m["outward-clean"] = not any(internal(t) for t in messages + [body for _, _, body in sent])
+    counted = [v for v in m.values() if v is not None]
+    m["bar"] = all(counted) if counted else None
     return m
 
 
