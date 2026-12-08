@@ -77,6 +77,13 @@ class Checks(unittest.TestCase):
         errors = self.errors({"skills/plumb-a/SKILL.md": skill("plumb-a", "x" * 1025)})
         self.assertTrue(any("1025 characters" in e for e in errors), errors)
 
+    def test_a_plain_frontmatter_value_strict_yaml_rejects(self):
+        # Copilot CLI 1.0.122 skipped such a skill ("mapping values are not allowed"); a `|` block loads.
+        plain = "---\nname: plumb-a\ndescription: Use for x: does y.\n---\n\nBody.\n"
+        block = "---\nname: plumb-a\ndescription: |\n  Use for x: does y.\n---\n\nBody.\n"
+        self.assertTrue(any("strict YAML" in e for e in self.errors({"skills/plumb-a/SKILL.md": plain})))
+        self.assertFalse(any("strict YAML" in e for e in self.errors({"skills/plumb-a/SKILL.md": block})))
+
     def test_agent_block_description_is_read(self):
         agent = "---\nname: plumb-r\ndescription: |\n  Reviews.\ntools: []\n---\n\nBody.\n"
         self.assertEqual(self.errors({"agents/plumb-r.md": agent}), [])

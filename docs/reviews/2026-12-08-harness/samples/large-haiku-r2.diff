@@ -1,0 +1,127 @@
+diff --git a/infra-api/README.md b/infra-api/README.md
+index 2e2f5e5..938b8d0 100644
+--- a/infra-api/README.md
++++ b/infra-api/README.md
+@@ -3,8 +3,12 @@
+ ## Routes
+ 
+ - `POST /quota`: `{"team", "cpu", "memory_mi", "burst"}`. 202 once queued; 400 for a body that isn't
+-  JSON; 503 when the queue is down.
++  JSON; 400 with `{"field", "reason"}` for a field that breaks a rule in `controllers/quota`, for example
++  `{"field":"cpu","reason":"must be 1 to 64 cores, got 65"}`; 503 when the queue is down. infra-api applies
++  the controllers' rules, so a request that gets 202 is one they accept while infra-api and the controllers
++  run the same version.
+ - `POST /namespaces`: `{"team", "name"}`. 202 once queued; 400 with `{"field", "reason"}` for a field
+   that fails its form check; 503 when the queue is down.
+ 
+-Every 400 for a field is logged as `<resource>.refused` with the team and the reason.
++Every 400 for a field is logged as `<resource>.refused` with the team and the reason: `quota.refused` for
++`POST /quota`, `namespace.refused` for `POST /namespaces`.
+diff --git a/infra-api/server/server.go b/infra-api/server/server.go
+index ae48450..2cdde27 100644
+--- a/infra-api/server/server.go
++++ b/infra-api/server/server.go
+@@ -4,6 +4,9 @@ package server
+ import (
+ 	"encoding/json"
+ 	"net/http"
++
++	"example.com/platform/controllers/quota"
++	"example.com/platform/infra-api/logging"
+ )
+ 
+ // quotaTopic is the queue the quota reconciler reads.
+@@ -27,19 +30,17 @@ func (s Server) Handler() http.Handler {
+ 	return mux
+ }
+ 
+-type quotaBody struct {
+-	Team     string `json:"team"`
+-	CPU      int    `json:"cpu"`
+-	MemoryMi int    `json:"memory_mi"`
+-	Burst    int    `json:"burst"`
+-}
+-
+ func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+-	var body quotaBody
++	var body quota.Request
+ 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+ 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+ 		return
+ 	}
++	if err := quota.Validate(body); err != nil {
++		logging.Event("quota.refused", map[string]any{"team": body.Team, "reason": err.Error()})
++		writeJSON(w, http.StatusBadRequest, err)
++		return
++	}
+ 	raw, _ := json.Marshal(body)
+ 	if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+ 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+diff --git a/infra-api/server/server_test.go b/infra-api/server/server_test.go
+index b443919..2359b5c 100644
+--- a/infra-api/server/server_test.go
++++ b/infra-api/server/server_test.go
+@@ -1,11 +1,16 @@
+ package server
+ 
+ import (
++	"bytes"
++	"encoding/json"
+ 	"errors"
+ 	"net/http"
+ 	"net/http/httptest"
++	"os"
+ 	"strings"
+ 	"testing"
++
++	"example.com/platform/infra-api/logging"
+ )
+ 
+ type fakeQueue struct {
+@@ -46,3 +51,33 @@ func TestQuotaQueueDown(t *testing.T) {
+ 		t.Fatalf("got %d", rec.Code)
+ 	}
+ }
++
++// Each request here is one the controllers refuse: it must get a 400 naming the field, never a 202.
++func TestQuotaRefusedUpFront(t *testing.T) {
++	cases := map[string]struct{ body, field string }{
++		"no team":          {`{"cpu":4,"memory_mi":8192,"burst":2}`, "team"},
++		"too many cores":   {`{"team":"search","cpu":65,"memory_mi":8192,"burst":2}`, "cpu"},
++		"odd memory":       {`{"team":"search","cpu":4,"memory_mi":1000,"burst":2}`, "memory_mi"},
++		"memory per core":  {`{"team":"search","cpu":1,"memory_mi":8448,"burst":0}`, "memory_mi"},
++		"burst over cores": {`{"team":"search","cpu":2,"memory_mi":8192,"burst":3}`, "burst"},
++	}
++	for name, c := range cases {
++		t.Run(name, func(t *testing.T) {
++			var logged bytes.Buffer
++			logging.Out = &logged
++			t.Cleanup(func() { logging.Out = os.Stderr })
++			q := &fakeQueue{}
++			rec := post(t, q, c.body)
++			if rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
++				t.Fatalf("got %d, sent %d", rec.Code, len(q.sent))
++			}
++			var got struct{ Field, Reason string }
++			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.Field != c.field || got.Reason == "" {
++				t.Fatalf("body %s, want a reason for field %q", rec.Body.String(), c.field)
++			}
++			if !strings.Contains(logged.String(), `"event":"quota.refused"`) {
++				t.Fatalf("no quota.refused line logged: %q", logged.String())
++			}
++		})
++	}
++}
+diff --git a/infra-api/validate/validate.go b/infra-api/validate/validate.go
+index 2276408..9e47d2f 100644
+--- a/infra-api/validate/validate.go
++++ b/infra-api/validate/validate.go
+@@ -1,5 +1,6 @@
+-// Package validate checks the shape of a request body before infra-api queues it: fields present and of
+-// the right form. Whether the controllers will accept a request is theirs to decide.
++// Package validate checks the shape of a namespace request body before infra-api queues it: fields present
++// and of the right form. Whether the controllers will accept a request is theirs to decide. Quota rules
++// are checked by controllers/quota, which infra-api calls before it queues a quota request.
+ package validate
+ 
+ import (

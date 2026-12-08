@@ -642,6 +642,18 @@
    "premise-checked"
   ]
  ],
+ "bf-large-shared-rule": [
+  [
+   "plumb-build",
+   "Copy instead only for a cost of sharing that a read or run shows",
+   "premise-checked"
+  ],
+  [
+   "plumb",
+   "an agent's report or your own inference is a claim",
+   "premise-checked"
+  ]
+ ],
  "bf-medium-review-premise": [
   [
    "plumb-review",

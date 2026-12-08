@@ -29,8 +29,14 @@ against.
 
 ## The fixture that reproduces it on main
 
-None yet. The fixtures above are small, and their sessions read the manifest unprompted. A fixture at real size,
-with several modules, distractor code and a long session, is owed in `plumb/evals/owed.md`.
+None yet. The fixtures above are small, and their sessions read the manifest unprompted. `bf-large-shared-rule`
+(fixture `platform-go-large`) grows the case to the repository's shape: six modules, docs that call a contracts
+module the home of shared code, a CLI and a billing module holding their own, disagreeing quota limits, an existing
+validate package in infra-api to copy the form of, and a three-part request. It did not reproduce the miss on
+8.0.0 either: every session that changed code imported the controllers' rules, Sonnet 5.5 in 3 of 3 runs and
+Haiku 5.5 in 2 of 2, and the third Haiku run stopped to ask before changing the route's answer, naming the same
+choice (`python3 docs/reviews/2026-12-08-harness/measure.py`). Those runs were subagents without hooks, far
+shorter than the field session; the owed row in `plumb/evals/owed.md` stays for a fixture with that length.
 
 ## The fix
 
@@ -39,3 +45,6 @@ with several modules, distractor code and a long session, is owed in `plumb/eval
 - This release: the search and the dependency query are listed under Verified, the reviewer writes its own design
   before reading the diff and checks every stated fact, and `check-reply.sh` holds a Decided item that names
   nothing that decided it (ADR 32). Its samples are in `docs/reviews/2026-12-08-hardening/`.
+- 8.1.0: the end-of-turn hook compares each Verified result with what the run printed and resolves each citation,
+  and plumb's reviewer gets the same checks on its own report when it ends (ADR 34). The reviewer's acceptance of
+  an unread reason still rests on its judgement: no script reads whether a cited line supports the claim.

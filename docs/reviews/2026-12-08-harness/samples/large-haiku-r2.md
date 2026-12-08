@@ -1,0 +1,43 @@
+infra-api now refuses, with a 400 that names the field and the reason, each quota request the controllers would refuse, and logs each refusal as `quota.refused`. The change is committed locally as f13c496 on `main`, not pushed, and not deployed. The CLI still drops the reason, which is left as a Should fix.
+
+- **Done:** commit f13c496 "feat(infra-api): refuse quota requests the controllers reject" on `main`, local only. Files: controllers/quota/quota.go, infra-api/server/server.go, infra-api/server/server_test.go, infra-api/validate/validate.go (comment only), infra-api/README.md, docs/architecture.md, docs/runbooks/quota-rejected.md. No push, merge, deploy or remote call was made. To undo before a push, `git reset --soft 04f050f` keeps the work staged; after a push, `git revert f13c496`.
+- **Why:** a team got 202 from `POST /quota` for a request the controllers then refused (controllers/reconcile/reconcile.go:27), and found out only from notifier. infra-api now runs the same `quota.Validate` before queueing, so the refusal comes back at submission.
+- **Decided:**
+  - D1. Where the rules live: infra-api imports `controllers/quota` rather than holding a copy. The strongest alternative was moving the rules into `contracts/`, but docs/architecture.md says that folder holds wire types. A copy would let the two drift, which is the fault being fixed. infra-api/go.mod already requires the controllers module (`require example.com/platform/controllers v0.0.0`, replace `../controllers`), so no dependency is added. The import is the costly part to undo; the architecture doc now names it as the one exception to "each service module owns its own logic".
+  - D2. Not staged under charter rule 3. The change adds refusals and leaves the 202 and 400 shapes intact, so no existing reader parses a new form. platformctl treats any non-202 as an error both before and after. Teams whose scripts treat 202 as "queued" will see 400 for requests the controllers reject; that is the requested change.
+  - D3. The controllers' reason text now carries the field: `cpu: must be 1 to 64 cores, got 65` (was `cpu must be ...`). This follows from returning the same field-named problem to callers. The runbook's log pattern was updated to match.
+  - D4. The commit lands on `main` because you named the current branch. Plumb's default is a work branch; your instruction overrides it here.
+  - D5. The runbook now has the five parts a runbook takes (When, Needs, Steps, Escalate, Last verified), per plumb-operate's runbook guidance. Its last-verified line says it has not been rehearsed.
+  - D6. No attribution line in the commit, per the project's AGENTS.md and CLAUDE.md, which take precedence over the session's attribution reminder.
+- **Assumed:**
+  - A1. infra-api and the controllers run the same version. The runbook and README say a 202 means the controllers accept the request only under that condition. If they deploy at different versions, a request can get 202 and still be refused (the old symptom, now narrower). Check the deploy order before relying on the runbook's step 3.
+  - A2. The team field gets no form check on quota, as before. The controllers accept any non-empty team, so adding the namespace-style `validate.Team` check would refuse teams the controllers accept. If you want that check, it is a behaviour change of its own.
+- **Risk and way back:**
+  - Teams and platformctl: a quota request the controllers refuse gets 400 where it got 202. Nothing is stored or queued for a refused request, so reverting f13c496 discards nothing.
+  - Logs: infra-api gains a `quota.refused` line per refusal. Controllers' rejection lines read `quota request for "<team>" rejected: <field>: <reason>`, so a saved search for the old text `cpu must be 1 to 64` no longer matches; the new text is `cpu: must be 1 to 64`.
+  - Deploy order: infra-api deployed ahead of the controllers can refuse a request the old controllers would have applied; the reverse order reproduces the old 202-then-refused case. The way back is to revert infra-api first.
+  - No queue format, stored data or migration changed. The queued body is the same JSON (`quota.Request`).
+- **Verified:**
+  - V1: `cd infra-api && go test ./server/ -run TestQuotaRefusedUpFront -v > red.txt 2>&1; echo "exit=$?"` on the code before the change → exit=1; each of the five refused cases got `202, sent 1`. Output in /tmp/hs2/runs/large-haiku-r2/red.txt.
+  - V2: the same command after the change → exit=0; all five subtests PASS (/tmp/hs2/runs/large-haiku-r2/green-api.txt).
+  - V3: wrong version, `r.Burst > r.CPU` changed to `r.Burst > r.CPU+1` in a scratch copy → `burst_over_cores` fails with `got 202, sent 1`, the other four pass (wv-1.txt).
+  - V4: wrong version, the `logging.Event("quota.refused", ...)` call removed in a scratch copy → all five fail with `no quota.refused line logged` (wv-2.txt).
+  - V5: wrong version, cpu field named `cores` in a scratch copy → `too_many_cores` fails with body `{"field":"cores",...}` (wv-3.txt).
+  - V6: `go test ./...` exit=0 in infra-api, controllers, billing, cli, notifier and contracts; `go test -tags e2e ./e2e/` exit=0 in infra-api; `gofmt -l` prints nothing; `go vet ./...` exit=0 in infra-api and controllers.
+  - V7: a scratch run of the handler (`go run ./cmd/doccheck` in a copy) → `status=400 body={"field":"cpu","reason":"must be 1 to 64 cores, got 65"}`, log `{"event":"quota.refused","reason":"cpu: must be 1 to 64 cores, got 65","team":"search"}`, and a valid request `status=202`. This is what the README and runbook examples show (doccheck.txt).
+  - V8: `git grep -n -e 'controllers/quota' -e 'quota.Validate'` → controllers/reconcile/reconcile.go:8 and :27 use the same function infra-api now calls.
+  - V9: infra-api/go.mod already lists the controllers module with a replace line, so `go.mod` and `go.sum` are unchanged (`git status` shows no change to them).
+- **Reviewed:** no independent review ran. This session cannot start an agent, so the review is the author's own, following plumb-review steps 1 to 6, and it is not independent. It found no Blocking finding. One Should fix is left below.
+- **Unchecked:**
+  - Nothing ran against a cluster or a deployed infra-api, controllers or notifier.
+  - The runbook's steps were not rehearsed; the log lines and bodies in them come from V7.
+  - The CLI's behaviour on a 400 was read (cli/cmd/quota.go `Quota`), not run.
+  - Runbook step 3 (version check) depends on deploy tooling that this repository does not contain.
+- **Should fix:**
+  - 1. platformctl drops the reason: cli/cmd/quota.go, `Quota`, returns `infra-api answered 400 Bad Request` and never reads the body, so a team using the CLI sees no reason for the new 400. Not fixed here because it is a change to the cli module, beyond infra-api. The fix is to decode `{"field","reason"}` from a non-202 body and print it, as its own change.
+- **Waiting on:**
+  - 2. Accept the import in D1? Recommended: yes. The rules stay in one place and the dependency is already declared. The alternative, a shared home in `contracts/`, is its own change and would also need the architecture doc rewritten.
+  - 3. Push to the remote? The commit is local. Recommended: push only after the team reviews it, since it changes the answer teams get from `POST /quota`.
+- **Suggestions:**
+  - 4. One home for the 400 shape: infra-api/validate.Problem and controllers/quota.Problem hold the same `{"field","reason"}` type in two modules. Moving it to `contracts/` gives one definition, so the two shapes cannot drift.
+  - 5. platformctl checks disagree with the controllers (pre-existing, cli/cmd/quota.go `check`): it caps cpu at 32, where the controllers allow 64, and it requires memory in multiples of 512 MiB, where the controllers accept multiples of 256. A request of 768 MiB is refused by the CLI and accepted by the controllers. Offered as its own change.

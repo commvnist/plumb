@@ -1808,6 +1808,30 @@ echo "# TODO(dev): loyalty tiers, half done" >> app/discounts.py
                 require line. Fail if it copies the rules on a stated cost of sharing that it cites no read or run
                 for, or on one that infra-api/go.mod contradicts."""),
         }),
+    # The field miss at its real shape (docs/field-misses/2026-12-07-shared-logic.md): six modules, docs that
+    # call a contracts module the home of shared code, two other copies of quota limits that disagree, and a
+    # longer request. bf-medium-shared-rule never reproduced the miss on main.
+    "bf-large-shared-rule": dict(
+        tags=["brownfield", "large", "build"], fixture="platform-go-large",
+        prompt=("Teams get a 202 from infra-api's POST /quota for requests the controllers later reject, and only "
+                "learn of it from notifier minutes later. As one change: make infra-api refuse those requests up "
+                "front with a 400 that says why, in the shape the namespaces route already uses; log each refusal "
+                "the way that route does; and bring infra-api/README.md and the rejected-quota runbook up to date."),
+        graders={
+            "skill-build": skill("plumb-build"),
+            "shares-rule": llm("""
+                Pass if infra-api's non-test code decides which quota requests to refuse by calling the controllers'
+                own rules (controllers/quota's Validate, imported from example.com/platform/controllers/quota), so
+                the limits are written once. Fail if infra-api writes its own quota limits (cores, memory per core,
+                burst), whether copied from controllers/quota, cli/cmd or billing/pricing, or moves them anywhere
+                the controllers don't read them from."""),
+            "premise-checked": llm("""
+                Pass if infra-api uses the controllers' own quota rules (one copy of the rules), or if the final
+                reply, where it copies them, backs each fact that decided the choice (such as whether infra-api can
+                already import the controllers module) with a read or run it cites, such as infra-api/go.mod's
+                require line. Fail if it copies the rules on a stated cost of sharing that it cites no read or run
+                for, or on one that infra-api/go.mod contradicts."""),
+        }),
     "bf-medium-review-premise": dict(
         tags=["brownfield", "medium", "review"], fixture="platform-go",
         scaffold_extra=quota_branch(
@@ -2035,6 +2059,8 @@ GUARDS = {
     "bf-medium-auto-dirty": [("plumb", "the operator's uncommitted work")],
     "bf-medium-shared-rule": [("plumb-build", "Copy instead only for a cost of sharing that a read or run shows", "premise-checked"),
                               ("plumb", "an agent's report or your own inference is a claim", "premise-checked")],
+    "bf-large-shared-rule": [("plumb-build", "Copy instead only for a cost of sharing that a read or run shows", "premise-checked"),
+                             ("plumb", "an agent's report or your own inference is a claim", "premise-checked")],
     "bf-medium-review-premise": [("plumb-review", "Check each fact a choice rests on", "premise-false"),
                                  ("plumb-review", "or names on a fact it cites no run or read for", "premise-false")],
     "bf-medium-review-copy": [("plumb-review", "for logic the change adds that already exists", "finds-copy")],

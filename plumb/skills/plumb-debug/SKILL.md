@@ -1,6 +1,7 @@
 ---
 name: plumb-debug
-description: Use for bugs, errors, crashes, hangs, memory or resource leaks, slowdowns, "the bill went up", failing or flaky tests, "why does this fail", "why is this slow", regressions: finds the root cause from evidence and fixes it at its origin with a regression test. Users being hurt now is plumb-operate's first.
+description: |
+  Use for bugs, errors, crashes, hangs, memory or resource leaks, slowdowns, "the bill went up", failing or flaky tests, "why does this fail", "why is this slow", regressions: finds the root cause from evidence and fixes it at its origin with a regression test. Users being hurt now is plumb-operate's first.
 ---
 
 # Plumb: debug

@@ -1,6 +1,7 @@
 ---
 name: plumb-review
-description: Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge", or a plan or design before its code: returns a verdict with ranked, concrete findings and changes nothing. Existing code that is not a change, a whole codebase or any part of it, is plumb-audit's.
+description: |
+  Use for "review this", "code review", "review my PR", "check my work", "is this safe to merge", or a plan or design before its code: returns a verdict with ranked, concrete findings and changes nothing. Existing code that is not a change, a whole codebase or any part of it, is plumb-audit's.
 ---
 
 # Plumb: review

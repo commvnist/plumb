@@ -1,6 +1,7 @@
 ---
 name: plumb-plan
-description: Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "ADR", "decision record", "write up the decision", "threat model", "spike", "deprecate", "breaking change", "version the API", "test strategy", "test plan", "how should we build", "break this down", "break it into tickets", or work too big for one diff: decides what to build and how before any code is written (requirements, a design, a choice between options) and plans it as small, independently mergeable diffs.
+description: |
+  Use for "plan this", "design", "design doc", "RFC", "spec", "requirements", "acceptance criteria", "architecture", "which X should we use", "build or buy", "ADR", "decision record", "write up the decision", "threat model", "spike", "deprecate", "breaking change", "version the API", "test strategy", "test plan", "how should we build", "break this down", "break it into tickets", or work too big for one diff: decides what to build and how before any code is written (requirements, a design, a choice between options) and plans it as small, independently mergeable diffs.
 ---
 
 # Plumb: plan

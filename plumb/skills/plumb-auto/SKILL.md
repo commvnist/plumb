@@ -1,6 +1,7 @@
 ---
 name: plumb-auto
-description: Use when the operator says to go on without them or won't be there to answer: "do it all", "work autonomously", "don't stop to ask", "one-shot this", "take it from here", "I'll be away": carries a task to a finished, verified result without stopping, and leaves a record every choice can be checked against. Load it with the skill for the work itself.
+description: |
+  Use when the operator says to go on without them or won't be there to answer: "do it all", "work autonomously", "don't stop to ask", "one-shot this", "take it from here", "I'll be away": carries a task to a finished, verified result without stopping, and leaves a record every choice can be checked against. Load it with the skill for the work itself.
 ---
 
 # Plumb: auto

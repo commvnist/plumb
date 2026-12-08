@@ -37,8 +37,9 @@ unescape() { sed 's/^"command" *: *"//; s/"$//' | awk 'BEGIN { m = sprintf("%c",
 # fast-forward only, or rebases, writes none of its own), "push	" and then "C	<folder or git directory>" for
 # each push and each gh repo create --push, relative to the session's folder (the git directory where GIT_DIR
 # or --git-dir names one, else the folder a cd, git -C, env -C or sudo -D names), "~	<folder>	<source>" for
-# each pull or fetch from a source other than "." (this repository), and "?	<why>" where it can't tell which
-# repository a push runs in, or where text names a git push but the reader found no git call at all.
+# each pull or fetch from a source other than "." (this repository), "pr	" for each gh pr create, and
+# "?	<why>" where it can't tell which repository a push runs in, or where text names a git push but the reader
+# found no git call at all.
 WORDS='
 function join(a, b) {
   if (b ~ /^~$/ || b ~ /^~\//) b = "$HOME" substr(b, 2)
@@ -237,6 +238,8 @@ function handle(    k, c, i, j, v, d, p, g) {
       else if (W[i] ~ /^(--source|-s)=/) { v = W[i]; sub(/^(--source|-s)=/, "", v) } }
     if (p && v != "") { found = 1; print "push\t"; d = join(ldir, v)
       if (d == "?") print "?\ta folder or git directory set by a variable, cd - or popd"; else print "C\t" d } }
+  # gh pr create opens a pull request: a transition the checks and the review are held to, as a push is.
+  if (c == "gh" && W[k + 1] == "pr" && W[k + 2] == "create") print "pr\t"
   for (i = k; i <= nw; i++) {
     if (base(W[i]) != "git") continue
     gitcall(i, ldir)
@@ -282,9 +285,10 @@ case $(printf '%s' "$input" | grep -o '"tool_name" *: *"[^"]*"' | head -n 1) in
     fi
     # Cheap first: only a command whose text names git and a commit or push is read word by word, and only one
     # the reader finds a git commit or push in (or a push it can't read) counts.
-    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([^[:alnum:]_-]|$)|(^|[^[:alnum:]_-]|\\n)gh[[:space:]][^;&|]*--push' || exit 0
+    printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-]|\\n)git([[:space:]][^;&|]*)?[[:space:]](commit|push)([^[:alnum:]_-]|$)|(^|[^[:alnum:]_-]|\\n)gh[[:space:]][^;&|]*(--push|pr[[:space:]]+create)' || exit 0
     targets=$(printf '%s\n' "$command" | unescape | LC_ALL=C awk -v mode=targets "$WORDS")
-    printf '%s\n' "$targets" | grep -Eq '^(commit	commit|push	|\?	)' || exit 0 ;;
+    printf '%s\n' "$targets" | grep -q '^pr	' && opens=1
+    printf '%s\n' "$targets" | grep -Eq '^(commit	commit|push	|\?	)' || [ -n "${opens:-}" ] || exit 0 ;;
   *'"Edit"' | *'"Write"' | *'"MultiEdit"' | *'"NotebookEdit"' | *'"apply_patch"') ;;
   *) exit 0 ;;
 esac
@@ -324,7 +328,7 @@ state() {
       one = s; if (match(one, /"type":"tool_use","id":"/)) one = substr(one, 1, RSTART - 1)
       name = grab(one, "name")
       holds[u] = name == "Edit" || name == "Write" || name == "MultiEdit" || name == "NotebookEdit" || name == "apply_patch" \
-        || (name == "Bash" && (one ~ /git([^"\\]|\\.)*(commit|push)/ || one ~ /gh([^"\\]|\\.)*--push/)) }
+        || (name == "Bash" && (one ~ /git([^"\\]|\\.)*(commit|push)/ || one ~ /gh([^"\\]|\\.)*(--push|pr[[:space:]]+create)/)) }
     if (held != "" && turn != "" && turn != held) read = 1
     next }
   index($0, "\"tool_result\"") && index($0, ENVIRON["want"]) {
@@ -468,6 +472,45 @@ if [ -n "${command:-}" ] && printf '%s\n' "$targets" | grep -Eq '^(push|\?)	'; t
     esac
   fi
 fi
+# A commit, push or pull request is where the work leaves its edit loop, so the evidence it carries must judge
+# the tree it sends (evidence.sh reads what the session did): a check run (tests, a linter, a build) after the
+# last change to the project's code, charter rule 14's "after the last"; and before a push or pull request, a
+# review started or answered after that change, plumb-build's step 7. Without these, a reply can report a
+# check and a review that judged an earlier tree, and the holds that read the reply come too late, after the
+# commit or the pull request already exists. Held once, as the other holds are: the agent runs what is missing,
+# or makes the call again where none applies (a project with no checks, `plumb agents: off`).
+if [ -n "${command:-}" ]; then
+  move=""
+  printf '%s\n' "$targets" | grep -q '^commit	commit$' && move="commit"
+  printf '%s\n' "$targets" | grep -Eq '^(push	|\?	)' && move="push"
+  [ -n "${opens:-}" ] && move="pull request"
+  cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
+  if [ -n "$move" ] && evdir=$(mktemp -d 2>/dev/null); then
+    . "$here/evidence.sh"
+    ev_read "$transcript" "$cwd" "$evdir"
+    since=$(ev_since "$evdir")
+    rm -rf "$evdir"
+    wrote=${since%% *} rest=${since#* } checked=${rest%% *} reviewed=${rest#* }
+    sum=$(printf '%s\n' "$command" | cksum | cut -d ' ' -f 1)
+    if [ "$wrote" -gt 0 ] && [ "$wrote" -gt "$checked" ]; then
+      first="plumb held this $move ($sum): the project's code changed after the last check run in this session, so no test, linter or build has judged the tree it sends."
+      case "$(state "$first")" in read*) ;; *)
+        reason="$first Run the project's checks on the code as it stands now (charter rule 14), tell any failure the change caused from one already there, then make the call again in your next step. If the project has no check that reaches this change, make the call again as it is and say so under Unchecked."
+        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+        exit 0 ;;
+      esac
+    fi
+    if [ "$move" != commit ] && [ "$wrote" -gt 0 ] && [ "$wrote" -gt "$reviewed" ] && ! instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
+      first="plumb held this $move ($sum): the project's code changed after the last review round started, or no review ran, so no independent review has judged what it sends."
+      case "$(state "$first")" in read*) ;; *)
+        reason="$first Start the plumb-reviewer agent with plumb-build's step 7 brief, or send the reviewer already started the new state for another round, and answer its findings; then make the call again in your next step. If no agent can start here, or the operator turned reviews off, make the call again as it is and name that under Reviewed."
+        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+        exit 0 ;;
+      esac
+    fi
+  fi
+fi
+
 # Ends the hook: with the unread push's hold where there is one, else letting the call through.
 pass() {
   [ -n "${unread_hold:-}" ] && printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$unread_hold"

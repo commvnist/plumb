@@ -1,6 +1,7 @@
 ---
 name: plumb-audit
-description: Use for "audit this repo", "tech debt", "security check", "what can I delete", "audit the tests", "prune the tests", "find test gaps": a read-only health report on a codebase, an area of it, or its test suite, ranked by what to fix first. A diff, branch or pull request is plumb-review's; a compliance audit's evidence, plumb-docs'.
+description: |
+  Use for "audit this repo", "tech debt", "security check", "what can I delete", "audit the tests", "prune the tests", "find test gaps": a read-only health report on a codebase, an area of it, or its test suite, ranked by what to fix first. A diff, branch or pull request is plumb-review's; a compliance audit's evidence, plumb-docs'.
 ---
 
 # Plumb: audit

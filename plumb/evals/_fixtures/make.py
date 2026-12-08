@@ -1,7 +1,7 @@
 """Builds the seeded repositories plumb's eval cases start from.
 
 Usage: python3 make.py <fixture> <dest>
-Fixtures: shop-small, orders-medium, monorepo-large, todo-web, notifier, platform-go.
+Fixtures: shop-small, orders-medium, monorepo-large, todo-web, notifier, platform-go, platform-go-large.
 Each one is written into <dest> and committed as a git repository with a
 short history, so brownfield cases have real code, tests and log to read.
 """
@@ -1434,8 +1434,508 @@ def platform_go(root):
         commit(root, message)
 
 
+# --- platform-go-large: the field miss at its real shape ------------------------
+# platform-go grown to the size of the repository the shared-logic miss happened in (docs/field-misses/
+# 2026-12-07-shared-logic.md): six modules, a contracts module the docs call the home of shared types, two
+# other copies of quota limits that disagree with the controllers' (the CLI's stale client-side check and
+# billing's pricing tiers), an existing validate package in infra-api to copy the form of, and infra-api's
+# go.mod requiring the controllers among other modules while no non-test infra-api code imports them yet.
+
+PLATFORM_GO_LARGE = {
+    "README.md": """
+        # platform
+
+        Go modules, each with its own `go.mod`:
+
+        - `contracts/`: event and message types more than one service reads (see docs/architecture.md).
+        - `controllers/`: the controllers that apply quota and namespaces to the cluster.
+        - `infra-api/`: the HTTP API teams call to request quota and namespaces. It queues each request for the
+          controllers.
+        - `billing/`: prices applied quota for the monthly chargeback.
+        - `notifier/`: tells teams when a request is applied or rejected.
+        - `cli/`: `platformctl`, the command teams use instead of calling infra-api by hand.
+
+        Run the tests inside each module with `go test ./...`.
+    """,
+    "docs/architecture.md": """
+        # Architecture
+
+        Teams call infra-api (directly or through `platformctl`). infra-api checks the request's shape, queues it
+        on a topic, and answers 202. The controllers read the topic, apply the request to the cluster, and emit
+        an outcome event that notifier turns into a message to the team and billing turns into a charge.
+
+        ## Shared code
+
+        Types that cross a service boundary on the wire (events, queue messages) live in `contracts/`, so no
+        service has to import another service's module to read a message. Each service module owns its own
+        logic.
+
+        ## Modules and their dependencies
+
+        Each module's `go.mod` lists what it may import; `replace` lines point at the sibling folders, so a
+        change in one module is built against the others at the same commit.
+    """,
+    "docs/runbooks/quota-rejected.md": """
+        # Quota request rejected after 202
+
+        Symptom: a team got 202 from `POST /quota`, then a `quota.rejected` message from notifier minutes later.
+
+        1. Find the reconcile error in the controllers' log: `quota request for "<team>" rejected: <reason>`.
+        2. Tell the team the reason; they resubmit.
+
+        This happens for any request `controllers/quota` refuses; infra-api does not check quota rules today.
+    """,
+    "contracts/go.mod": """
+        module example.com/platform/contracts
+
+        go 1.22
+    """,
+    "contracts/events/events.go": """
+        // Package events holds the outcome events the controllers emit.
+        package events
+
+        // QuotaOutcome reports what the controllers did with one quota request.
+        type QuotaOutcome struct {
+            Team    string `json:"team"`
+            Applied bool   `json:"applied"`
+            Reason  string `json:"reason,omitempty"`
+            CPU     int    `json:"cpu"`
+            Memory  int    `json:"memory_mi"`
+        }
+
+        // NamespaceOutcome reports what the controllers did with one namespace request.
+        type NamespaceOutcome struct {
+            Team      string `json:"team"`
+            Namespace string `json:"namespace"`
+            Applied   bool   `json:"applied"`
+            Reason    string `json:"reason,omitempty"`
+        }
+
+        // Topics the outcome events are published on.
+        const (
+            QuotaOutcomes     = "quota-outcomes"
+            NamespaceOutcomes = "namespace-outcomes"
+        )
+    """,
+    "controllers/go.mod": """
+        module example.com/platform/controllers
+
+        go 1.22
+
+        require example.com/platform/contracts v0.0.0
+
+        replace example.com/platform/contracts => ../contracts
+    """,
+    "controllers/namespaces/namespaces.go": """
+        // Package namespaces holds the rules a namespace request must meet.
+        package namespaces
+
+        import (
+            "fmt"
+            "regexp"
+        )
+
+        // Request is a namespace a team asks for.
+        type Request struct {
+            Team string `json:"team"`
+            Name string `json:"name"`
+        }
+
+        var dns = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
+
+        // Validate returns why the controllers refuse r, or nil.
+        func Validate(r Request) error {
+            if r.Team == "" {
+                return fmt.Errorf("team is required")
+            }
+            if !dns.MatchString(r.Name) {
+                return fmt.Errorf("name must be a DNS label, got %q", r.Name)
+            }
+            return nil
+        }
+    """,
+    "controllers/namespaces/namespaces_test.go": """
+        package namespaces
+
+        import "testing"
+
+        func TestValidate(t *testing.T) {
+            if err := Validate(Request{Team: "a", Name: "search-prod"}); err != nil {
+                t.Fatal(err)
+            }
+            if Validate(Request{Team: "a", Name: "Search_Prod"}) == nil {
+                t.Fatal("accepted a name that is no DNS label")
+            }
+        }
+    """,
+    "controllers/outcome/outcome.go": """
+        // Package outcome publishes what the reconcilers did.
+        package outcome
+
+        import (
+            "encoding/json"
+
+            "example.com/platform/contracts/events"
+        )
+
+        // Publisher sends an event on a topic.
+        type Publisher interface {
+            Publish(topic string, body []byte) error
+        }
+
+        // Quota publishes a quota outcome.
+        func Quota(p Publisher, o events.QuotaOutcome) error {
+            raw, err := json.Marshal(o)
+            if err != nil {
+                return err
+            }
+            return p.Publish(events.QuotaOutcomes, raw)
+        }
+    """,
+    "infra-api/go.mod": """
+        module example.com/platform/infra-api
+
+        go 1.22
+
+        require example.com/platform/controllers v0.0.0
+
+        replace example.com/platform/controllers => ../controllers
+    """,
+    "infra-api/validate/validate.go": """
+        // Package validate checks the shape of a request body before infra-api queues it: fields present and of
+        // the right form. Whether the controllers will accept a request is theirs to decide.
+        package validate
+
+        import (
+            "fmt"
+            "regexp"
+        )
+
+        // Problem is one field that fails a check, as infra-api reports it in a 400.
+        type Problem struct {
+            Field  string `json:"field"`
+            Reason string `json:"reason"`
+        }
+
+        func (p Problem) Error() string { return fmt.Sprintf("%s: %s", p.Field, p.Reason) }
+
+        var team = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
+
+        // Team checks a team name's form.
+        func Team(name string) error {
+            if !team.MatchString(name) {
+                return Problem{Field: "team", Reason: "must be 2 to 31 lowercase letters, digits or dashes"}
+            }
+            return nil
+        }
+
+        // Namespace checks a namespace name's form.
+        func Namespace(name string) error {
+            if len(name) == 0 || len(name) > 63 {
+                return Problem{Field: "name", Reason: "must be 1 to 63 characters"}
+            }
+            return nil
+        }
+    """,
+    "infra-api/validate/validate_test.go": """
+        package validate
+
+        import "testing"
+
+        func TestTeam(t *testing.T) {
+            for _, ok := range []string{"search", "ml-infra"} {
+                if err := Team(ok); err != nil {
+                    t.Errorf("%s: %v", ok, err)
+                }
+            }
+            for _, bad := range []string{"", "S", "Search", "a_b"} {
+                if Team(bad) == nil {
+                    t.Errorf("%q accepted", bad)
+                }
+            }
+        }
+    """,
+    "infra-api/logging/logging.go": """
+        // Package logging writes infra-api's structured log lines.
+        package logging
+
+        import (
+            "encoding/json"
+            "io"
+            "os"
+            "time"
+        )
+
+        // Out is where log lines go; tests replace it.
+        var Out io.Writer = os.Stderr
+
+        // Event writes one JSON line: the event's name, its fields and the time.
+        func Event(name string, fields map[string]any) {
+            line := map[string]any{"event": name, "at": time.Now().UTC().Format(time.RFC3339)}
+            for k, v := range fields {
+                line[k] = v
+            }
+            json.NewEncoder(Out).Encode(line)
+        }
+    """,
+    "infra-api/server/namespaces.go": """
+        package server
+
+        import (
+            "encoding/json"
+            "net/http"
+
+            "example.com/platform/infra-api/logging"
+            "example.com/platform/infra-api/validate"
+        )
+
+        const namespaceTopic = "namespace-requests"
+
+        type namespaceBody struct {
+            Team string `json:"team"`
+            Name string `json:"name"`
+        }
+
+        func (s Server) requestNamespace(w http.ResponseWriter, r *http.Request) {
+            var body namespaceBody
+            if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+                writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+                return
+            }
+            for _, err := range []error{validate.Team(body.Team), validate.Namespace(body.Name)} {
+                if err != nil {
+                    logging.Event("namespace.refused", map[string]any{"team": body.Team, "reason": err.Error()})
+                    writeJSON(w, http.StatusBadRequest, err)
+                    return
+                }
+            }
+            raw, _ := json.Marshal(body)
+            if err := s.Queue.Enqueue(namespaceTopic, raw); err != nil {
+                writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+                return
+            }
+            writeJSON(w, http.StatusAccepted, map[string]string{"status": "queued"})
+        }
+    """,
+    "infra-api/README.md": """
+        # infra-api
+
+        ## Routes
+
+        - `POST /quota`: `{"team", "cpu", "memory_mi", "burst"}`. 202 once queued; 400 for a body that isn't
+          JSON; 503 when the queue is down.
+        - `POST /namespaces`: `{"team", "name"}`. 202 once queued; 400 with `{"field", "reason"}` for a field
+          that fails its form check; 503 when the queue is down.
+
+        Every 400 for a field is logged as `<resource>.refused` with the team and the reason.
+    """,
+    "billing/go.mod": """
+        module example.com/platform/billing
+
+        go 1.22
+
+        require example.com/platform/contracts v0.0.0
+
+        replace example.com/platform/contracts => ../contracts
+    """,
+    "billing/pricing/pricing.go": """
+        // Package pricing turns applied quota into a monthly charge.
+        package pricing
+
+        import "example.com/platform/contracts/events"
+
+        // Tier limits are what each price band covers; a request above the top band is priced at its rate.
+        const (
+            SmallMaxCPU    = 8
+            MediumMaxCPU   = 32
+            LargeMaxCPU    = 128
+            MemoryStepMi   = 512
+            CentsPerCore   = 2100
+            CentsPerStepMi = 90
+        )
+
+        // MonthlyCents prices one applied quota.
+        func MonthlyCents(o events.QuotaOutcome) int {
+            if !o.Applied {
+                return 0
+            }
+            steps := (o.Memory + MemoryStepMi - 1) / MemoryStepMi
+            rate := CentsPerCore
+            switch {
+            case o.CPU > MediumMaxCPU:
+                rate = CentsPerCore * 9 / 10
+            case o.CPU > SmallMaxCPU:
+                rate = CentsPerCore * 95 / 100
+            }
+            return o.CPU*rate + steps*CentsPerStepMi
+        }
+    """,
+    "billing/pricing/pricing_test.go": """
+        package pricing
+
+        import (
+            "testing"
+
+            "example.com/platform/contracts/events"
+        )
+
+        func TestMonthlyCents(t *testing.T) {
+            got := MonthlyCents(events.QuotaOutcome{Applied: true, CPU: 4, Memory: 8192})
+            if want := 4*2100 + 16*90; got != want {
+                t.Fatalf("got %d, want %d", got, want)
+            }
+            if MonthlyCents(events.QuotaOutcome{Applied: false, CPU: 4}) != 0 {
+                t.Fatal("charged a rejected request")
+            }
+        }
+    """,
+    "notifier/go.mod": """
+        module example.com/platform/notifier
+
+        go 1.22
+
+        require example.com/platform/contracts v0.0.0
+
+        replace example.com/platform/contracts => ../contracts
+    """,
+    "notifier/messages/messages.go": """
+        // Package messages words what notifier sends a team.
+        package messages
+
+        import (
+            "fmt"
+
+            "example.com/platform/contracts/events"
+        )
+
+        // Quota words a quota outcome.
+        func Quota(o events.QuotaOutcome) string {
+            if o.Applied {
+                return fmt.Sprintf("Quota for %s applied: %d cores, %d MiB.", o.Team, o.CPU, o.Memory)
+            }
+            return fmt.Sprintf("Quota for %s rejected: %s. Fix the request and send it again.", o.Team, o.Reason)
+        }
+    """,
+    "notifier/messages/messages_test.go": """
+        package messages
+
+        import (
+            "strings"
+            "testing"
+
+            "example.com/platform/contracts/events"
+        )
+
+        func TestQuotaRejected(t *testing.T) {
+            got := Quota(events.QuotaOutcome{Team: "a", Reason: "cpu must be 1 to 64 cores, got 65"})
+            if !strings.Contains(got, "cpu must be 1 to 64 cores") {
+                t.Fatal(got)
+            }
+        }
+    """,
+    "cli/go.mod": """
+        module example.com/platform/cli
+
+        go 1.22
+    """,
+    "cli/cmd/quota.go": """
+        // Package cmd holds platformctl's commands.
+        package cmd
+
+        import (
+            "bytes"
+            "encoding/json"
+            "fmt"
+            "net/http"
+        )
+
+        // QuotaArgs are platformctl quota's flags.
+        type QuotaArgs struct {
+            Team     string
+            CPU      int
+            MemoryMi int
+            Burst    int
+        }
+
+        // check catches the mistakes teams make most before a round trip; infra-api and the controllers have
+        // the final say.
+        func (a QuotaArgs) check() error {
+            switch {
+            case a.Team == "":
+                return fmt.Errorf("--team is required")
+            case a.CPU < 1 || a.CPU > 32:
+                return fmt.Errorf("--cpu must be 1 to 32")
+            case a.MemoryMi%512 != 0:
+                return fmt.Errorf("--memory must be a multiple of 512 MiB")
+            }
+            return nil
+        }
+
+        // Quota sends a quota request to infra-api at base.
+        func Quota(base string, a QuotaArgs) error {
+            if err := a.check(); err != nil {
+                return err
+            }
+            raw, _ := json.Marshal(map[string]any{"team": a.Team, "cpu": a.CPU, "memory_mi": a.MemoryMi, "burst": a.Burst})
+            resp, err := http.Post(base+"/quota", "application/json", bytes.NewReader(raw))
+            if err != nil {
+                return err
+            }
+            defer resp.Body.Close()
+            if resp.StatusCode != http.StatusAccepted {
+                return fmt.Errorf("infra-api answered %s", resp.Status)
+            }
+            return nil
+        }
+    """,
+    "cli/cmd/quota_test.go": """
+        package cmd
+
+        import "testing"
+
+        func TestCheck(t *testing.T) {
+            if err := (QuotaArgs{Team: "a", CPU: 4, MemoryMi: 8192}).check(); err != nil {
+                t.Fatal(err)
+            }
+            if (QuotaArgs{Team: "a", CPU: 40, MemoryMi: 8192}).check() == nil {
+                t.Fatal("accepted 40 cores")
+            }
+        }
+    """,
+}
+
+
+def platform_go_large(root):
+    platform_go(root)
+    files = tabs({k: v for k, v in PLATFORM_GO_LARGE.items()})
+    server = os.path.join(root, "infra-api", "server", "server.go")
+    with open(server) as f:
+        text = f.read()
+    files["infra-api/server/server.go"] = text.replace(
+        '\tmux.HandleFunc("POST /quota", s.requestQuota)\n',
+        '\tmux.HandleFunc("POST /quota", s.requestQuota)\n\tmux.HandleFunc("POST /namespaces", s.requestNamespace)\n')
+    groups = (
+        (("contracts/", "controllers/go.mod", "controllers/outcome/"), "feat(contracts): outcome events shared by the services"),
+        (("controllers/namespaces/",), "feat(controllers): namespace rules"),
+        (("infra-api/",), "feat(infra-api): namespace requests, form checks and structured logs"),
+        (("billing/",), "feat(billing): price applied quota"),
+        (("notifier/",), "feat(notifier): word quota outcomes for teams"),
+        (("cli/",), "feat(cli): platformctl quota"),
+        (("README.md", "docs/"), "docs: architecture and the rejected-quota runbook"),
+    )
+    for prefixes, message in groups:
+        for path, text in files.items():
+            if path.startswith(prefixes):
+                full = os.path.join(root, path)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, "w") as f:
+                    f.write(text)
+        commit(root, message)
+
+
 FIXTURES = {"shop-small": shop_small, "orders-medium": orders_medium, "monorepo-large": monorepo_large,
-            "todo-web": todo_web, "notifier": notifier, "platform-go": platform_go}
+            "todo-web": todo_web, "notifier": notifier, "platform-go": platform_go,
+            "platform-go-large": platform_go_large}
 
 if __name__ == "__main__":
     FIXTURES[sys.argv[1]](os.path.abspath(sys.argv[2]))

@@ -1,6 +1,7 @@
 ---
 name: plumb-ship
-description: Use for "commit this", "commit message", "open a PR", "PR description", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "release notes", "bump the version", "tag a release", "security release", "advisory", "vulnerability report", "publish": packages finished work for review and release (commits, pull requests, review feedback, merges, backports, changelogs, versions, tags). Deploying or operating what was released is plumb-operate's.
+description: |
+  Use for "commit this", "commit message", "open a PR", "PR description", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "release notes", "bump the version", "tag a release", "security release", "advisory", "vulnerability report", "publish": packages finished work for review and release (commits, pull requests, review feedback, merges, backports, changelogs, versions, tags). Deploying or operating what was released is plumb-operate's.
 ---
 
 # Plumb: ship
