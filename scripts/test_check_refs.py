@@ -88,5 +88,19 @@ class RootFiles(unittest.TestCase):
                          ["tiktoken-0.14.0-py3.whl"])
         self.assertEqual(check_refs.stray_root_files(["README.md", "docs/adr/1.md", ".github/x.yml"]), [])
 
+
+class OwedCeiling(unittest.TestCase):
+    def test_rows_of_every_table_count_and_headers_do_not(self):
+        root = repo({"owed.md": "# Owed\n\n| Text | Case |\n|---|---|\n| a | b |\n| c | d |\n\nProse | with a bar.\n\n"
+                                "| Check | Shows |\n|---|---|\n| e | f |\n"})
+        self.assertEqual(check_refs.owed_rows(os.path.join(root, "owed.md")), 3)
+
+    def test_a_missing_file_holds_no_rows(self):
+        self.assertEqual(check_refs.owed_rows(os.path.join(tempfile.mkdtemp(), "owed.md")), 0)
+
+    def test_the_repository_is_within_its_ceiling(self):
+        ceiling = int(open(check_refs.OWED_LOCK).read())
+        self.assertLessEqual(check_refs.owed_rows(check_refs.OWED), ceiling)
+
 if __name__ == "__main__":
     unittest.main()

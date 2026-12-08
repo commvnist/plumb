@@ -18,6 +18,7 @@ Plumb's skills are prompts, so a change in wording is a change in behaviour. The
 
 - A change to plumb's text lands on the authority it cites and before/after samples of the real outputs it changes, a behaviour counting as an output. The records are [ADR 21](docs/adr/0021-a-change-is-proven-by-authority-and-real-output.md), which supersedes the eval gate of ADRs 10, 12, 14, 15 and 16; and [ADR 24](docs/adr/0024-proof-covers-behaviour-as-well-as-format.md), for behaviour.
   - Each sample is made on a case that reaches the change, by `plumb/evals/_samples/run.py`: main against the branch, each agent model apart, n runs per arm.
+  - `run.py` needs a signed-in `claude` CLI, so the sample runs with plumb installed, its hooks firing and its agents able to start. A sample made any other way (an agent reading an arm's files) says so in its README, and claims nothing about hooks, agents or compaction.
   - Each sample keeps what a check of its reply needs: the plugin commit, the host and its version, the command, each agent's skills and model, the host's whole tool trace, and what the session left in the working tree.
   - Counts come from `plumb/evals/_samples/measure.py`, which reads the rules as they stand, each claim's run before the format.
   - Samples are committed with the change or attached to its pull request, since proof a reviewer can't open is none.
@@ -25,13 +26,19 @@ Plumb's skills are prompts, so a change in wording is a change in behaviour. The
   - Each claim drawn from them gives its count per model and arm (k of n).
   - A behaviour is called changed only where the arms differ by more than repeated runs of one arm vary. Otherwise it is reported as no measured change.
   - A single sample per arm shows that an output can occur, never that a wording fixed it or failed to move it.
+  - n is chosen for the difference the change must show: three runs per arm tell only all from none. Where the arms don't differ by more than one arm varies, the change's changelog entry ends "(unmeasured)", and its owed.md row stays.
   - An eval case is added where one can show the change. No clause is removed only because a case passes without it.
 - Proof is made with the change.
   - A step of this process left undone is named in that commit as skipped, with what it leaves unproven. It is never carried into the next commit as the default.
   - An arm that combines several changes screens for regressions. It attributes a difference to none of them until each change's own commit is sampled.
-  - A count in a commit body, changelog or triage gives the command that makes it at that commit, and keeps every qualifier of the run it came from. A count copied from a review is run again before it is restated, and one with no such command says it was not measured.
+  - A count in a commit body, changelog, triage, samples README or owed.md row gives the command that makes it at that commit, and keeps every qualifier of the run it came from. A count copied from a review is run again before it is restated, and one with no such command says it was not measured.
   - Each sample and samples README names every arm's plugin commit as a clone of main reaches it. An arm main does not hold is named by the pull request's view of that commit, since a squash merge drops the branch.
 - A change no case reaches, and text no case guards, gets a row in `plumb/evals/owed.md` in the same commit. The row names the failure it answers and the case that would measure it, and the pull request lists it under Unchecked. A pull request that adds rows to owed.md says how many under its Unchecked.
+  - owed.md holds at most the rows `scripts/owed.lock` allows, and `scripts/check_refs.py` fails past it. Raising the ceiling is its own line in the pull request's Decided, with why the debt can't be paid first; paying rows lowers it with `--update`.
+- A miss from the field is recorded under `docs/field-misses/` (its README gives the parts) before or with its fix. Its fixture reproduces the miss on main at the real case's shape: its size, its number of modules or services, the distractions a long session meets. A fix whose fixture passes on main lands as unmeasured, never as a fix shown to work.
+- An LLM grader lands with outputs it must pass and outputs it must fail, written by hand, as `scripts/test_graders.py` holds a regex grader's; a grader that passes both is no measure.
+- When a new model or host version ships, the guard cases run on it before plumb claims to work there. The fast tier keys main's runs by host version and model, so `python3 plumb/evals/_fast/run.py --baseline <shared folder>` pays only for the new one.
+- Names users cite (rules, steps, labels, headings) change only together with a change that needs them, and each such change shows its measured reason. A rewrite of a skill shows no regression on the cases that guard it before it lands.
 - A change that cuts a behaviour from the charter or a skill removes every promise of it in the READMEs in the same commit. One that renames a path, step or section searches both READMEs for the old name (`grep -rn '<old name>' README.md plumb/README.md`).
 - A pull request adds no file that nothing in the repository names: `scripts/check_refs.py` fails on a tracked file at the root outside its declared set. A link or a present-tense claim in committed text names something that exists at that commit; `scripts/check_refs.py` resolves every relative link in the repository's Markdown.
 - Each case names the text it guards, and `scripts/check_refs.py` holds the two together. The cases that grade what a session built name theirs by hand in `plumb/evals/_built/guards.json`.

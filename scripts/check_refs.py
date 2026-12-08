@@ -40,8 +40,21 @@ LOCK = os.path.join(ROOT, "scripts", "refs.lock")
 GUARDS = os.path.join(PLUGIN, "evals", "_fixtures", "guards.json")
 BUILT_GUARDS = os.path.join(PLUGIN, "evals", "_built", "guards.json")
 UNGUARDED = os.path.join(ROOT, "scripts", "unguarded.txt")
+OWED = os.path.join(PLUGIN, "evals", "owed.md")
+OWED_LOCK = os.path.join(ROOT, "scripts", "owed.lock")
 NUMBERED = re.compile(r"^(\d+)\. \*\*(.+?)\*\*")
 DASH = r"[–-]"
+
+
+def owed_rows(path):
+    """Count the table rows of owed.md, header and separator left out."""
+    if not os.path.exists(path):
+        return 0
+    lines = open(path, encoding="utf-8").read().splitlines()
+    sep = re.compile(r"^\|[-| :]+\|$")
+    # A table's header is the line its separator follows; neither is a row.
+    return sum(1 for i, l in enumerate(lines) if l.startswith("|") and not sep.match(l)
+               and not (i + 1 < len(lines) and sep.match(lines[i + 1])))
 
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
@@ -220,14 +233,21 @@ def main(update):
 
     current = {"charter rules": {str(k): v for k, v in rules.items()},
                "steps": {name: {str(k): v for k, v in s.items()} for name, s in steps.items() if s}}
+    owed = owed_rows(OWED)
     if update:
+        with open(OWED_LOCK, "w") as f:
+            f.write(f"{owed}\n")
         with open(LOCK, "w") as f:
             json.dump(current, f, indent=2, ensure_ascii=False)
             f.write("\n")
         with open(UNGUARDED, "w") as f:
             f.write("".join(u + "\n" for u in unguarded))
-        print(f"updated {os.path.relpath(LOCK, ROOT)} and {os.path.relpath(UNGUARDED, ROOT)}")
+        print(f"updated {os.path.relpath(LOCK, ROOT)}, {os.path.relpath(UNGUARDED, ROOT)} and {os.path.relpath(OWED_LOCK, ROOT)}")
     else:
+        ceiling = int(open(OWED_LOCK).read().strip()) if os.path.exists(OWED_LOCK) else 0
+        if owed > ceiling:
+            errors.append(f"plumb/evals/owed.md holds {owed} rows, over the ceiling of {ceiling} in scripts/owed.lock: "
+                          "pay rows first, or raise the ceiling with --update as its own choice in the pull request")
         listed = open(UNGUARDED).read().splitlines() if os.path.exists(UNGUARDED) else []
         for u in sorted(set(unguarded) - set(listed)):
             errors.append(f"{u} has no eval case guarding it: add one, or run with --update to list it as owed")
