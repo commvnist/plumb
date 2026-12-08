@@ -189,7 +189,7 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
   - puts its labelled lines out of order;
   - numbers its menu wrong, runs several menu items in one line, or goes on after them;
   - lists a Decided item that cites nothing its facts rest on (a run's letter, a file:line, a link, a commit, or your preference);
-  - lists under Verified a command the session never ran, unless the line says the run came from the record, an earlier session or an auditor;
+  - lists under Verified a command the session never ran, unless the line says the run came from the record, an earlier or previous session, an auditor or another agent's run;
   - quotes text for you to send that carries plumb's own record: item letters, the `echo "exit=$?"` capture form, or plumb's rule, step, skill or agent names.
 - A menu is numbered right when its new items run on from the session's highest number and each earlier item keeps its number and title. On Codex only the run itself is checked, and on Copilot CLI nothing is.
 - It sends back a reply that reports no independent review in a session that wrote files and started no reviewer, unless you turned the review off. It counts a reviewer as started only by its own agent call, never by the words in a tool's output.
