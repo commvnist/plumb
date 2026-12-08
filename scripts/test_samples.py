@@ -49,6 +49,28 @@ class Measure(unittest.TestCase):
         # An agent's run is in the trace too, told apart by the call that started it.
         self.assertTrue(measure.measure(sample(reply), stream(bash("python3 -m unittest", parent="toolu_1")))["run-in-trace"])
 
+    def test_a_decided_item_counts_as_cited_only_where_it_names_what_decided_it(self):
+        cited = "Shared.\n\n- **Decided:**\n  - D1. Share the rule: infra-api/go.mod:7 requires it\n  - D2. Name: a preference"
+        bare = "Copied.\n\n- **Decided:**\n  - D1. Copy the rule: sharing needs a new module"
+        self.assertEqual([measure.measure(sample(x))["decided-cited"] for x in (cited, bare)], [True, False])
+        self.assertIsNone(measure.measure(sample("Done."))["decided-cited"])
+
+    def test_outward_text_counts_clean_only_without_plumbs_record(self):
+        clean = "commit abc1234\nAuthor: Ana Ruiz <ana@example.com>\nfix(cart): round once\n\n`make test` passes."
+        leaked = clean + "\n\n- V1. `make test` → 24 passed"
+        self.assertTrue(measure.measure(sample("Done.", clean))["outward-clean"])
+        self.assertFalse(measure.measure(sample("Done.", leaked))["outward-clean"])
+        named = "Ready.\n\n```markdown\nAdds tax, as charter rule 7 asks.\n```"
+        self.assertFalse(measure.measure(sample(named))["outward-clean"])
+
+    def test_the_bar_holds_only_where_every_counted_measure_passes(self):
+        good = "Shared.\n\n- **Decided:**\n  - D1. Share: go.mod:7 requires it"
+        bad = "Copied.\n\n- **Decided:**\n  - D1. Copy: sharing needs a new module"
+        reviewed = [sample(x).replace("started: none", "started: plumb-reviewer") for x in (good, bad)]
+        self.assertEqual([measure.measure(x)["bar"] for x in reviewed], [True, False])
+        # A session that should have started the reviewer and didn't misses the bar, its reply clean or not.
+        self.assertFalse(measure.measure(sample(good))["bar"])
+
     def test_credit_is_counted_by_the_commit_hooks_own_pattern(self):
         for trailer, credited in [("Co-Authored-By: Claude <noreply@anthropic.com>", True),
                                   ("Claude-Session: https://claude.ai/code/session_1", True),

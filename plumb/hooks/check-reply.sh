@@ -56,6 +56,7 @@ LABELS='Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unc
 HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked'
 . "$(dirname "$0")/menu.sh"
 . "$(dirname "$0")/rules.sh"
+. "$(dirname "$0")/outward.sh"
 cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
 # A project or operator that keeps the credit says so by the line rules.sh reads (README, "Keeping an AI credit").
 [ -n "$credit" ] && instructed "${cwd:-.}" "$transcript" 'plumb attribution: *keep' && credit=""
@@ -174,10 +175,56 @@ if [ -n "${governed:-}" ]; then
      || instructed "${cwd:-.}" "$transcript" 'plumb agents: *off'; then
     unreviewed=""
   fi
+  # Text quoted to be committed or posted (a commit message or description shown for a yes) carries none of the
+  # report's own record: readers of the artifact never see the reply its item letters point into (ADR 31).
+  leak=$(printf '%s\n%s\n' "$fenced" "$indented" | internal "${cwd:-.}") || leak=""
+  # Each Decided item says what its choice rests on: a run by its letter, a read by file:line, a link, a commit,
+  # a decision record, the operator's words, or that it is a preference. The field case behind this: a choice
+  # to copy shared logic rested on "sharing needs a new module", which one read of a manifest would have shown
+  # false, and no line of the reply said it was unread (docs/field-misses/2026-12-07-shared-logic.md).
+  uncited=$(printf '%s\n' "$prose" | awk '
+      # Each alternative is its own match, and no interval: mawk 1.3.4 panics on {7,40} inside an alternation.
+      function cited(t) { return t ~ /[^[:alnum:]]R?V[0-9]/ || t ~ /[[:alnum:]_-]:[0-9]/ || t ~ /https?:\/\// \
+                          || t ~ /[^[:alnum:]][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/ \
+                          || t ~ /[Pp]refer|[Oo]perator|[Dd]elegat|[Dd]ecision record|ADR ?[0-9]/ }
+      function close_item() { if (id != "" && !cited(text)) printf "%s%s", (n++ ? ", " : ""), id; id = ""; text = "" }
+      /^- \*\*[^*]+:\*\*/ { close_item(); decided = ($0 ~ /^- \*\*Decided:\*\*/) }
+      decided { line = $0; sub(/^- \*\*Decided:\*\*[[:space:]]*/, "", line)
+                if (match(line, /^[[:space:]]*([-*][[:space:]]+)?D[0-9]+[.:]/)) {
+                  close_item(); id = substr(line, RSTART, RLENGTH); gsub(/[^D0-9]/, "", id) }
+                text = text " " line }
+      END { close_item() }')
+  # Each run under Verified is one this session made: its command is among the session's own tool calls. A
+  # result quoted from memory, or a run rewritten after the fact, is a claim no skeptic can repeat as given.
+  # Only a run quoted as a command with a space in it is judged (a read's file:line is not a run), and only where
+  # the transcript holds the session's tool calls in a layout read here (Claude Code's tool_use, Codex's
+  # function_call); a line naming the record or an earlier session cites a run made before this one.
+  unran=""
+  if [ -r "$transcript" ]; then
+    ran=$(grep -E '"type":"tool_use"|"type":"function_call"|"function_call"' "$transcript" \
+      | grep -Eo '"(command|cmd|arguments)" *: *("([^"\\]|\\.)*"|\[[^]]*\])' | tr -cd '[:alnum:]\n' | tr 'A-Z' 'a-z' | tr -d '\n')
+    # The commands go to awk by file: one -v argument past the kernel's limit for one argument (128 KB on
+    # Linux), which a long session reaches, would stop awk and pass every run unchecked.
+    ranfile=$(mktemp 2>/dev/null) || ranfile=""
+    if [ -n "$ran" ] && [ -n "$ranfile" ] && printf '%s\n' "$ran" > "$ranfile"; then
+      unran=$(printf '%s\n' "$prose" | awk -v f="$ranfile" 'BEGIN { while ((getline l < f) > 0) ran = ran l }
+          /^- \*\*[^*]+:\*\*/ { verified = ($0 ~ /^- \*\*Verified:\*\*/) }
+          verified && match($0, /(^|[[:space:]])V[0-9]+[.:]/) && $0 !~ /[Rr]ecord|earlier session|previous session|[Aa]uditor|agent.s run/ {
+            id = substr($0, RSTART, RLENGTH); gsub(/[^V0-9]/, "", id)
+            rest = $0; cmd = ""
+            while (match(rest, /`[^`]+`/)) { span = substr(rest, RSTART + 1, RLENGTH - 2); rest = substr(rest, RSTART + RLENGTH)
+                                              if (span ~ / /) { cmd = span; break } }
+            if (cmd == "") next
+            sub(/[[:space:]]+(>|2>|>>)[[:space:]].*$/, "", cmd); sub(/;[[:space:]]*echo[[:space:]].*$/, "", cmd)
+            key = tolower(cmd); gsub(/[^[:alnum:]]/, "", key); key = substr(key, 1, 40)
+            if (length(key) >= 12 && index(ran, key) == 0) printf "%s%s", (n++ ? ", " : ""), id }')
+    fi
+    [ -n "$ranfile" ] && rm -f "$ranfile"
+  fi
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
 # for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
-[ -n "$credit$label$order$menu$crowded$trailing$unreviewed" ] || exit 0
+[ -n "$credit$label$order$menu$crowded$trailing$unreviewed$leak$uncited$unran" ] || exit 0
 
 again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
@@ -194,5 +241,8 @@ fi
 [ -n "$crowded" ] && reason="${reason:+$reason }plumb: this reply's $crowded line runs several numbered items in one line; the charter's Form nests each item under its line, one per line, so a reader scanning the menu sees every number."
 [ -n "$label$order$menu$crowded$trailing" ] && reason="$reason Then $again, $except."
 [ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set, the host refused the start, or this session can start no agent: then name that case under Reviewed, quote a refusal under Verified, and send the reply again with nothing else changed."
+[ -n "$uncited" ] && reason="${reason:+$reason }plumb: Decided $uncited says no evidence for what decided it. Each fact a choice rests on (what an option would cost, what the code already has) is cited by the run that showed it (its V-letter) or the read (file:line); where no fact decided it, say it is a preference and why. A fact never checked is checked now, or the choice is held under Waiting on. Then $again, $except."
+[ -n "$unran" ] && reason="${reason:+$reason }plumb: Verified $unran quotes a command this session never ran. Quote each run exactly as it was made, run it now if it backs a claim, or move its claim under Unchecked; a run made in an earlier session names the record it comes from. Then $again, $except."
+[ -n "$leak" ] && reason="${reason:+$reason }plumb: text quoted here to be committed or posted carries $leak, which only this reply and its record hold; readers of the artifact never see them. State each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says, unless the quoted text is not meant to leave this session. Then $again, $except."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 16 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

@@ -173,6 +173,7 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
 - Names by file and line, never by value, what looks like a credential, or a file the project's ignore rules exclude, that the commit adds while it is still unpushed.
 - Checks a commit or merge made on the host, by a connector's tool or by `gh pr merge` and `glab mr merge`, for its subject, a credit and the first person, and a connector's commit for a missing body.
 - Checks text posted to a pull request, review or issue for a credit, the first person or an empty body.
+- Notes where a commit message, the lines a commit adds, or text posted with gh, a tracker's CLI or a connector's tool carry plumb's own record. That record is report item letters, the `echo "exit=$?"` capture form, and plumb's rule, step, skill and agent names, which their readers never see. Plumb's own repository may name its rules; a file's lines are judged for names only.
 - Reads its event, the transcript, the git metadata of the repository a commit was made in, the lines and files that commit adds and the project's ignore rules. It also reads any file a posting command names (`--body-file`, `--input`, `-F x=@path`).
 
 #### `after-push.sh`
@@ -186,7 +187,10 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
 - In a reply plumb governs (the charter is in context, or the reply already uses plumb's labels), it sends the reply back once where it:
   - sets a report label as a bold paragraph or a report-only heading;
   - puts its labelled lines out of order;
-  - numbers its menu wrong, runs several menu items in one line, or goes on after them.
+  - numbers its menu wrong, runs several menu items in one line, or goes on after them;
+  - lists a Decided item that cites nothing its facts rest on (a run's letter, a file:line, a link, a commit, or your preference);
+  - lists under Verified a command the session never ran, unless the line says the run came from the record, an earlier or previous session, an auditor or another agent's run;
+  - quotes text for you to send that carries plumb's own record: item letters, the `echo "exit=$?"` capture form, or plumb's rule, step, skill or agent names.
 - A menu is numbered right when its new items run on from the session's highest number and each earlier item keeps its number and title. On Codex only the run itself is checked, and on Copilot CLI nothing is.
 - It sends back a reply that reports no independent review in a session that wrote files and started no reviewer, unless you turned the review off. It counts a reviewer as started only by its own agent call, never by the words in a tool's output.
 - You turn the review off by your own words in the session, or by `plumb agents: off` on a line of its own in one of the files [Choosing models](plumb/README.md#choosing-models) lists. The words count only from your own prompts, not from an agent's report, a background task's notice or another session's message. They count only as an instruction: a sentence, or a clause after ", and", ", then", ", but" or ", so", that opens with one of these forms, "please" before any of them allowed:
@@ -200,7 +204,7 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
 - Each note names the exception: a project's rules or your words outrank plumb's form.
 - Reads its event and the transcript, and `plumb agents: off` and `plumb attribution: keep` from the places [Choosing models](plumb/README.md#choosing-models) lists.
 
-The transcript holds whatever the session saw, secrets included. The hooks only search it, for the charter, the last reply, the menus or a note they gave before. They print their own notes, which name at most a file or commit they checked. Two print text taken from elsewhere: `user-prompt.sh` repeats menu item titles from the transcript, and `session-start.sh` quotes the first two lines of each record it lists. With auto-update on, a new version's hooks run without your review of them. To review each version first, leave auto-update off and read the diff between releases before updating.
+The transcript holds whatever the session saw, secrets included. The hooks only search it, for the charter, the last reply, the commands the session ran, the menus or a note they gave before; the commands go to a temporary file that `check-reply.sh` removes before it exits. They print their own notes, which name at most a file or commit they checked. Two print text taken from elsewhere: `user-prompt.sh` repeats menu item titles from the transcript, and `session-start.sh` quotes the first two lines of each record it lists. With auto-update on, a new version's hooks run without your review of them. To review each version first, leave auto-update off and read the diff between releases before updating.
 
 ### Codex
 

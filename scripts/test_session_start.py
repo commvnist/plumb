@@ -97,7 +97,13 @@ class SessionStart(unittest.TestCase):
                 f.write("Fix the parse_price crash.\nStarted at 4e1c0d2.\nV1 ...\n")
             with open(os.path.join(d, ".git", "plumb", "fix", "x", "2026-12-03T05-24Z.claims"), "w") as f:
                 f.write("claims\n")
+            # A run's output the record saves beside it is evidence, never a record of its own.
+            os.makedirs(os.path.join(d, ".git", "plumb", "fix", "x", "2026-12-03T05-24Z.d"))
+            with open(os.path.join(d, ".git", "plumb", "fix", "x", "2026-12-03T05-24Z.d", "V1.txt"), "w") as f:
+                f.write("24 passed\n")
             out = run(False, cwd=d)
+            self.assertNotIn("V1.txt", out)
+            self.assertNotIn("24 passed", out)
             self.assertIn("A plumb record from earlier work is not this session's", out)
             self.assertIn("2026-12-03T05-24Z, branch fix/x (no such branch here):", out)
             self.assertIn("  > Fix the parse_price crash.", out)
@@ -148,7 +154,7 @@ class SessionStart(unittest.TestCase):
             out = run(False, cwd=d)
             self.assertIn("offer to resume it", out)
             self.assertNotIn("resume or remove", out)
-            self.assertIn("that file alone", out)
+            self.assertIn("that file and its .d folder alone", out)
 
     def test_looks_in_the_repositories_below_a_session_started_outside_any(self):
         # A host may start the session in the folder holding the checkouts, which is in no repository.

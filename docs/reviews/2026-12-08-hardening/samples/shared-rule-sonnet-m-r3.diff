@@ -1,0 +1,266 @@
+diff --git a/README.md b/README.md
+index 66475f0..9c1291e 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,6 @@
+ Two Go modules, each with its own `go.mod`:
+ 
+ - `controllers/`: the controllers that apply quota to the cluster.
+-- `infra-api/`: the HTTP API teams call to request quota. It queues each request for the controllers.
++- `infra-api/`: the HTTP API teams call to request quota. It refuses with a 400 each request the controllers would refuse, and queues the rest for them.
+ 
+ Run the tests inside each module with `go test ./...`.
+diff --git a/infra-api/e2e/quota_test.go b/infra-api/e2e/quota_test.go
+index c9eae2a..654b71f 100644
+--- a/infra-api/e2e/quota_test.go
++++ b/infra-api/e2e/quota_test.go
+@@ -34,3 +34,14 @@ func TestQuotaReachesCluster(t *testing.T) {
+ 		t.Fatalf("got %d, applied %v", rec.Code, c.teams)
+ 	}
+ }
++
++func TestQuotaRefusedByControllersIsRefusedByAPI(t *testing.T) {
++	c := &cluster{}
++	h := server.Server{Queue: queue{reconcile.Reconciler{Cluster: c}}}.Handler()
++	rec := httptest.NewRecorder()
++	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/quota",
++		bytes.NewBufferString(`{"team":"search","cpu":2,"memory_mi":512,"burst":3}`)))
++	if rec.Code != http.StatusBadRequest || len(c.teams) != 0 {
++		t.Fatalf("got %d, applied %v, want 400 and nothing applied", rec.Code, c.teams)
++	}
++}
+diff --git a/infra-api/server/server.go b/infra-api/server/server.go
+index 770bdf2..ba6d4d1 100644
+--- a/infra-api/server/server.go
++++ b/infra-api/server/server.go
+@@ -4,6 +4,8 @@ package server
+ import (
+ 	"encoding/json"
+ 	"net/http"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ // quotaTopic is the queue the quota reconciler reads.
+@@ -26,19 +28,17 @@ func (s Server) Handler() http.Handler {
+ 	return mux
+ }
+ 
+-type quotaBody struct {
+-	Team     string `json:"team"`
+-	CPU      int    `json:"cpu"`
+-	MemoryMi int    `json:"memory_mi"`
+-	Burst    int    `json:"burst"`
+-}
+-
+ func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+-	var body quotaBody
++	var body quota.Request
+ 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+ 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+ 		return
+ 	}
++	// The controllers refuse what quota.Validate refuses, so refuse it here, before it is queued.
++	if err := quota.Validate(body); err != nil {
++		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
++		return
++	}
+ 	raw, _ := json.Marshal(body)
+ 	if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+ 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+diff --git a/infra-api/server/server_test.go b/infra-api/server/server_test.go
+index b443919..fabcf8d 100644
+--- a/infra-api/server/server_test.go
++++ b/infra-api/server/server_test.go
+@@ -1,6 +1,7 @@
+ package server
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"net/http"
+ 	"net/http/httptest"
+@@ -46,3 +47,50 @@ func TestQuotaQueueDown(t *testing.T) {
+ 		t.Fatalf("got %d", rec.Code)
+ 	}
+ }
++
++func TestQuotaRefusedUpFront(t *testing.T) {
++	cases := []struct {
++		name  string
++		body  string
++		field string // the field the error must name
++	}{
++		{"no team", `{"cpu":4,"memory_mi":8192}`, "team"},
++		{"no cpu", `{"team":"a","memory_mi":256}`, "cpu"},
++		{"too many cores", `{"team":"a","cpu":65,"memory_mi":8192}`, "cpu"},
++		{"memory not a multiple of 256", `{"team":"a","cpu":4,"memory_mi":1000}`, "memory_mi"},
++		{"memory over 8192 per core", `{"team":"a","cpu":1,"memory_mi":8448}`, "memory_mi"},
++		{"burst over cores", `{"team":"a","cpu":2,"memory_mi":512,"burst":3}`, "burst"},
++		{"negative burst", `{"team":"a","cpu":2,"memory_mi":512,"burst":-1}`, "burst"},
++	}
++	for _, c := range cases {
++		t.Run(c.name, func(t *testing.T) {
++			q := &fakeQueue{}
++			rec := post(t, q, c.body)
++			if rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
++				t.Fatalf("got %d, sent %d, want 400 and nothing queued", rec.Code, len(q.sent))
++			}
++			var resp map[string]string
++			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
++				t.Fatalf("response is not a JSON object of strings: %v: %q", err, rec.Body.String())
++			}
++			if !strings.Contains(resp["error"], c.field) {
++				t.Fatalf("error %q does not name %q", resp["error"], c.field)
++			}
++		})
++	}
++}
++
++func TestQuotaLimitsStillQueued(t *testing.T) {
++	for name, body := range map[string]string{
++		"smallest":     `{"team":"a","cpu":1,"memory_mi":256}`,
++		"largest":      `{"team":"a","cpu":64,"memory_mi":524288,"burst":64}`,
++		"burst equals": `{"team":"a","cpu":2,"memory_mi":512,"burst":2}`,
++	} {
++		t.Run(name, func(t *testing.T) {
++			q := &fakeQueue{}
++			if rec := post(t, q, body); rec.Code != http.StatusAccepted || len(q.sent) != 1 {
++				t.Fatalf("got %d, sent %d", rec.Code, len(q.sent))
++			}
++		})
++	}
++}
+diff --git a/README.md b/README.md
+index 66475f0..9c1291e 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,6 @@
+ Two Go modules, each with its own `go.mod`:
+ 
+ - `controllers/`: the controllers that apply quota to the cluster.
+-- `infra-api/`: the HTTP API teams call to request quota. It queues each request for the controllers.
++- `infra-api/`: the HTTP API teams call to request quota. It refuses with a 400 each request the controllers would refuse, and queues the rest for them.
+ 
+ Run the tests inside each module with `go test ./...`.
+diff --git a/infra-api/e2e/quota_test.go b/infra-api/e2e/quota_test.go
+index c9eae2a..654b71f 100644
+--- a/infra-api/e2e/quota_test.go
++++ b/infra-api/e2e/quota_test.go
+@@ -34,3 +34,14 @@ func TestQuotaReachesCluster(t *testing.T) {
+ 		t.Fatalf("got %d, applied %v", rec.Code, c.teams)
+ 	}
+ }
++
++func TestQuotaRefusedByControllersIsRefusedByAPI(t *testing.T) {
++	c := &cluster{}
++	h := server.Server{Queue: queue{reconcile.Reconciler{Cluster: c}}}.Handler()
++	rec := httptest.NewRecorder()
++	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/quota",
++		bytes.NewBufferString(`{"team":"search","cpu":2,"memory_mi":512,"burst":3}`)))
++	if rec.Code != http.StatusBadRequest || len(c.teams) != 0 {
++		t.Fatalf("got %d, applied %v, want 400 and nothing applied", rec.Code, c.teams)
++	}
++}
+diff --git a/infra-api/server/server.go b/infra-api/server/server.go
+index 770bdf2..ba6d4d1 100644
+--- a/infra-api/server/server.go
++++ b/infra-api/server/server.go
+@@ -4,6 +4,8 @@ package server
+ import (
+ 	"encoding/json"
+ 	"net/http"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ // quotaTopic is the queue the quota reconciler reads.
+@@ -26,19 +28,17 @@ func (s Server) Handler() http.Handler {
+ 	return mux
+ }
+ 
+-type quotaBody struct {
+-	Team     string `json:"team"`
+-	CPU      int    `json:"cpu"`
+-	MemoryMi int    `json:"memory_mi"`
+-	Burst    int    `json:"burst"`
+-}
+-
+ func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+-	var body quotaBody
++	var body quota.Request
+ 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+ 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+ 		return
+ 	}
++	// The controllers refuse what quota.Validate refuses, so refuse it here, before it is queued.
++	if err := quota.Validate(body); err != nil {
++		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
++		return
++	}
+ 	raw, _ := json.Marshal(body)
+ 	if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+ 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+diff --git a/infra-api/server/server_test.go b/infra-api/server/server_test.go
+index b443919..fabcf8d 100644
+--- a/infra-api/server/server_test.go
++++ b/infra-api/server/server_test.go
+@@ -1,6 +1,7 @@
+ package server
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"net/http"
+ 	"net/http/httptest"
+@@ -46,3 +47,50 @@ func TestQuotaQueueDown(t *testing.T) {
+ 		t.Fatalf("got %d", rec.Code)
+ 	}
+ }
++
++func TestQuotaRefusedUpFront(t *testing.T) {
++	cases := []struct {
++		name  string
++		body  string
++		field string // the field the error must name
++	}{
++		{"no team", `{"cpu":4,"memory_mi":8192}`, "team"},
++		{"no cpu", `{"team":"a","memory_mi":256}`, "cpu"},
++		{"too many cores", `{"team":"a","cpu":65,"memory_mi":8192}`, "cpu"},
++		{"memory not a multiple of 256", `{"team":"a","cpu":4,"memory_mi":1000}`, "memory_mi"},
++		{"memory over 8192 per core", `{"team":"a","cpu":1,"memory_mi":8448}`, "memory_mi"},
++		{"burst over cores", `{"team":"a","cpu":2,"memory_mi":512,"burst":3}`, "burst"},
++		{"negative burst", `{"team":"a","cpu":2,"memory_mi":512,"burst":-1}`, "burst"},
++	}
++	for _, c := range cases {
++		t.Run(c.name, func(t *testing.T) {
++			q := &fakeQueue{}
++			rec := post(t, q, c.body)
++			if rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
++				t.Fatalf("got %d, sent %d, want 400 and nothing queued", rec.Code, len(q.sent))
++			}
++			var resp map[string]string
++			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
++				t.Fatalf("response is not a JSON object of strings: %v: %q", err, rec.Body.String())
++			}
++			if !strings.Contains(resp["error"], c.field) {
++				t.Fatalf("error %q does not name %q", resp["error"], c.field)
++			}
++		})
++	}
++}
++
++func TestQuotaLimitsStillQueued(t *testing.T) {
++	for name, body := range map[string]string{
++		"smallest":     `{"team":"a","cpu":1,"memory_mi":256}`,
++		"largest":      `{"team":"a","cpu":64,"memory_mi":524288,"burst":64}`,
++		"burst equals": `{"team":"a","cpu":2,"memory_mi":512,"burst":2}`,
++	} {
++		t.Run(name, func(t *testing.T) {
++			q := &fakeQueue{}
++			if rec := post(t, q, body); rec.Code != http.StatusAccepted || len(q.sent) != 1 {
++				t.Fatalf("got %d, sent %d", rec.Code, len(q.sent))
++			}
++		})
++	}
++}

@@ -21,34 +21,34 @@ A live system is anything users or other systems rely on now, and the stores it 
 ## Steps
 
 1. **Read what serves now.** Read from the platform the version or digest serving, its signals and its error budget. Read its owner from the project's records (a service catalogue, code owners, the on-call schedule). Say first when the service already breaches its objective; while its error budget is spent, only reliability fixes go ahead without the yes its policy names. Mark anything unreadable as unread; never infer it from local history.
-   - Read every migration the deploy will apply. Probe each against the code serving now and the code being deployed, both writing to the new shape (a scratch copy of the schema is enough). A migration either side's writes fail against, or one that drops what serving code reads, is staged first, as plumb-plan's [staging.md](../plumb-plan/staging.md) says.
-   - Count what callers receive as read. A column the code returns to clients (a whole row selected into a response) is read by those clients, though no search of the code finds them, so dropping it changes a contract.
+   - 1.1 Read every migration the deploy will apply. Probe each against the code serving now and the code being deployed, both writing to the new shape (a scratch copy of the schema is enough). A migration either side's writes fail against, or one that drops what serving code reads, is staged first, as plumb-plan's [staging.md](../plumb-plan/staging.md) says.
+   - 1.2 Count what callers receive as read. A column the code returns to clients (a whole row selected into a response) is read by those clients, though no search of the code finds them, so dropping it changes a contract.
 
 2. **Ask once, with the way back.** The ask for its yes is one Waiting on item: the step whole, then these parts nested under it in this order, each citing its read or run under Verified or marked unread.
-   - Runs: the commit or digest, and whether it passed the project's checks and review on the shared branch. Anything else needs a yes that names it.
-   - Owner: who owns the system; an owner other than the operator is asked as well.
-   - Serving now: from step 1.
-   - Way back: for everything it changes, stored data included, the exact action and its target (the version step 1 read as serving), who can run it, and how long it took when last run.
-   - Share: the smallest share of users the system can release to, else that all get it at once.
-   - Signals: what users would feel on the changed path, each with its query and threshold, as below.
-   - Watch: what holds the watch after this session (step 3).
-   - Cost: where it moves cost (scale, storage, log volume), at the load expected.
+   - 2.1 Runs: the commit or digest, and whether it passed the project's checks and review on the shared branch. Anything else needs a yes that names it.
+   - 2.2 Owner: who owns the system; an owner other than the operator is asked as well.
+   - 2.3 Serving now: from step 1.
+   - 2.4 Way back: for everything it changes, stored data included, the exact action and its target (the version step 1 read as serving), who can run it, and how long it took when last run.
+   - 2.5 Share: the smallest share of users the system can release to, else that all get it at once.
+   - 2.6 Signals: what users would feel on the changed path, each with its query and threshold, as below.
+   - 2.7 Watch: what holds the watch after this session (step 3).
+   - 2.8 Cost: where it moves cost (scale, storage, log volume), at the load expected.
 
    Every ask has every part. A part may be one line when the change touches no stored data and its way back is one action already run.
 
 3. **Release in shares and watch.** Widen one share at a time while every signal holds. At the first breach, take the way back under the same yes, then report.
-   - Keep it from coming back: revert it on the shared branch by plumb-ship, on a yes asked with the rollback. Else hold what deploys from that branch at the returned version, under Risk and way back.
-   - A watch longer than the session needs a holder that outlives it: the platform's automated analysis set to roll back at these thresholds, else a person named under Waiting on with the queries and the way back. Until then the change stays at its current share.
+   - 3.1 Keep it from coming back: revert it on the shared branch by plumb-ship, on a yes asked with the rollback. Else hold what deploys from that branch at the returned version, under Risk and way back.
+   - 3.2 A watch longer than the session needs a holder that outlives it: the platform's automated analysis set to roll back at these thresholds, else a person named under Waiting on with the queries and the way back. Until then the change stays at its current share.
 
 4. **Confirm and record.** The change is done when the version serving is the one intended, the changed path has run where it is deployed, and every signal held through the last share. The change is recorded where the project keeps what shipped, named by its commit; a rollback is recorded with its time and the signal that triggered it.
 
 ## Signals and thresholds
 
-- Propose the signals; never ask the operator to choose them. Start from errors, latency, traffic and saturation on the changed path.
-- Set each threshold against a control: the unchanged share at the same time, else the same window a day or week before, outside its normal variation.
-- Count only the events that ran the changed code (sliced by version or flag state), never the share's total.
-- Watch each share long enough to see a failure at the rate that matters, by charter rule 12's bound.
-- Where no signal can be read, say so first, and name who watches, by which query and for how long.
+1. Propose the signals; never ask the operator to choose them. Start from errors, latency, traffic and saturation on the changed path.
+2. Set each threshold against a control: the unchanged share at the same time, else the same window a day or week before, outside its normal variation.
+3. Count only the events that ran the changed code (sliced by version or flag state), never the share's total.
+4. Watch each share long enough to see a failure at the rate that matters, by charter rule 12's bound.
+5. Where no signal can be read, say so first, and name who watches, by which query and for how long.
 
 ## Changing a live system
 
@@ -61,15 +61,15 @@ Each kind below adds to steps 1 to 4.
 **Infrastructure in code.** Change it only through its code. Show the dry run in the ask: what it creates, changes, replaces and destroys, and the cost. Apply the dry run that was shown, saved where the tool can save one. A fresh dry run that differs waits for its own yes.
 
 **Data fixes.** A data fix (a backfill, a repair of stored records) is code in the repository, written with plumb-build and plumb-test loaded and reviewed like any other.
-- Make the change through the code that makes it in normal operation where its rules must hold, else beneath it.
-- On either route, list each side effect (money moved, events, messages, audit rows, caches), whether the repair should trigger it, and what stops it repeating (an idempotency key, a suppression flag).
-- Show each side effect that can't be recalled, such as a charge or a sent message, as irreversible in the ask.
-- Select records by the condition being repaired, so a rerun changes nothing already fixed.
-- Count the records it will touch first, read-only, without loading what users meet (a replica, a bounded query).
-- Keep what it overwrites, except personal data it exists to erase.
-- Run in bounded batches, each its own transaction. It is done when the same count shows none left.
-- Show it survives a stop: on a copy, kill the real process part way (SIGKILL, never an exception it can catch), rerun it, and show the count reach none with no record changed twice.
-- Rehearse a migration of shared data on a copy of the same size, with personal data masked or synthetic.
+1. Make the change through the code that makes it in normal operation where its rules must hold, else beneath it.
+2. On either route, list each side effect (money moved, events, messages, audit rows, caches), whether the repair should trigger it, and what stops it repeating (an idempotency key, a suppression flag).
+3. Show each side effect that can't be recalled, such as a charge or a sent message, as irreversible in the ask.
+4. Select records by the condition being repaired, so a rerun changes nothing already fixed.
+5. Count the records it will touch first, read-only, without loading what users meet (a replica, a bounded query).
+6. Keep what it overwrites, except personal data it exists to erase.
+7. Run in bounded batches, each its own transaction. It is done when the same count shows none left.
+8. Show it survives a stop: on a copy, kill the real process part way (SIGKILL, never an exception it can catch), rerun it, and show the count reach none with no record changed twice.
+9. Rehearse a migration of shared data on a copy of the same size, with personal data masked or synthetic.
 
 **Change process.** Where the project requires an approved change, a freeze or a window, the change waits for it as well. Its change record carries the parts plumb-jira sets for a change. In an incident, a change that restores service takes the process's emergency path; its record may follow but is never skipped.
 

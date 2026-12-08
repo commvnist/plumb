@@ -88,5 +88,38 @@ class RootFiles(unittest.TestCase):
                          ["tiktoken-0.14.0-py3.whl"])
         self.assertEqual(check_refs.stray_root_files(["README.md", "docs/adr/1.md", ".github/x.yml"]), [])
 
+
+class OwedCeiling(unittest.TestCase):
+    def test_rows_of_every_table_count_and_headers_do_not(self):
+        root = repo({"owed.md": "# Owed\n\n| Text | Case |\n|---|---|\n| a | b |\n| c | d |\n\nProse | with a bar.\n\n"
+                                "| Check | Shows |\n|---|---|\n| e | f |\n"})
+        self.assertEqual(check_refs.owed_rows(os.path.join(root, "owed.md")), 3)
+
+    def test_a_missing_file_holds_no_rows(self):
+        self.assertEqual(check_refs.owed_rows(os.path.join(tempfile.mkdtemp(), "owed.md")), 0)
+
+    def test_the_repository_is_within_its_ceiling(self):
+        ceiling = int(open(check_refs.OWED_LOCK).read())
+        self.assertLessEqual(check_refs.owed_rows(check_refs.OWED), ceiling)
+
+
+class Items(unittest.TestCase):
+    TEXT = ("# X\n\n- a preamble bullet\n\n## Where it runs\n\n1. **Worktree.** In a worktree.\n\n```\n"
+            "2. not an item\n```\n\n2. Never in the checkout.\n\n## Steps\n\n1. **Read.** First.\n"
+            "   - 1.1 Search by behaviour.\n   - 1.2 Read each manifest.\n2. **Build.**\n   - 2.1 Make it.\n\n"
+            "## Report\n\n- **Done:** <what>\n")
+
+    def test_a_steps_bullets_and_other_sections_items_are_keyed_as_cited(self):
+        found = check_refs.chapter_items(self.TEXT)
+        self.assertEqual(sorted(found), ["1.1", "1.2", "2.1", "Where it runs 1", "Where it runs 2"])
+        self.assertEqual(found["1.2"], "Read each manifest.")
+        self.assertEqual(found["Where it runs 2"], "Never in the checkout.")
+        self.assertEqual(found["Where it runs 1"], "Worktree. In a worktree.")
+
+    def test_an_items_text_is_found_in_its_own_section_only(self):
+        # A section's "1." must not stand in for step 1.
+        self.assertIn("Search by behaviour", check_refs.item_text(self.TEXT, 1, "Steps"))
+        self.assertNotIn("worktree", check_refs.item_text(self.TEXT, 1, "Steps"))
+
 if __name__ == "__main__":
     unittest.main()

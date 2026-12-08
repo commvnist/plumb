@@ -17,9 +17,9 @@ Take these in order. Each step that destroys something needs its own yes, shown 
 
 ## Erasing data
 
-- Read first the retention rules and legal holds that say what must be kept. State the erasure's deadline under the project's rules or the law.
-- Find every copy: replicas, backups, exports, caches, search indexes, logs, analytics stores, and each party it was sent to.
-- Erase each copy by a method that fits it. Where one can't be erased now, such as a backup, put it beyond use and state when its expiry removes it.
-- Keep no copy of what the erasure removes, not even to undo it.
-- Tell each party the data was sent to, on a yes.
-- The record lists each copy and how it was handled, naming the person only by a reference that can't be reversed.
+1. Read first the retention rules and legal holds that say what must be kept. State the erasure's deadline under the project's rules or the law.
+2. Find every copy: replicas, backups, exports, caches, search indexes, logs, analytics stores, and each party it was sent to.
+3. Erase each copy by a method that fits it. Where one can't be erased now, such as a backup, put it beyond use and state when its expiry removes it.
+4. Keep no copy of what the erasure removes, not even to undo it.
+5. Tell each party the data was sent to, on a yes.
+6. The record lists each copy and how it was handled, naming the person only by a reference that can't be reversed.

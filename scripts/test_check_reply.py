@@ -24,9 +24,12 @@ def charter_load():
 
 
 def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By: Claude <noreply@anthropic.com>\n```",),
-         charter=True, calls=(), cwd=None, env=None, prompt="go on", entries=()):
+         charter=True, calls=(), cwd=None, env=None, prompt="go on", entries=(), ran_verified=True):
     """The hook's answer when the session's last reply is `last_reply`, written as Claude Code writes transcripts,
-    in a session that loaded the charter unless `charter` is false."""
+    in a session that loaded the charter unless `charter` is false. Unless `ran_verified` is false, the session
+    made each run its reply quotes under Verified, as a real session would have."""
+    if ran_verified:
+        calls = list(calls) + [("Bash", {"command": c}) for c in re.findall(r"V[0-9]+[.:][^`\n]*`([^`]* [^`]*)`", last_reply)]
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
         if charter:
             t.write(charter_load())
@@ -76,6 +79,63 @@ class CheckReply(unittest.TestCase):
             with self.subTest(line=line):
                 answer = stop("Commit message:\n\n```\nfeat: add tax\n\nCarts need tax.\n\n" + line + "\n```", earlier=())
                 self.assertEqual(bool(answer) and "credits an AI tool" in answer["reason"], held)
+
+    def test_holds_a_decided_item_that_cites_nothing_it_rests_on(self):
+        # The field case: a choice to copy shared logic rested on a cost no read checked, and nothing in the
+        # reply said so. Each item names its evidence, or says it is a preference.
+        base = "Shared the quota rule.\n\n- **Done:** feat(api): refuse over-quota requests\n- **Decided:**\n"
+        cases = [
+            ("  - D1. Copy the rule: sharing it would need a new module.", "D1"),
+            ("  - D1. Share the rule: infra-api/go.mod:7 already requires the controllers module.", None),
+            ("  - D1. Share the rule: importing it builds (V2).", None),
+            ("  - D1. Table over switch: a preference, since both read the same.", None),
+            ("  - D1. Share the rule: go.mod:7 requires it.\n  - D2. Name it Validate: shorter.", "D2"),
+        ]
+        for items, flag in cases:
+            with self.subTest(items=items[:40]):
+                answer = stop(base + items + "\n- **Verified:**\n  - V2. `go build ./...` → exit 0", earlier=(),
+                              calls=[("Bash", {"command": "go build ./... > /tmp/b.txt 2>&1; echo \"exit=$?\""})])
+                if flag:
+                    self.assertIn("Decided " + flag, answer["reason"])
+                else:
+                    self.assertTrue(answer is None or "Decided" not in answer["reason"], answer)
+
+    def test_holds_a_verified_run_this_session_never_made(self):
+        base = "Fixed rounding.\n\n- **Done:** fix(pricing): round once\n- **Verified:**\n"
+        ran = [("Bash", {"command": "cd /repo && python3 -m pytest tests/test_pricing.py -q > /tmp/t.txt 2>&1; echo \"exit=$?\""})]
+        cases = [
+            ("  - V1. `python3 -m pytest tests/test_pricing.py -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0", None),
+            ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, 40 passed", "V1"),
+            ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, from the record at .git/plumb/x", None),
+            ("  - V1. pricing.py:12 → rounds half-even", None),
+            # plumb-audit lists an auditor's run in its own sequence, marked as the auditor's.
+            ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, the auditor's run (plumb-auditor), unrepeated", None),
+        ]
+        for line, flag in cases:
+            with self.subTest(line=line[:50]):
+                answer = stop(base + line, earlier=(), calls=ran, ran_verified=False)
+                if flag:
+                    self.assertIn("Verified " + flag, answer["reason"])
+                else:
+                    self.assertTrue(answer is None or "never ran" not in answer["reason"], answer)
+
+    def test_holds_a_run_never_made_in_a_long_session_too(self):
+        # A long session's commands pass a single argument's limit (128 KB on Linux); passed to awk as one -v
+        # value, they stopped awk and every unrun command went unflagged.
+        calls = [("Bash", {"command": f"cd /repo && python3 scripts/step_{i:05d}.py --input data/batch_{i:05d}.json"})
+                 for i in range(3000)]
+        reply = ("Fixed rounding.\n\n- **Done:** fix(pricing): round once\n- **Verified:**\n"
+                 "  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, 40 passed")
+        answer = stop(reply, earlier=(), calls=calls, ran_verified=False)
+        self.assertIn("Verified V1", answer["reason"])
+
+    def test_holds_quoted_text_to_post_that_carries_plumbs_record(self):
+        reply = ("Ready to open.\n\n- **Waiting on:**\n  1. Open the pull request: yes to this description?\n"
+                 "     ```markdown\n     Adds tax.\n\n     ## Verified\n     - V1. `make test` → 24 passed\n     ```")
+        answer = stop(reply, earlier=())
+        self.assertIn("item letter (V1)", answer["reason"])
+        clean = reply.replace("- V1. `make test` → 24 passed", "- `make test` passes: 24 tests.")
+        self.assertIsNone(stop(clean, earlier=()))
 
     def test_lets_a_clean_reply_or_one_that_only_talks_about_trailers_end(self):
         for reply in [
@@ -371,7 +431,7 @@ class CheckReply(unittest.TestCase):
 
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
-            line = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
+            line = re.search(r"(?:- |\d+\. )\*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
         charter = set(line.split(", "))
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
