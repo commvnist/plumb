@@ -179,6 +179,52 @@ class CheckCommit(unittest.TestCase):
                 git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
                 self.assertEqual("first person" in hook_output(self.repo, "git commit -F msg"), flagged)
 
+    def test_flags_plumbs_own_record_in_a_message_and_passes_its_near_miss(self):
+        # ADR 31: a commit's readers never see the reply, so its item letters, the capture form and plumb's rule
+        # and skill names point nowhere for them. A letter in running text and a version name are no item.
+        cases = [
+            ("feat: add tax\n\nCarts need tax.\n\n- V1. `make test` passes.", "item letter (V1)"),
+            ("feat: add tax\n\nD2. Share the rule: the module is already required.", "item letter (D2)"),
+            ("feat: add tax\n\nmake test > /tmp/o 2>&1; echo \"exit=$?\" shows exit=0.", "output-capture form"),
+            ("feat: add tax\n\nInputs are refused at the boundary, as charter rule 7 says.", "charter rule 7"),
+            ("feat: add tax\n\nThe plumb-reviewer agent approved it.", "plumb-reviewer"),
+            ("feat: add tax\n\nThe V2 API returns totals with tax.", None),
+            ("feat: add tax\n\nA1 paper sizes are unaffected; the plumbing rules stay.", None),
+        ]
+        for message, flag in cases:
+            with self.subTest(message=message):
+                git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
+                out = hook_output(self.repo, "git commit -F msg")
+                if flag:
+                    self.assertIn(flag, out)
+                else:
+                    self.assertNotIn("carries", out)
+                git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+
+    def test_flags_plumbs_names_a_commit_writes_into_files_except_in_plumbs_own_repository(self):
+        # A decision record or comment states its reason itself: its readers have no plumb to look a rule up in.
+        record = os.path.join(self.repo, "docs", "adr", "0001-share-the-quota-rule.md")
+        os.makedirs(os.path.dirname(record))
+        with open(record, "w") as f:
+            f.write("# 1. Share the quota rule\n\nThe lowest rung that works wins (charter rule 4).\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "docs: record sharing the quota rule\n\nOne home for the rule.")
+        self.assertIn("files it changes carry", hook_output(self.repo, "git commit -F msg"))
+        # A file whose added line opens like an item letter is data there, never flagged.
+        with open(os.path.join(self.repo, "sheet.csv"), "w") as f:
+            f.write("A1: total\nV2: 3\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "test: add the sheet fixture\n\nCells for the totals test.")
+        self.assertNotIn("files it changes carry", hook_output(self.repo, "git commit -F msg"))
+        # Plumb's own repository writes about its rules.
+        charter = os.path.join(self.repo, "plumb", "skills", "plumb", "SKILL.md")
+        os.makedirs(os.path.dirname(charter))
+        with open(charter, "w") as f:
+            f.write("4. Take the first rung that works; see charter rule 4 and plumb-build step 4.\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "docs(plumb): name the ladder\n\nCharter rule 4 names it.")
+        self.assertEqual(hook_output(self.repo, "git commit -F msg"), "")
+
     def test_flags_a_body_paragraph_that_opens_with_a_label(self):
         # The shape of a Haiku 5.5 commit body at bcc5687 (round 26's samples).
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "fix(cart): round EUR totals",
@@ -416,6 +462,8 @@ class CheckCommit(unittest.TestCase):
             ('gh pr comment 4 --body "I fixed the rounding."', "first person"),
             ('gh pr comment 4 --body "Fixed the rounding.\n\nGenerated with Claude Code"', "credits an AI tool"),
             ('gh issue create --title "Rounding is off" --body "Steps: add 2.345"', None),
+            ('gh pr create --title "feat: add tax" --body "Adds tax.\n\n## Verified\n- V1. make test: 24 passed"', "item letter (V1)"),
+            ('gh pr comment 4 --body "Fixed per plumb-review step 5."', "plumb-review"),
         ]
         for command, flag in cases:
             with self.subTest(command=command):

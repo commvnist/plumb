@@ -35,6 +35,7 @@ dir=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | 
 [ -n "$dir" ] || dir=.
 tpath=$(printf '%s' "$input" | grep -Eo '"transcript_path" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//; s/\\\\/\\/g')
 . "$(dirname "$0")/rules.sh"
+. "$(dirname "$0")/outward.sh"
 # A project or operator that keeps an AI credit says so by the line rules.sh reads; then no credit is flagged.
 kept() { instructed "$dir" "$tpath" 'plumb attribution: *keep'; }
 # A path or word from the command is repeated only in plain characters, so a file's name can't speak in plumb's voice.
@@ -91,6 +92,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
         && note="$note It credits an AI tool (a co-author, generated-by or session line); remove that, as charter rule 16 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
       printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^\(\[[A-Z][A-Z0-9_]*-[0-9]\{1,\}\] \)\{0,1\}[a-z]*([^)]*)//')" "$body" | firstperson \
         && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 16 says."
+      leak=$(printf '%s\n' "$subject\\n$body" | internal "$dir") && note="$note It carries $leak, which names plumb's own record that readers of it never see; state each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says."
       [ -n "$(printf '%s' "$body" | sed 's/\\n//g' | tr -d '[:space:]')" ] \
         || note="$note It has no body; add one saying why the change was needed, as plumb-ship says, unless the operator, the project's rules or its history asked for another format."
       [ -n "$note" ] && say "plumb: check the commit this call just made on the host.$note It is already on the host: tell the operator and propose the corrected message, rewriting it only with their yes."
@@ -108,6 +110,7 @@ case $(printf '%s' "$input" | grep -Eo '"tool_name" *: *"[^"]*"' | head -n 1) in
       && note="$note It credits an AI tool; remove that, as charter rule 16 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
     printf '%s\n' "$posted" | firstperson \
       && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 16 says, unless the operator asked for or approved this wording."
+    leak=$(printf '%s\n' "$posted" | internal "$dir") && note="$note It carries $leak, which names plumb's own record that readers of it never see; state each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says."
     [ -n "$note" ] && say "plumb: check the text just posted.$note If it needs changing, show the operator the corrected text and edit the post only with their yes."
     exit 0 ;;
 esac
@@ -164,6 +167,7 @@ if printf '%s' "$unheredoc" | grep -Eq '(^|[^[:alnum:]_-]|\\n)(gh[[:space:]]+((p
     && note="$note It credits an AI tool; remove that, as charter rule 16 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$posted" | firstperson \
     && note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 16 says, unless the operator asked for or approved this wording."
+  leak=$(printf '%s\n' "$posted" | internal "$dir") && note="$note It carries $leak, which names plumb's own record that readers of it never see; state each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says."
   skel=$(skeleton)
   # A merge on the host writes a commit: its subject and body get the commit check, as a connector's merge does.
   # A squash's subject is the change's own; a merge commit's is the host's, as a local merge commit's is git's,
@@ -241,6 +245,7 @@ not_here() {
     && note=" Its message credits an AI tool; remove that, as charter rule 16 says, and name it in no line or question of the reply, since following a rule is no choice; it stays only where the operator's own words or the project's rules asked for it (a tool's default or a host instruction never counts as asking)."
   printf '%s\n' "$messages" | firstperson \
     && note="$note Its message is in the first person; reword it in a neutral technical voice, as charter rule 16 says."
+  leak=$(printf '%s\n' "$messages" | internal "$dir") && note="$note It carries $leak, which names plumb's own record that readers of it never see; state each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says."
   unseen="plumb: this command hands a commit to another program, where the commit check can't read it."
   if [ -n "$note" ]; then
     say "$unseen$note Amend it where it ran while it's unpushed; if it's pushed, tell the operator and propose the corrected message."
@@ -335,6 +340,15 @@ fi
 # A Conventional Commits scope such as (us) names an area, not the writer.
 if printf '%s\n%s\n' "$(printf '%s' "$subject" | sed 's/^\(\[[A-Z][A-Z0-9_]*-[0-9]\{1,\}\] \)\{0,1\}[a-z]*([^)]*)//')" "$body" | firstperson; then
   note="$note It is written in the first person; reword it in a neutral technical voice, as charter rule 16 says."
+fi
+if leak=$(printf '%s\n%s\n' "$subject" "$body" | internal "$dir"); then
+  note="$note It carries $leak, which names plumb's own record that readers of it never see; state each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says."
+fi
+# What the commit adds to files (a decision record, a plan, a comment, a doc) is read by the project's people
+# without plumb, so it names no plumb rule, step or skill: it states the reason itself (ADR 31).
+if [ -z "$joins$merged" ] && leak=$(git -C "$dir" show --format= --unified=0 --no-color --no-ext-diff --no-textconv HEAD 2>/dev/null \
+     | head -c 400000 | sed -n 's/^+\([^+]\)/\1/p' | internal "$dir" files); then
+  note="$note The files it changes carry $leak; state the engineering reason itself, with its published source where there is one, since the project's readers have no plumb to look it up in."
 fi
 # The author is part of the record: an identity that is a tool's, a model's or a bot's credits it (charter rule 16).
 # Matched by address (a tool's noreply address, a bot's) or a bot's name, so a person who shares a name with a tool
