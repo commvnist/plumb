@@ -61,6 +61,9 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | [28](../docs/adr/0028-a-menu-number-names-one-item-all-session.md) | A menu number names one item for the whole session | Superseded by ADR 29, which restates its numbering |
 | [29](../docs/adr/0029-thirteen-report-labels.md) | Thirteen report labels, with Should fix for findings left unfixed | Accepted |
 | [30](../docs/adr/0030-the-bar-is-correct-and-shows-it.md) | The bar is work that is correct and shows it | Accepted |
+| [31](../docs/adr/0031-outward-artifacts-carry-no-internal-record.md) | Outward artifacts carry none of plumb's internal record | Proposed |
+| [32](../docs/adr/0032-checks-a-script-can-make-are-made-by-a-script.md) | A check a script can make is made by a script | Proposed |
+| [33](../docs/adr/0033-every-item-has-a-number.md) | Every item of the charter and skills has a number | Proposed |
 
 ## Charter: Who decides
 
@@ -91,7 +94,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | 1. Do what was asked, completely, and nothing else | A change that leaves docs, help or callers saying something now false, or slips in unrequested edits. | ER "Small CLs" (one self-contained change) and "What to look for" (documentation updated with code). | — | Name the scope narrowly ("code only, no docs"). Stale docs are yours to fix. |
 | 2. One purpose per diff, reviewable in one sitting | Reviews that miss defects in large mixed diffs; work built on an unreviewed base. | ER "Small CLs"; SWEG "Code Review". | — | `- plumb: several purposes may share one diff.` Reviewers see less of each. |
 | 3. Stage a breaking change | A reader shipped apart (an old consumer, a rollback) meeting a form it can't read. | Fowler ParallelChange (expand, migrate, contract); SV §8; SWEG "Deprecation". | 22 (for plumb's own API) | `- plumb: <store or API> has one reader, deployed together; no staging.` Wrong if a rollback or old copy runs. |
-| 4. Take the first rung that works | New code or a dependency where the project or platform already has the answer. | Fowler Yagni; SWEG "Dependency Management"; OT10 A03 for the dependency yes. | — | `- plumb: dependencies from <list> need no yes.` You carry their upkeep and supply-chain risk. |
+| 4. Take the first rung that works | New code or a dependency where the project or platform already has the answer; a lower rung passed over on a premise nobody checked (logic copied into a module that already required the one holding it). | Fowler Yagni; SWEG "Dependency Management"; OT10 A03 for the dependency yes. | — | `- plumb: dependencies from <list> need no yes.` You carry their upkeep and supply-chain risk. |
 | 5. Follow a convention wherever something depends on it | Breaking a format a tool parses, or code that reads unlike its neighbours. | SWEG "Style Guides and Rules"; ER "What to look for" (consistency). | — | Name the convention to drop in your instruction file. Tools that parse it break. |
 | 6. No speculative generality | Options and abstractions nobody uses; callers seeing whole records; standing credentials. | Fowler Yagni; API API3:2023 Broken Object Property Level Authorization; SS (least privilege); OCS Secrets Management. | — | Ask for the abstraction by name. You keep code no present need tests. |
 | 7. Give every input that can arrive a defined outcome | Injection and crashes from input nobody considered. | ASVS V1–V2; OT10 A05 Injection; SS (fail-safe defaults); PDV. | — | Can't be waived where the input comes from someone else; inside your own trust you may name inputs you won't handle. |
@@ -103,7 +106,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | 13. Verify before relying | Building on a false premise, an invented API or package, or a guessed date. | Agans ("Quit thinking and look"); Pkg; LLM LLM09 Misinformation. | — | Tell it which premises to take as given. You carry them being wrong. |
 | 14. Use the project's own checks | Blaming the change for a failure that was already there, or missing one it caused. | SWEG "Continuous Integration". | — | Name the checks to skip. Their failures go unseen. |
 | 15. A test earns its place by catching a realistic fault | Tests that pass on broken code, fail on harmless changes, or are flaky. | Beck (red, green); DLS (mutation, coupling effect); SWEG "Unit Testing" (brittle tests); Meszaros. | — | Ask for the tests you want by name; you get them. Coverage-only tests then sit in your suite. |
-| 16. Write in a neutral, technical voice | First-person or tool-credit text in commits and posts the operator answers for. | plumb's own judgement: the operator's decision (ADRs 9, 13); GDS "Voice and tone" for docs addressing the reader. | 9, 13, 25 | Ask for your voice on one text. Keep credit lines with `- plumb attribution: keep` on the default branch or in your user-level file. |
+| 16. Write in a neutral, technical voice | First-person or tool-credit text in commits and posts the operator answers for; an artifact pointing its readers at item letters, scratch files or plumb's rule names they can't see. | plumb's own judgement: the operator's decision (ADRs 9, 13, 31); GDS "Voice and tone" for docs addressing the reader. | 9, 13, 25, 31 | Ask for your voice on one text. Keep credit lines with `- plumb attribution: keep` on the default branch or in your user-level file. |
 | 17. Keep private things private | Secrets on command lines or in logs; project data sent to unapproved services; early disclosure of a vulnerability. | OCS Secrets Management; CWE-214; LLM LLM02 Sensitive Information Disclosure; CVD. | — | Approve a service in your instruction file. Can't be waived for others' secrets or an undisclosed vulnerability. |
 | 18. Stop when the ground moves | Pressing on after a premise proved false, or retrying one failing approach. | ABA (pause at blockers); Agans ("If you didn't fix it, it ain't fixed"). | — | Confirm the request after the stop; it is then followed. |
 | 19. Leave the next session less to rediscover | The same costly fact rediscovered every session, or a recorded one gone stale. | ACC (CLAUDE.md); ALR (progress notes). | — | Decline the suggestion. Nothing is written without your yes. |
@@ -141,7 +144,7 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Read before writing | Editing without finding callers; calling an API the pinned version lacks. | ER "What to look for"; Pkg. | — | Not advised. |
+| 1. Read before writing | Editing without finding callers; calling an API the pinned version lacks; logic copied because the code that already did it was searched for by name only, or a manifest's requirements were taken from a scout's report. | ER "What to look for"; Pkg; Fowler Refactoring (Duplicated Code). | — | Not advised. |
 | 2. Size it | A diff too big to review; a new trust boundary added without thought. | ER "Small CLs"; Shostack. | — | Ask for one diff anyway. Review is weaker. |
 | 3. Define done | A test written after the code that only confirms what the code does. | Beck. | — | Say "tests after". You lose the red run. |
 | 4. Climb the ladder | Invalid states expressible; input parsed twice; an access check missed on one exit. | Parnas; PDV; ASVS V1–V2 (canonicalise, then validate). | — | Ask for the specific structure. |
@@ -204,13 +207,13 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Learn the intent | Judging the change by its own description. | ER "What to look for". | — | Not advised. |
+| 1. Learn the intent | Judging the change by its own description; adopting the author's design, and its premises, before forming one of your own. | ER "What to look for"; TK (anchoring). | — | Not advised. |
 | 2. Read the whole diff, then what it touches | Verdicts on lines not read; callers missed. | ER "Navigating a CL in review". | — | Not advised. |
 | 3. Read what was said before | Findings lost between rounds; endless rounds. | git-range-diff docs; plumb's own judgement for the cap at round 3. | — | Ask for another round by name. |
 | 4. Run the project's checks | A verdict on claims nobody reran; a typosquat the change adds running its install script during the review meant to catch it. | ER "The Standard of Code Review"; SLSA (dependency threats); CWE-829. | — | Vouch for the added package by name. |
-| 5. Judge in order | Line nits on a design that should not land. | ER "Navigating a CL in review" (broad view first). | — | Not advised. |
+| 5. Judge in order | Line nits on a design that should not land; a stated fact, or a fact a choice rests on, passed without a read or run. | ER "Navigating a CL in review" (broad view first). | — | Not advised. |
 | 6. Grade and write each finding | Findings without a failure, a location or a fix; a line number counted from a diff hunk or another checkout, which sent two sampled reviews to delete the wrong lines (docs/reviews/2026-12-06-rebuild/r8-agent.md, M3). | CCm. | — | The project's comment labels replace Conventional Comments'. |
-| Depth | Light review of a change at a trust boundary; a hook, tool server or instruction line merged that every later session runs or obeys. | plumb's own judgement: depth follows what a wrong merge can do; LLM LLM01, LLM06; CWE-94. | — | Name a depth in the request. |
+| Depth | Light review of a change at a trust boundary, or of any change where something runs; a hook, tool server or instruction line merged that every later session runs or obeys. | plumb's own judgement: depth follows what a wrong merge can do; LLM LLM01, LLM06; CWE-94. | — | Name a depth in the request. |
 | Posting | An agent's "approve" satisfying branch protection. | PCI DSS 4.0 6.2.3.1; ISO/IEC 27001:2022 A.5.3. | 19 | Say "approve it" after reading the review. |
 
 ### plumb-plan
@@ -409,6 +412,7 @@ These rest on plumb's own judgement, each with its reason in its row:
 | Shostack | Adam Shostack, *Threat Modeling: Designing for Security* (2014) |
 | SV | Semantic Versioning 2.0.0, <https://semver.org/spec/v2.0.0.html> |
 | SWEG | Winters, Manshreck and Wright, *Software Engineering at Google* (2020), <https://abseil.io/resources/swe-book> |
+| TK | Amos Tversky and Daniel Kahneman, "Judgment under Uncertainty: Heuristics and Biases", *Science* 185(4157), 1974 (anchoring) |
 | Tornhill | Adam Tornhill, *Your Code as a Crime Scene* (2015) |
 | Twelve-Factor | The Twelve-Factor App, <https://12factor.net/> |
 | WCAG 2.2 | <https://www.w3.org/TR/WCAG22/> |
