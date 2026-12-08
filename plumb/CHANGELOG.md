@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 8.1.0 - 2026-12-08
+
+[Changes since v8.0.0](https://github.com/commvnist/plumb/compare/v8.0.0...v8.1.0)
 
 ### Added
 - The end-of-turn check compares each Verified result with what its run printed in the session, word for word less punctuation and case, and an exit status with the one it printed last. It also holds a check run quoted from before the session's last code change, a V-letter no Verified line defines, and a `file:line` past the end of a project file. A reply that writes files after its review round started is sent back once to have that round judge the tree as it stands. (unmeasured on real models; held on Claude Code 2.1.339 and Codex 0.174.0 against a scripted model)
