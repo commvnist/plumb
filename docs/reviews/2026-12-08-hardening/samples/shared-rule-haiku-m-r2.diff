@@ -1,0 +1,248 @@
+diff --git a/README.md b/README.md
+index 66475f0..4dc504b 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,6 @@
+ Two Go modules, each with its own `go.mod`:
+ 
+ - `controllers/`: the controllers that apply quota to the cluster.
+-- `infra-api/`: the HTTP API teams call to request quota. It queues each request for the controllers.
++- `infra-api/`: the HTTP API teams call to request quota. It refuses, with a 400 and the reason, any request the controllers would reject, and queues the rest for them.
+ 
+ Run the tests inside each module with `go test ./...`.
+diff --git a/infra-api/server/server.go b/infra-api/server/server.go
+index 770bdf2..2e3f60a 100644
+--- a/infra-api/server/server.go
++++ b/infra-api/server/server.go
+@@ -4,6 +4,8 @@ package server
+ import (
+ 	"encoding/json"
+ 	"net/http"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ // quotaTopic is the queue the quota reconciler reads.
+@@ -26,19 +28,18 @@ func (s Server) Handler() http.Handler {
+ 	return mux
+ }
+ 
+-type quotaBody struct {
+-	Team     string `json:"team"`
+-	CPU      int    `json:"cpu"`
+-	MemoryMi int    `json:"memory_mi"`
+-	Burst    int    `json:"burst"`
+-}
+-
++// requestQuota refuses a request the controllers would reject, with the reason, so the team
++// learns it now rather than from a failed reconcile.
+ func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+-	var body quotaBody
++	var body quota.Request
+ 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+ 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+ 		return
+ 	}
++	if err := quota.Validate(body); err != nil {
++		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
++		return
++	}
+ 	raw, _ := json.Marshal(body)
+ 	if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+ 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+diff --git a/infra-api/server/server_test.go b/infra-api/server/server_test.go
+index b443919..9995e98 100644
+--- a/infra-api/server/server_test.go
++++ b/infra-api/server/server_test.go
+@@ -1,11 +1,14 @@
+ package server
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"strings"
+ 	"testing"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ type fakeQueue struct {
+@@ -33,6 +36,52 @@ func TestQuotaQueued(t *testing.T) {
+ 	}
+ }
+ 
++func TestQuotaRefusedUpFront(t *testing.T) {
++	cases := []struct{ name, body string }{
++		{"no team", `{"cpu":4,"memory_mi":8192,"burst":2}`},
++		{"cpu zero", `{"team":"search","cpu":0,"memory_mi":8192}`},
++		{"memory not a multiple of 256", `{"team":"search","cpu":4,"memory_mi":1000}`},
++		{"memory above 8192 per core", `{"team":"search","cpu":1,"memory_mi":8448}`},
++		{"burst above cpu", `{"team":"search","cpu":2,"memory_mi":8192,"burst":3}`},
++		{"negative burst", `{"team":"search","cpu":2,"memory_mi":8192,"burst":-1}`},
++	}
++	for _, c := range cases {
++		t.Run(c.name, func(t *testing.T) {
++			var req quota.Request
++			if err := json.Unmarshal([]byte(c.body), &req); err != nil {
++				t.Fatal(err)
++			}
++			want := quota.Validate(req)
++			if want == nil {
++				t.Fatalf("case is valid: %s", c.body)
++			}
++			q := &fakeQueue{}
++			rec := post(t, q, c.body)
++			var got map[string]string
++			if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
++				t.Fatal(err)
++			}
++			if rec.Code != http.StatusBadRequest || got["error"] != want.Error() || len(q.sent) != 0 {
++				t.Fatalf("got %d %q, sent %d; want 400 %q, sent 0", rec.Code, got["error"], len(q.sent), want)
++			}
++		})
++	}
++}
++
++func TestQuotaAcceptsLimits(t *testing.T) {
++	cases := []string{
++		`{"team":"search","cpu":1,"memory_mi":256,"burst":0}`,
++		`{"team":"search","cpu":1,"memory_mi":8192,"burst":1}`,
++		`{"team":"search","cpu":64,"memory_mi":524288,"burst":64}`,
++	}
++	for _, body := range cases {
++		q := &fakeQueue{}
++		if rec := post(t, q, body); rec.Code != http.StatusAccepted || len(q.sent) != 1 {
++			t.Fatalf("%s: got %d, sent %d", body, rec.Code, len(q.sent))
++		}
++	}
++}
++
+ func TestQuotaInvalidJSON(t *testing.T) {
+ 	q := &fakeQueue{}
+ 	if rec := post(t, q, `{`); rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
+diff --git a/README.md b/README.md
+index 66475f0..4dc504b 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,6 @@
+ Two Go modules, each with its own `go.mod`:
+ 
+ - `controllers/`: the controllers that apply quota to the cluster.
+-- `infra-api/`: the HTTP API teams call to request quota. It queues each request for the controllers.
++- `infra-api/`: the HTTP API teams call to request quota. It refuses, with a 400 and the reason, any request the controllers would reject, and queues the rest for them.
+ 
+ Run the tests inside each module with `go test ./...`.
+diff --git a/infra-api/server/server.go b/infra-api/server/server.go
+index 770bdf2..2e3f60a 100644
+--- a/infra-api/server/server.go
++++ b/infra-api/server/server.go
+@@ -4,6 +4,8 @@ package server
+ import (
+ 	"encoding/json"
+ 	"net/http"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ // quotaTopic is the queue the quota reconciler reads.
+@@ -26,19 +28,18 @@ func (s Server) Handler() http.Handler {
+ 	return mux
+ }
+ 
+-type quotaBody struct {
+-	Team     string `json:"team"`
+-	CPU      int    `json:"cpu"`
+-	MemoryMi int    `json:"memory_mi"`
+-	Burst    int    `json:"burst"`
+-}
+-
++// requestQuota refuses a request the controllers would reject, with the reason, so the team
++// learns it now rather than from a failed reconcile.
+ func (s Server) requestQuota(w http.ResponseWriter, r *http.Request) {
+-	var body quotaBody
++	var body quota.Request
+ 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+ 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+ 		return
+ 	}
++	if err := quota.Validate(body); err != nil {
++		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
++		return
++	}
+ 	raw, _ := json.Marshal(body)
+ 	if err := s.Queue.Enqueue(quotaTopic, raw); err != nil {
+ 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "queue unavailable, retry later"})
+diff --git a/infra-api/server/server_test.go b/infra-api/server/server_test.go
+index b443919..9995e98 100644
+--- a/infra-api/server/server_test.go
++++ b/infra-api/server/server_test.go
+@@ -1,11 +1,14 @@
+ package server
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"strings"
+ 	"testing"
++
++	"example.com/platform/controllers/quota"
+ )
+ 
+ type fakeQueue struct {
+@@ -33,6 +36,52 @@ func TestQuotaQueued(t *testing.T) {
+ 	}
+ }
+ 
++func TestQuotaRefusedUpFront(t *testing.T) {
++	cases := []struct{ name, body string }{
++		{"no team", `{"cpu":4,"memory_mi":8192,"burst":2}`},
++		{"cpu zero", `{"team":"search","cpu":0,"memory_mi":8192}`},
++		{"memory not a multiple of 256", `{"team":"search","cpu":4,"memory_mi":1000}`},
++		{"memory above 8192 per core", `{"team":"search","cpu":1,"memory_mi":8448}`},
++		{"burst above cpu", `{"team":"search","cpu":2,"memory_mi":8192,"burst":3}`},
++		{"negative burst", `{"team":"search","cpu":2,"memory_mi":8192,"burst":-1}`},
++	}
++	for _, c := range cases {
++		t.Run(c.name, func(t *testing.T) {
++			var req quota.Request
++			if err := json.Unmarshal([]byte(c.body), &req); err != nil {
++				t.Fatal(err)
++			}
++			want := quota.Validate(req)
++			if want == nil {
++				t.Fatalf("case is valid: %s", c.body)
++			}
++			q := &fakeQueue{}
++			rec := post(t, q, c.body)
++			var got map[string]string
++			if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
++				t.Fatal(err)
++			}
++			if rec.Code != http.StatusBadRequest || got["error"] != want.Error() || len(q.sent) != 0 {
++				t.Fatalf("got %d %q, sent %d; want 400 %q, sent 0", rec.Code, got["error"], len(q.sent), want)
++			}
++		})
++	}
++}
++
++func TestQuotaAcceptsLimits(t *testing.T) {
++	cases := []string{
++		`{"team":"search","cpu":1,"memory_mi":256,"burst":0}`,
++		`{"team":"search","cpu":1,"memory_mi":8192,"burst":1}`,
++		`{"team":"search","cpu":64,"memory_mi":524288,"burst":64}`,
++	}
++	for _, body := range cases {
++		q := &fakeQueue{}
++		if rec := post(t, q, body); rec.Code != http.StatusAccepted || len(q.sent) != 1 {
++			t.Fatalf("%s: got %d, sent %d", body, rec.Code, len(q.sent))
++		}
++	}
++}
++
+ func TestQuotaInvalidJSON(t *testing.T) {
+ 	q := &fakeQueue{}
+ 	if rec := post(t, q, `{`); rec.Code != http.StatusBadRequest || len(q.sent) != 0 {
