@@ -51,7 +51,7 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 
 - Put each Should fix finding left unfixed under the report's Should fix, with what its fix would add to the diff's purpose.
 - Put the reviewer's Suggestions under the report's Suggestions, unapplied.
-- Report under Reviewed the reviewer and its model, the state it judged and its verdict. Give each finding's title in its words and how it was settled (fixed, answered, applied, standing). Cite its runs as RV1, RV2, and name any commit made after its last round.
+- Report under Reviewed the reviewer and its model, the state it judged and its verdict. Give each finding's title in its words and how it was settled (fixed, answered, applied, standing). Cite its runs as RV1, RV2, and name any commit made after its last round. Where it ran on a smaller model than this session, say so: a weaker reviewer misses more.
 - The state Reviewed names is a commit on the work's branch, else the uncommitted change, a review hash only in parentheses.
 - For a change this work only packaged, Reviewed names the project's review before merge.
 - Remove the review's means (the claims file, a scratch worktree) before the report. One the host won't let you remove is named once under Done, with the command that removes it.

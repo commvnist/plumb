@@ -19,7 +19,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 1. **State the goal as outcomes.** First map the ground: read the code, its callers, its history, and the issues and decision records it touches.
    - State the problem, whom it hurts, and the signal that will show it smaller once shipped, with its reading now or "unknown".
-   - Write the outcomes as requirements R1, R2, …, each one testable statement citing its source (the request's words, an issue's line, the project's or the charter's rule that imposes it), else marked proposed. No step delivers a proposed requirement before the operator's yes.
+   - Write the outcomes as requirements R1, R2, …, each one testable statement citing its source (the request's words, an issue's line, the project's rule, or the engineering reason itself with its published source), else marked proposed. No step delivers a proposed requirement before the operator's yes.
    - Give each requirement key examples as acceptance criteria: a starting state, an action, an observable result. Include the edge most likely to be got wrong.
    - Give each quality the work could miss a measurable target (speed and capacity at expected load, availability, cost, security, accessibility, retention). Take the project's target, else propose one, else name it unknown.
    - List the non-goals. Where sources disagree, cite each, say which the plan follows, and keep it proposed until the other's owner agrees.
@@ -50,7 +50,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 ## The plan document
 
-Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
+Write the plan as a Markdown file where the project keeps design documents, else in `docs/design/`, named under Decided. It and its records state each reason itself, for readers without plumb: they never cite plumb's rules, steps or skills. A plan with no Design section and no decision record may stay in the reply under the same headings; for its review, write it to a scratch file outside the repository.
 
 Before asking for the yes, commit the plan file and its decision records as a docs commit of their own, its status in review, on the work's own branch, as plumb-ship's steps 2 and 3 say. Where the checkout isn't on that branch, leave the plan uncommitted and ask for the branch under Waiting on, as plumb-ship's step 2 says. Ask by that commit's hash, since a yes names fixed text; unlike a single diff, this commit is made unasked. Under Done, name the branch.
 

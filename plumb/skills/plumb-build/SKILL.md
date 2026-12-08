@@ -23,8 +23,8 @@ Read a file beside this one whole as soon as the work is known to need it:
 ## Steps
 
 1. **Read before writing:** find the change site, its callers, its tests and one example in the project to copy.
-   - Search for code that already does what the change needs, by what it does (its rules, constants and messages) as well as by name, in every module the repository holds.
-   - Find dependants with the build tool's reverse-dependency query where there is one, then by searching for the symbol, its text and its configuration keys. Run independent searches together.
+   - Search for code that already does what the change needs, by what it does as well as by name: each rule, constant, message and pattern the change will add, in every module the repository holds and in the source of each dependency it already requires, at its pinned version. Run the project's clone detector where it has one. Keep each search under Verified, with what it couldn't see.
+   - Read what each module already requires from its manifest, and find dependants with the build tool's reverse-dependency query where there is one. Run these yourself, whatever a scout reports, then search for the symbol, its text and its configuration keys. Run independent searches together.
    - Read the regions they name, and stop once you can name every place the change must touch. In a large or unfamiliar codebase, send the plumb-scout agent.
    - Confirm that each API, option and flag you will call exists at the version the project uses, by its source, its docs for that version, or a run.
    - Copy the example's form, not its defects. Offer the fix for a defect in it under Suggestions, as its own diff.
@@ -78,7 +78,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 The reply ends in the charter's report, with these lines filled as follows:
 
-- **Verified:** the project's checks before the change (step 1), the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
+- **Verified:** the project's checks before the change, the searches for existing code and the dependency query (step 1), the first red run and each wrong version's, the check passing, the project's CI checks on the state reviewed, then each attempt to break it.
 - **Reviewed:** as review.md's After the verdict says.
 - **Unchecked:** also each place the change must run (another platform, an environment) where it hasn't yet.
 - **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why, as review.md's "After the verdict" says; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)

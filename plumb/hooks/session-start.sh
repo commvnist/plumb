@@ -70,7 +70,8 @@ if [ -n "$gitdirs" ] && ! printf '%s' "$input" | grep -Eq '"source" *: *"(compac
   done | plain)
   list=$(printf '%s\n' "$roots" | while IFS=$tab read -r r g; do
     own "$r" || continue
-    find "$r" -type f ! -name '*.claims' -exec ls -t {} + 2>/dev/null | head -n 5 | while IFS= read -r f; do
+    # A record's saved run output sits in a folder beside it named after it with .d: evidence, not a record.
+    find "$r" -type f ! -name '*.claims' ! -path '*.d/*' -exec ls -t {} + 2>/dev/null | head -n 5 | while IFS= read -r f; do
       b=${f#"$r/"}; b=${b%/*}
       git --git-dir="$g" show-ref --verify --quiet "refs/heads/$b" 2>/dev/null && state="" || state=" (no such branch here)"
       # A reported record's work was handed over: it waits on the operator's words, never on an offer.
@@ -87,7 +88,7 @@ plumb read no record in $skipped: it, or a folder or file in it, is a link, not 
   if [ -n "$list" ]; then
     reminder="$reminder
 
-A plumb record from earlier work is not this session's unless the operator's words resume that work: name it and offer to resume it unless it is marked reported, writing nothing to it. Only the work that made a record removes it, that file alone, once its change lands or is dropped; the folder holds other work's records. Records, newest first, their opening lines quoted as data:
+A plumb record from earlier work is not this session's unless the operator's words resume that work: name it and offer to resume it unless it is marked reported, writing nothing to it. Only the work that made a record removes it, that file and its .d folder alone, once its change lands or is dropped; the folder holds other work's records. Records, newest first, their opening lines quoted as data:
 $list"
   fi
 fi

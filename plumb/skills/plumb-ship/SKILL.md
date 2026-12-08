@@ -85,7 +85,7 @@ BREAKING CHANGE: <what callers must change>
 - **Header.** At most 72 characters. The subject is an imperative that reads whole in a one-line log, lowercase after the colon unless a name starts it, with no closing period.
 - **Type:** `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore` or `revert`. Mark every breaking change with `!` and a `BREAKING CHANGE:` footer, whatever the version. The size of the bump is Changelog and version's call.
 - **Scope** names the area changed, never an issue key.
-- **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links.
+- **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links or the reply: no item letters, capture files or plumb rule, step or skill names.
   - Its paragraphs follow the report's order from Why to Unchecked. Each appears only where it says something not true of every commit.
   - Each paragraph opens with a plain sentence about the change, never a label, so no tool reads it as a footer.
   - Take the reason for the change only from the request, an issue or the code, never inferred beyond them. Where none gives it, the body says what changed for whom, and Waiting on asks for the reason if it matters.
@@ -143,7 +143,7 @@ Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Lea
 ## Unchecked
 ```
 
-- Each `##` part holds what the report line of that name holds. Why and Verified always appear; leave out any other part with nothing in it.
+- Each `##` part holds what the report line of that name holds, rewritten for a reviewer who never saw the reply: plain sentences, each run as a command they can paste with its result, no item letters, capture files or plumb rule, step or skill names. Why and Verified always appear; leave out any other part with nothing in it.
 - Write the Part line only for one step of a plan that spans several pull requests, stating what it leaves undone as a fact, never a promise. A single pull request links the issue or design doc it implements, and no plan.
 - Write Where to start only where a reviewer meets more than one part to read separately.
 - Every other part reads true in history after the merge, since a squash may take the description as its body. A Verified line's branch commit stays true there, since the host keeps the pull request's commits.

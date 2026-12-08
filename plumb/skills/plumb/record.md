@@ -27,6 +27,7 @@ Step: <the step reached>; next: <the next action>
 Tree: <the commit the work is at, or the review snapshot of uncommitted work>
 Review: <the open round: its agent and the tree it judges>, or none
 Waiting on: <each open item, numbered as the report numbers it>, or none
+Open: <each Unchecked, Should fix and Suggestions item not yet filed or done, numbered as reported>, or none
 
 ## Log
 <time> operator: "<each later word of the operator's on the work, as written>"
@@ -37,6 +38,7 @@ Waiting on: <each open item, numbered as the report numbers it>, or none
 ```
 
 - Write the operator's later words into the log before acting on them.
+- Save each run's whole output in the record's folder (`<record>.d/`, made under the same umask), and log its file and sha256 beside its V-line, so the operator can read what it printed then. These files are the operator's: no commit, pull request or comment links them.
 - Add each run, review round, choice, assumption and yes at the next checkpoint.
 - When a later step overturns an entry, mark it `superseded by <entry>` where it stands. Never delete it.
 - Set `Status: reported` once the report is given. Work marked reported resumes only when the operator's words return to it.
@@ -52,6 +54,8 @@ A session that finds a record it was not asked to resume writes nothing to it. I
 
 ## Removing it
 
-Remove the file, and only that file, once what the work changed has landed or been dropped. Tell landed from dropped by the tree's content, not by a branch's name, because a squash merge leaves the branch unmerged. Work that changed nothing removes its record once its report is given.
+Before removing a record that holds Open items, offer under Suggestions to file them as issues, each written to stand alone for its readers.
+
+Remove the file and its folder, and only those, once what the work changed has landed or been dropped. Tell landed from dropped by the tree's content, not by a branch's name, because a squash merge leaves the branch unmerged. Work that changed nothing removes its record once its report is given.
 
 The operator may remove records by hand at any time, losing only the resume point they hold. `rm -r "$(git rev-parse --git-common-dir)/plumb"`, run in the repository, removes all of its records. Records kept under the state directory are at `${XDG_STATE_HOME:-$HOME/.local/state}/plumb/records/<repository folder>`.

@@ -14,6 +14,7 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
 ## Steps
 
 1. **Learn the intent.** Read the request and what it points to (the operator's words, the issue, the plan). Write your reading of what the change is for before reading its description and commit messages, then judge those against it. A change that delivers something else fails correctness.
+   - Before reading the diff, write how you would meet that intent: the lowest rung of charter rule 4 that works, and the code you would reuse, with the searches that found it (plumb-build's step 1). Step 5's Design judges the change against it.
 2. **Read the whole diff, then what it touches.** Choose the depth first, by Depth below. Read every changed line, then find by search each caller, test and setting of every changed name.
    - A verdict covers only what was read whole. Judge a change too large for one sitting area by area along the code's boundaries, naming each area.
    - Judge the design before the lines. Where the design blocks, the review is that finding; code a redesign would replace gets no line findings.
@@ -30,12 +31,12 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
    - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
    - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
-   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records. Look across the whole project, by behaviour as well as by name, for logic the change adds that already exists; a copy of it, or new code where a lower rung of charter rule 4 would do, is a finding.
+   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records. Look across the whole project and the dependencies it already requires, by behaviour as well as by name, for logic the change adds that already exists; a copy of it, or new code where a lower rung of charter rule 4 would do, is a finding.
    - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
    - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
-   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, by a read or run of your own. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
+   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, and each fact the change states (in its commit messages, description, comments, docs and drafted lines), by a read or run of your own; one none confirms is a finding. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
    - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
-   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name, or names on a fact it cites no run or read for, is a finding.
+   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name, or names on a fact it cites no run or read for, is a finding. So is text others will read (a commit, a description, a decision record, a comment) that cites plumb's rules, steps, skills or report items, or points into a reply or record its readers never see.
    - Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
 6. **Grade and write each finding.** Grade each by Grades and write it in the finding form. Rank each line by harm: who meets the failure, how many, how badly, and how easily it is reached.
 
@@ -43,7 +44,7 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
 
 Take the deepest level that matches anything the change touches; when unsure, the deeper. Name the level and its reason in the Verdict line.
 
-- **Light.** The change touches nothing that runs (docs, comments), or is a local change with no new input and an obvious undo. Cover the diff, its direct callers, the checks over the touched files and each claim's run.
+- **Light.** The change touches nothing that runs (docs, comments). Cover the diff, what links to it, the checks over the touched files, each claim's run and step 5's Design.
 - **Standard.** The change touches code that runs, with no Deep trigger. Cover every step in full: each class of input at each changed function, and each new test's wrong-version run.
 - **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. A change to files that run code or steer later sessions once checked out is Deep too: CLAUDE.md, AGENTS.md, host settings that hold hooks, MCP server configuration, `.envrc` and the like. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
 
@@ -86,7 +87,7 @@ The first sentence gives the verdict and its main reason. A review has no Why, D
 - **Done:** <the scratch worktree or directory and the command that removes it, only while one is kept>
 - **Verdict:** <approve | approve with fixes | request changes | questions first>, on <the commit or revision judged>, <depth>: <why that depth>
 - **Assumed:** A1. Intent: <your reading of what the change is for, and its source>; <then each other reading taken without asking>
-- **Verified:** <each run, V1, V2, …, as the charter's Evidence says; each drafted claim answered by its letter>
+- **Verified:** <each run, V1, V2, …, as the charter's Evidence says; each drafted claim answered by its letter; then for each of step 5's design, correctness, safety and proof, the searches and runs made and what they couldn't see, a clean one included>
 - **Reviewed:** <only for this session's own change: the plumb-reviewer agent and its model, or that no independent review ran and why>
 - **Unchecked:** <what the review did not read whole or run, and why>
 - **Blocking:** <findings in the finding form, or none>
@@ -106,6 +107,7 @@ Request changes: each token refresh writes the new refresh token to the info log
 - **Verified:**
   - V1: `make -C /tmp/rv/wt test > /tmp/rv/out.txt 2>&1; echo "exit=$?"` → exit=0, 24 passed
   - V2: `(cd /tmp/rv/wt && python3 -c 'import logging; from auth.session import refresh; logging.basicConfig(level=logging.INFO); refresh("u1", "tok-123")') > /tmp/rv/log.txt 2>&1; echo "exit=$?"` → exit=0, `INFO:auth.session:refreshed tok-123`: the token's value in the info log
+  - V3: `git -C /tmp/rv/wt grep -n -e refresh -e expires_at > /tmp/rv/grep.txt 2>&1; echo "exit=$?"` → exit=0, design: auth/session.py and web/auth.js only, so no other renewal to reuse or copy; dependencies' source not searched
 - **Unchecked:** the client retry path in web/auth.js, which no test or run reaches
 - **Blocking:**
   1. Token in the log: auth/session.py:44: every refresh writes the token's value to the info log, so anyone with log access can sign in as each user who refreshed (V2) — log the session id instead
