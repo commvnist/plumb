@@ -63,7 +63,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | [30](../docs/adr/0030-the-bar-is-correct-and-shows-it.md) | The bar is work that is correct and shows it | Accepted |
 | [31](../docs/adr/0031-outward-artifacts-carry-no-internal-record.md) | Outward artifacts carry none of plumb's internal record | Proposed |
 | [32](../docs/adr/0032-checks-a-script-can-make-are-made-by-a-script.md) | A check a script can make is made by a script | Proposed |
-| [33](../docs/adr/0033-every-item-has-a-number.md) | Every item of the charter and skills has a number | Proposed |
+| [33](../docs/adr/0033-every-item-has-a-number.md) | Every rule, step and list item of the charter and skills has a number | Proposed |
 
 ## Charter: Who decides
 

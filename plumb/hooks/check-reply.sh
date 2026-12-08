@@ -203,10 +203,13 @@ if [ -n "${governed:-}" ]; then
   if [ -r "$transcript" ]; then
     ran=$(grep -E '"type":"tool_use"|"type":"function_call"|"function_call"' "$transcript" \
       | grep -Eo '"(command|cmd|arguments)" *: *("([^"\\]|\\.)*"|\[[^]]*\])' | tr -cd '[:alnum:]\n' | tr 'A-Z' 'a-z' | tr -d '\n')
-    if [ -n "$ran" ]; then
-      unran=$(printf '%s\n' "$prose" | awk -v ran="$ran" '
+    # The commands go to awk by file: one -v argument past the kernel's limit for one argument (128 KB on
+    # Linux), which a long session reaches, would stop awk and pass every run unchecked.
+    ranfile=$(mktemp 2>/dev/null) || ranfile=""
+    if [ -n "$ran" ] && [ -n "$ranfile" ] && printf '%s\n' "$ran" > "$ranfile"; then
+      unran=$(printf '%s\n' "$prose" | awk -v f="$ranfile" 'BEGIN { while ((getline l < f) > 0) ran = ran l }
           /^- \*\*[^*]+:\*\*/ { verified = ($0 ~ /^- \*\*Verified:\*\*/) }
-          verified && match($0, /(^|[[:space:]])V[0-9]+[.:]/) && $0 !~ /[Rr]ecord|earlier session|previous session/ {
+          verified && match($0, /(^|[[:space:]])V[0-9]+[.:]/) && $0 !~ /[Rr]ecord|earlier session|previous session|[Aa]uditor|agent.s run/ {
             id = substr($0, RSTART, RLENGTH); gsub(/[^V0-9]/, "", id)
             rest = $0; cmd = ""
             while (match(rest, /`[^`]+`/)) { span = substr(rest, RSTART + 1, RLENGTH - 2); rest = substr(rest, RSTART + RLENGTH)
@@ -216,6 +219,7 @@ if [ -n "${governed:-}" ]; then
             key = tolower(cmd); gsub(/[^[:alnum:]]/, "", key); key = substr(key, 1, 40)
             if (length(key) >= 12 && index(ran, key) == 0) printf "%s%s", (n++ ? ", " : ""), id }')
     fi
+    [ -n "$ranfile" ] && rm -f "$ranfile"
   fi
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend

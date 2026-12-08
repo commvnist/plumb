@@ -190,6 +190,7 @@ class CheckCommit(unittest.TestCase):
             ("feat: add tax\n\nThe plumb-reviewer agent approved it.", "plumb-reviewer"),
             ("feat: add tax\n\nEach module was searched first (build 1.1).", "(build 1.1)"),
             ("feat: add tax\n\nBuilt on Python (3.12); the build 4.6 toolchain is unchanged.", None),
+            ("ci: retry uploads\n\nFixes the flaky upload seen on CI (build 4521).", None),
             ("feat: add tax\n\nThe V2 API returns totals with tax.", None),
             ("feat: add tax\n\nA1 paper sizes are unaffected; the plumbing rules stay.", None),
         ]
@@ -215,6 +216,9 @@ class CheckCommit(unittest.TestCase):
         # A file whose added line opens like an item letter is data there, never flagged.
         with open(os.path.join(self.repo, "sheet.csv"), "w") as f:
             f.write("A1: total\nV2: 3\n")
+        # A script's own status line is code there, not a capture of a run for a report.
+        with open(os.path.join(self.repo, "ci.sh"), "w") as f:
+            f.write('run_tests; echo "exit=$?"\n')
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "test: add the sheet fixture\n\nCells for the totals test.")
         self.assertNotIn("files it changes carry", hook_output(self.repo, "git commit -F msg"))

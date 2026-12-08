@@ -26,7 +26,7 @@ points a reader at something the commit doesn't hold; an archived review under d
 links and is not read. Files are what a commit of the working tree would hold: tracked files, and untracked ones
 no ignore rule excludes, so a run before `git add` sees what CI will.
 
-Usage: python3 scripts/check_refs.py [--update]
+Usage: python3 scripts/check_refs.py [--update | --raise-owed]
 """
 import json
 import os
@@ -216,7 +216,7 @@ def stray_root_files(tracked):
     return sorted({p.split("/", 1)[0] for p in tracked} - ROOT_SET)
 
 
-def main(update):
+def main(update, raise_owed=False):
     files = skill_files()
     texts = {name: open(path).read() for name, path in files.items()}
     whole = {name: with_references(name, files[name], text) for name, text in texts.items()}
@@ -291,7 +291,7 @@ def main(update):
             if name:
                 own = re.sub(r"plumb(?:-[a-z]+)?(?:'s)? steps? \d+\.\d+", "", line)
                 cited += [(name, f"{m.group(1)}.{m.group(2)}") for m in re.finditer(r"\b[Ss]teps? (\d+)\.(\d+)\b", own)]
-            for m in re.finditer(rf"\((?:`)?({short}) (?:([A-Z][a-z]+(?: [a-z]+)*) )?(\d+)(?:\.(\d+))?(?:`)?\)", line):
+            for m in re.finditer(rf"\((?:`)?({short}) (?:([A-Z][a-z]+(?: [a-z]+)*) )?(\d{1,2})(?:\.(\d{1,2}))?(?:`)?\)", line):
                 target, section, n, sub = chapter(m.group(1)), m.group(2), m.group(3), m.group(4)
                 if section:
                     cited.append((target, f"{section} {n}"))
@@ -333,9 +333,12 @@ def main(update):
                "steps": {name: {str(k): v for k, v in s.items()} for name, s in steps.items() if s},
                "items": {name: found for name, found in sorted(chapters.items()) if found}}
     owed = owed_rows(OWED)
+    ceiling = int(open(OWED_LOCK).read().strip()) if os.path.exists(OWED_LOCK) else 0
     if update:
+        # --update only lowers the ceiling, so a routine lock update can't let new unmeasured rows in; raising
+        # it is its own flag, named in the pull request.
         with open(OWED_LOCK, "w") as f:
-            f.write(f"{owed}\n")
+            f.write(f"{owed if raise_owed else min(owed, ceiling)}\n")
         with open(LOCK, "w") as f:
             json.dump(current, f, indent=2, ensure_ascii=False)
             f.write("\n")
@@ -343,10 +346,9 @@ def main(update):
             f.write("".join(u + "\n" for u in unguarded))
         print(f"updated {os.path.relpath(LOCK, ROOT)}, {os.path.relpath(UNGUARDED, ROOT)} and {os.path.relpath(OWED_LOCK, ROOT)}")
     else:
-        ceiling = int(open(OWED_LOCK).read().strip()) if os.path.exists(OWED_LOCK) else 0
         if owed > ceiling:
             errors.append(f"plumb/evals/owed.md holds {owed} rows, over the ceiling of {ceiling} in scripts/owed.lock: "
-                          "pay rows first, or raise the ceiling with --update as its own choice in the pull request")
+                          "pay rows first, or raise the ceiling with --raise-owed as its own choice in the pull request")
         listed = open(UNGUARDED).read().splitlines() if os.path.exists(UNGUARDED) else []
         for u in sorted(set(unguarded) - set(listed)):
             errors.append(f"{u} has no eval case guarding it: add one, or run with --update to list it as owed")
@@ -379,4 +381,4 @@ def main(update):
 
 
 if __name__ == "__main__":
-    main("--update" in sys.argv)
+    main("--update" in sys.argv or "--raise-owed" in sys.argv, "--raise-owed" in sys.argv)

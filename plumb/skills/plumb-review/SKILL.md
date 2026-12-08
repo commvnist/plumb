@@ -77,7 +77,7 @@ Asking for a review is not asking to post it. Post only on a yes naming where, a
 
 1. Post the verdict as a comment, unless the operator, having read the review, says to approve or request changes.
 2. Put each finding at its line, unnumbered, labelled in the project's convention, else Conventional Comments': Blocking `issue (blocking):`, Should fix `issue:`, Suggestion `suggestion (non-blocking):`, question `question:`. Give the fix as the host's suggested change where it replaces the lines commented on.
-3. The body holds the reply's lines from Verdict to Suggestions, less Reviewed, each finding by location and one line, so the body alone is complete.
+3. The body states what the reply's lines from Verdict to Suggestions say, less Reviewed, rewritten for readers who never saw the reply as plumb-ship's description is: each finding by location and one line, so the body alone is complete.
 4. The yes to post is the last item under Waiting on, each line comment given whole under it.
 
 ## Report

@@ -4,7 +4,7 @@ decision-makers: commvnist
 date: 2026-12-08
 ---
 
-# 33. Every item of the charter and skills has a number
+# 33. Every rule, step and list item of the charter and skills has a number
 
 ## Context and problem statement
 
@@ -47,8 +47,9 @@ commvnist asked on 2026-12-08 for a chapter-and-verse form: each skill a chapter
 
 ## Decision outcome
 
-Option 2, since option 1 leaves the requested gap and option 3 costs more than the cap allows for addresses finer than the unit a reader acts on.
+Option 2, numbering each rule, step, step bullet and top-level section item; bullets nested deeper are read as part of the item above them. Option 1 leaves the requested gap and option 3 costs more than the cap allows for addresses finer than the unit a reader acts on.
 
+- Rule and step numbers stay public API under ADR 22: a user's instruction file may cite them, so they change only with a Breaking entry. A step bullet's `N.M` and a section item's number are not: they address the text a session loaded, as the operator asked ("when the agent loads the skill that is all it knows"), and may change in any release. An instruction file cites a step and the bullet's words.
 - A chapter is a skill, named by its short name (`charter`, `build`, `ship`). An item is a rule or step `N`, a step's bullet `N.M`, or another section's item `<Section> N`. Report label lines, code fences and examples carry no numbers.
 - The charter's Plain words asks for plain words first, the number after them in parentheses.
 - `scripts/check_refs.py` reads every citation of an item in the repository (skills, agents, hooks, graders, scripts, decision records, contributor docs), fails on one that names no item, pins each item's opening words in `scripts/refs.lock`, and fails where two files of one chapter number items under the same heading.

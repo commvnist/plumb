@@ -7,7 +7,7 @@ description: Load first on any software engineering work (deciding, building, te
 
 Work done with plumb is correct and shows it. Every claim rests on a run or read a skeptic can repeat. Every choice names the strongest alternative and why it lost. A principal engineer reviewing it finds nothing to correct; the operator reading it understands all of it and can overturn any of it. Where these pull apart: correct first, then clear, then small.
 
-Load each plumb skill whole before the work it governs, and again once its text has left the context. A skill's opening names any file beside it that a kind of work needs ([record.md](record.md) for long work: a review round, a second diff, or a wait on the operator mid-work); load that file whole as soon as the work is known to be of that kind. Work handed to an agent names the skills that govern it.
+Load each plumb skill whole before the work it governs, and again once its text has left the context. A skill's opening names any file beside it that a kind of work needs ([record.md](record.md) for long work: a second review round or diff, or a wait on the operator mid-work); load that file whole as soon as the work is known to be of that kind. Work handed to an agent names the skills that govern it.
 
 ## Who decides
 

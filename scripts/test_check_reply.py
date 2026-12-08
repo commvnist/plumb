@@ -108,6 +108,8 @@ class CheckReply(unittest.TestCase):
             ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, 40 passed", "V1"),
             ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, from the record at .git/plumb/x", None),
             ("  - V1. pricing.py:12 → rounds half-even", None),
+            # plumb-audit lists an auditor's run in its own sequence, marked as the auditor's.
+            ("  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, the auditor's run (plumb-auditor), unrepeated", None),
         ]
         for line, flag in cases:
             with self.subTest(line=line[:50]):
@@ -116,6 +118,16 @@ class CheckReply(unittest.TestCase):
                     self.assertIn("Verified " + flag, answer["reason"])
                 else:
                     self.assertTrue(answer is None or "never ran" not in answer["reason"], answer)
+
+    def test_holds_a_run_never_made_in_a_long_session_too(self):
+        # A long session's commands pass a single argument's limit (128 KB on Linux); passed to awk as one -v
+        # value, they stopped awk and every unrun command went unflagged.
+        calls = [("Bash", {"command": f"cd /repo && python3 scripts/step_{i:05d}.py --input data/batch_{i:05d}.json"})
+                 for i in range(3000)]
+        reply = ("Fixed rounding.\n\n- **Done:** fix(pricing): round once\n- **Verified:**\n"
+                 "  - V1. `python3 -m pytest tests/ -q --maxfail=1` → exit=0, 40 passed")
+        answer = stop(reply, earlier=(), calls=calls, ran_verified=False)
+        self.assertIn("Verified V1", answer["reason"])
 
     def test_holds_quoted_text_to_post_that_carries_plumbs_record(self):
         reply = ("Ready to open.\n\n- **Waiting on:**\n  1. Open the pull request: yes to this description?\n"
