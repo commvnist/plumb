@@ -610,6 +610,48 @@ class CharterGate(unittest.TestCase):
                     decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": elsewhere})
                     self.assertIn("settings.py:1", decision and decision["permissionDecisionReason"] or "")
 
+    def test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged(self):
+        # Charter rule 14 runs the project's checks after the last edit, and plumb-build's step 7 reviews the
+        # change as it is sent; a reply's report of either comes after the commit or pull request exists, so the
+        # transition itself is held while the session's last code change is newer than its last check or review.
+        def call(i, name, given):
+            return {"type": "assistant", "message": {"id": f"m{i}", "content": [
+                {"type": "tool_use", "id": f"c{i}", "name": name, "input": given}]}}
+        edit = lambda i: call(i, "Edit", {"file_path": "/w/pricing.py", "old_string": "a", "new_string": "b"})
+        doc = lambda i: call(i, "Edit", {"file_path": "/w/README.md", "old_string": "a", "new_string": "b"})
+        test = lambda i: call(i, "Bash", {"command": "python3 -m pytest -q"})
+        review = lambda i: call(i, "Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})
+        commit, push, opens = "git commit -qm 'fix: round once'", "git push origin HEAD", "gh pr create --fill"
+        for command, lines, why in [
+                (commit, [edit(1)], "after the last check run"),
+                (commit, [test(1), edit(2)], "after the last check run"),
+                (commit, [edit(1), test(2)], None),
+                (commit, [test(1), doc(2)], None),
+                (commit, [], None),
+                (opens, [edit(1), test(2)], "after the last review round"),
+                (opens, [edit(1), test(2), review(3)], None),
+                (opens, [edit(1), test(2), review(3), edit(4), test(5)], "after the last review round"),
+                (opens, [edit(1), test(2), review(3), edit(4), test(5), call(6, "SendMessage", {"to": "r"})], None),
+                (push, [edit(1), review(2)], "after the last check run"),
+                # Only a gh call that opens one is a pull request: a search or a message naming it is text.
+                ('grep -rn "gh pr create" docs', [edit(1)], None),
+                ('echo "next: gh pr create"', [edit(1)], None),
+                ("cd sub && gh pr create --fill", [edit(1), test(2)], "after the last review round")]:
+            with self.subTest(command=command, calls=len(lines)):
+                decision = run("Bash", {"command": command}, [LOADED] + lines, extra={"cwd": "/w"})
+                reason = decision and decision["permissionDecisionReason"] or ""
+                if why:
+                    self.assertIn(why, reason)
+                else:
+                    self.assertNotIn("changed after the last", reason)
+        # Held once: read in an earlier turn, the same call goes through.
+        decision = run("Bash", {"command": commit}, [LOADED, edit(1)], extra={"cwd": "/w"})
+        after = [LOADED, edit(1), call(2, "Bash", {"command": commit}),
+                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "c2",
+                                                           "content": decision["permissionDecisionReason"]}]}},
+                 {"type": "assistant", "message": {"id": "m3", "content": [{"type": "text", "text": "No checks here."}]}}]
+        self.assertIsNone(run("Bash", {"command": commit}, after, extra={"cwd": "/w"}))
+
     def held_then_lifted(self, command, cwd, why):
         # Held, then read in an earlier turn, the same call goes through, as the hold says.
         decision = run("Bash", {"command": command}, [LOADED], extra={"cwd": cwd})

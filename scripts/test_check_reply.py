@@ -29,7 +29,9 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
     in a session that loaded the charter unless `charter` is false. Unless `ran_verified` is false, the session
     made each run its reply quotes under Verified, as a real session would have."""
     if ran_verified:
-        calls = list(calls) + [("Bash", {"command": c}) for c in re.findall(r"V[0-9]+[.:][^`\n]*`([^`]* [^`]*)`", last_reply)]
+        # Each run printed what its line quotes after the arrow, as a real run's saved output would.
+        calls = list(calls) + [("Bash", {"command": c}, out) for c, out in
+                               re.findall(r"V[0-9]+[.:][^`\n]*`([^`]* [^`]*)`[^\n]*?(?:→|->)([^\n]*)", last_reply)]
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as t:
         if charter:
             t.write(charter_load())
@@ -39,9 +41,13 @@ def stop(last_reply, active=False, earlier=("Earlier reply: ```\nCo-Authored-By:
                                separators=(",", ":")) + "\n")
             t.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
                 {"type": "text", "text": text}]}}, separators=(",", ":"), ensure_ascii=False) + "\n")
-        for name, given in list(calls) + [("Bash", {"command": "git status"})]:
+        for i, (name, given, *out) in enumerate(list(calls) + [("Bash", {"command": "git status"})]):
             t.write(json.dumps({"type": "assistant", "message": {"content": [
-                {"type": "tool_use", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
+                {"type": "tool_use", "id": f"toolu_{i:04d}", "name": name, "input": given}]}}, separators=(",", ":")) + "\n")
+            if out:
+                t.write(json.dumps({"type": "user", "message": {"role": "user", "content": [
+                    {"tool_use_id": f"toolu_{i:04d}", "type": "tool_result", "content": out[0]}]}},
+                    separators=(",", ":"), ensure_ascii=False) + "\n")
         for e in entries:
             t.write(json.dumps(e, separators=(",", ":")) + "\n")
     try:
@@ -118,6 +124,74 @@ class CheckReply(unittest.TestCase):
                     self.assertIn("Verified " + flag, answer["reason"])
                 else:
                     self.assertTrue(answer is None or "never ran" not in answer["reason"], answer)
+
+    def test_holds_a_result_the_run_never_printed(self):
+        # The command alone was matched before: a count made up, an exit status misremembered or a result
+        # paraphrased from a compaction's summary passed, since only the words before the arrow were read.
+        base = "Fixed rounding.\n\n- **Done:** fix(pricing): round once\n- **Verified:**\n"
+        run = [("Bash", {"command": "python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\""}, "exit=0"),
+               ("Read", {"file_path": "/tmp/t.txt"}, "     1\t........................................\n     2\t40 passed in 0.12s")]
+        cases = [
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0, 40 passed in 0.12s", None),
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0", None),
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0, 41 passed in 0.12s", "V1"),
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=1", "V1"),
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → every test passes", "V1"),
+            # Every long part must be printed: a true part beside a made-up count is still held.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 41 passed, in 0.12s", "V1"),
+            # A result that states an absence quotes nothing.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0, no warnings", None),
+        ]
+        for line, flag in cases:
+            with self.subTest(line=line[-30:]):
+                answer = stop(base + line, earlier=(), calls=run, ran_verified=False)
+                if flag:
+                    self.assertIn("Verified " + flag + " quotes a result", answer["reason"])
+                else:
+                    self.assertIsNone(answer)
+
+    def test_holds_a_check_run_older_than_the_last_change(self):
+        # Charter rule 12: a run on the code as it stands. A test run from before the last edit shows the code
+        # as it was.
+        line = "Fixed rounding.\n\n- **Verified:**\n  - V1. `python3 -m pytest tests -q` → 40 passed in 0.12s"
+        test = ("Bash", {"command": "python3 -m pytest tests -q"}, "40 passed in 0.12s")
+        code = ("Edit", {"file_path": "/w/pricing.py", "old_string": "a", "new_string": "b"})
+        prose = ("Edit", {"file_path": "/w/README.md", "old_string": "a", "new_string": "b"})
+        for calls, held in [([code, test], False), ([test, code], True), ([test, prose], False),
+                            ([test, ("Bash", {"command": "sed -i s/a/b/ pricing.py"})], True)]:
+            with self.subTest(calls=[c[1].get("file_path") or c[1].get("command") for c in calls]):
+                answer = stop(line, earlier=(), calls=calls, cwd="/w", ran_verified=False)
+                self.assertEqual(bool(answer) and "before this session's last change" in answer["reason"], held, answer)
+        # A run on another state says so, and is that claim.
+        wrong = line.replace("→ 40", "on the wrong version (git stash) → 40")
+        self.assertIsNone(stop(wrong, earlier=(), calls=[test, code], cwd="/w", ran_verified=False))
+
+    def test_holds_a_citation_that_resolves_to_nothing(self):
+        with tempfile.TemporaryDirectory() as project:
+            with open(os.path.join(project, "pricing.py"), "w") as f:
+                f.write("a = 1\nb = 2\nc = 3\n")
+            base = ("Shared the rule.\n\n- **Decided:**\n  - D1. Share it: {cite}.\n- **Verified:**\n"
+                    "  - V1. `go build ./...` → exit=0\n")
+            for cite, flag in [("V1", None), ("pricing.py:3", None), ("V3", "V3"), ("pricing.py:9", "pricing.py:9"),
+                               # A file the project doesn't hold (another repository's, a deleted one) isn't judged.
+                               ("vendor/x.go:9", None)]:
+                with self.subTest(cite=cite):
+                    answer = stop(base.format(cite=cite), earlier=(), cwd=project,
+                                  calls=[("Bash", {"command": "go build ./... ; echo exit=$?"}, "exit=0")], ran_verified=False)
+                    if flag:
+                        self.assertIn("cites " + flag, answer["reason"])
+                    else:
+                        self.assertIsNone(answer)
+
+    def test_holds_a_review_older_than_the_last_change(self):
+        head = "Added tax.\n\n- **Reviewed:** the plumb-reviewer agent: approve.\n"
+        edit = ("Edit", {"file_path": "/w/pricing.py", "old_string": "a", "new_string": "b"})
+        review = ("Agent", {"subagent_type": "plumb:plumb-reviewer", "prompt": "Request: ..."})
+        again = ("SendMessage", {"to": "a1", "message": "round 2"})
+        for calls, held in [([edit, review], False), ([edit, review, edit], True), ([edit, review, edit, again], False)]:
+            with self.subTest(calls=[c[0] for c in calls]):
+                answer = stop(head, earlier=(), calls=calls, cwd="/w")
+                self.assertEqual(bool(answer) and "after the last review round started" in answer["reason"], held, answer)
 
     def test_holds_a_run_never_made_in_a_long_session_too(self):
         # A long session's commands pass a single argument's limit (128 KB on Linux); passed to awk as one -v
@@ -530,7 +604,9 @@ class CheckReply(unittest.TestCase):
                              [("Write", {"file_path": "/tmp/scratch/plan.md", "content": "x"}),
                               ("Bash", {"command": "cat > ~/notes/plan.md <<'EOF'\nx\nEOF"})])]:
             with self.subTest(line=line):
-                self.assertIsNone(stop(head + line, earlier=(), calls=calls, cwd="/w"))
+                # The refusal the line cites is quoted under Verified, as the template asks.
+                verified = head + ("  - V2: the start's answer → agent type not available\n" if "(V2)" in line else "")
+                self.assertIsNone(stop(verified + line, earlier=(), calls=calls, cwd="/w"))
         # This hook's own note, fed back to the agent as a user entry, names `plumb agents: off`; it is no word of
         # the operator's, so the hold stands on the next reply too.
         line = "- **Reviewed:** none. This is a small change and I did not send it to the reviewer agent."

@@ -1,6 +1,7 @@
 ---
 name: plumb-jira
-description: Use for "file a ticket", "create a Jira issue", "open a GitHub issue", "open a bug for this", "comment on PROJ-123", "update the ticket", "post progress to Jira", "post an update on the PR", "move it to done", or any write to a work item: writes issues of any type (bugs, stories, tasks, epics, spikes, tests, incidents, changes), comments, edits, links and transitions in plumb's format, in Jira or any tracker.
+description: |
+  Use for "file a ticket", "create a Jira issue", "open a GitHub issue", "open a bug for this", "comment on PROJ-123", "update the ticket", "post progress to Jira", "post an update on the PR", "move it to done", or any write to a work item: writes issues of any type (bugs, stories, tasks, epics, spikes, tests, incidents, changes), comments, edits, links and transitions in plumb's format, in Jira or any tracker.
 ---
 
 # Plumb: Jira and other trackers

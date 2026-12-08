@@ -1,0 +1,10 @@
+ERROR: test_holds_a_citation_that_resolves_to_nothing (__main__.CheckReply.test_holds_a_citation_that_resolves_to_nothing) (cite='V3')
+ERROR: test_holds_a_citation_that_resolves_to_nothing (__main__.CheckReply.test_holds_a_citation_that_resolves_to_nothing) (cite='pricing.py:9')
+ERROR: test_holds_a_result_the_run_never_printed (__main__.CheckReply.test_holds_a_result_the_run_never_printed) (line='` → exit=0, 41 passed in 0.12s')
+ERROR: test_holds_a_result_the_run_never_printed (__main__.CheckReply.test_holds_a_result_the_run_never_printed) (line='2>&1; echo "exit=$?"` → exit=1')
+ERROR: test_holds_a_result_the_run_never_printed (__main__.CheckReply.test_holds_a_result_the_run_never_printed) (line='"exit=$?"` → every test passes')
+FAIL: test_holds_a_check_run_older_than_the_last_change (__main__.CheckReply.test_holds_a_check_run_older_than_the_last_change) (calls=['python3 -m pytest tests -q', '/w/pricing.py'])
+FAIL: test_holds_a_check_run_older_than_the_last_change (__main__.CheckReply.test_holds_a_check_run_older_than_the_last_change) (calls=['python3 -m pytest tests -q', 'sed -i s/a/b/ pricing.py'])
+FAIL: test_holds_a_review_older_than_the_last_change (__main__.CheckReply.test_holds_a_review_older_than_the_last_change) (calls=['Edit', 'Agent', 'Edit'])
+Ran 39 tests in 53.496s
+FAILED (failures=3, errors=5)

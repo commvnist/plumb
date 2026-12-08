@@ -1,6 +1,7 @@
 ---
 name: plumb-explain
-description: Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing. A dispute of a choice the agent made is the charter's "When challenged", not this skill; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
+description: |
+  Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing. A dispute of a choice the agent made is the charter's "When challenged", not this skill; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
 ---
 
 # Plumb: explain

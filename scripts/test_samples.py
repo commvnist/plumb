@@ -28,6 +28,19 @@ def bash(command, parent=None):
 
 
 class Measure(unittest.TestCase):
+    def test_an_arm_difference_is_called_changed_only_where_fishers_exact_test_says_so(self):
+        # By hand: with the margins fixed, only the two extreme tables are as unlikely as 3/3 against 0/3, each
+        # 1 of C(6, 3) = 20, so p = 2/20; for 10/10 against 0/10, 2/C(20, 10) = 2/184756; 2/3 against 1/3 is
+        # the likeliest table but its mirror, so every table counts and p = 1.
+        self.assertAlmostEqual(measure.fisher(3, 3, 0, 3), 0.1)
+        self.assertAlmostEqual(measure.fisher(10, 10, 0, 10), 1.0825088e-05, places=10)
+        self.assertAlmostEqual(measure.fisher(2, 3, 1, 3), 1.0)
+        rows = {"s/case/sonnet-5-5-main": {"bar": [False] * 3}, "s/case/sonnet-5-5-branch": {"bar": [True] * 3},
+                "s/big/haiku-5-5-main": {"bar": [False] * 10}, "s/big/haiku-5-5-branch": {"bar": [True] * 10}}
+        lines = measure.differences(rows)
+        self.assertTrue(any(l.startswith("s/case/sonnet-5-5\tbar") and l.endswith("unproven") for l in lines), lines)
+        self.assertTrue(any(l.startswith("s/big/haiku-5-5\tbar") and l.endswith("changed") for l in lines), lines)
+
     def test_a_menu_line_opening_none_holds_no_items(self):
         reason = "Audited.\n\n- **Unchecked:** CI\n- **Blocking:** 1. Key\n- **Should fix:** none. `grep -rn charge .` finds no caller\n- **Suggestions:** 2. Scan"
         word = "Audited.\n\n- **Unchecked:** CI\n- **Blocking:** 1. Key\n- **Should fix:** nonexistent() is unused\n- **Suggestions:** 2. Scan"

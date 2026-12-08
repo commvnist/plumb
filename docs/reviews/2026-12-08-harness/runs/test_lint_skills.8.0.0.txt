@@ -1,0 +1,3 @@
+FAIL: test_a_plain_frontmatter_value_strict_yaml_rejects (__main__.Checks.test_a_plain_frontmatter_value_strict_yaml_rejects)
+Ran 22 tests in 0.020s
+FAILED (failures=1)

@@ -2,6 +2,19 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Added
+- The end-of-turn check compares each Verified result with what its run printed in the session, word for word less punctuation and case, and an exit status with the one it printed last. It also holds a check run quoted from before the session's last code change, a V-letter no Verified line defines, and a `file:line` past the end of a project file. A reply that writes files after its review round started is sent back once to have that round judge the tree as it stands. (unmeasured on real models; held on Claude Code 2.1.339 and Codex 0.174.0 against a scripted model)
+- A commit, push or pull request is held once where the project's code changed after the session's last check run, and a push or pull request where it changed after the last review round started or no review ran (unless `plumb agents: off`). (held on Claude Code and Codex against a scripted model; unmeasured on real models)
+- plumb's reviewer, auditor and scout get the same evidence checks on their own report when they end, against their own transcript (Claude Code's SubagentStop). (sent back on Claude Code against a scripted model; unrun on Codex and Copilot CLI)
+- Before a compaction, plumb tells it to keep the request, each yes, the loaded skills, each run's command and result, the menu and the record's path word for word. (the instructions reach Claude Code's compaction; what a real model's summary keeps under them is unrun)
+- Hook scripts changed in this release, which Codex asks you to trust again: `charter-gate.sh`, `check-reply.sh`; new: `evidence.sh`, `subagent-stop.sh`, `pre-compact.sh`.
+
+### Fixed
+- Copilot CLI loads plumb's skills. Its strict YAML parser rejected every skill's description, a plain value holding `: `, so no plumb skill loaded there; descriptions are now `|` blocks.
+- The README's host table states what each hook does on each host as run against a scripted model: Codex 0.174.0 runs the session map, the commit hold and the end-of-turn check; Copilot CLI writes its transcript after its end-of-turn hook, so the evidence checks do nothing there.
+
 ## 8.0.0 - 2026-12-08
 
 [Changes since v7.1.0](https://github.com/commvnist/plumb/compare/v7.1.0...v8.0.0)

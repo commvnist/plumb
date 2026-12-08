@@ -1,6 +1,7 @@
 ---
 name: plumb-build
-description: Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", "add a setting", "upgrade", "bump the dependency", "fix the CVE", "is this CVE reachable", "security update", "migrate to", "make it faster" (a slowdown from an earlier state is plumb-debug's), "optimise", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task: implements it as the smallest complete, reviewable diff and proves it works. A spike or prototype is plumb-plan's. Code that rewrites records a store already holds (a backfill, a data fix) also loads plumb-operate, which runs it.
+description: |
+  Use for "implement", "add", "build", "change", "set up CI", "pipeline", "Dockerfile", "infrastructure as code", "add a setting", "upgrade", "bump the dependency", "fix the CVE", "is this CVE reachable", "security update", "migrate to", "make it faster" (a slowdown from an earlier state is plumb-debug's), "optimise", or any request to write or modify code that isn't mainly a bug hunt, refactor or test task: implements it as the smallest complete, reviewable diff and proves it works. A spike or prototype is plumb-plan's. Code that rewrites records a store already holds (a backfill, a data fix) also loads plumb-operate, which runs it.
 ---
 
 # Plumb: build

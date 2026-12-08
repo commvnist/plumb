@@ -1,6 +1,7 @@
 ---
 name: plumb-operate
-description: Use for "deploy", "roll out", "canary", "roll back", "flip the flag", "prod is down", "outage", "incident", "postmortem", "RCA", "write a runbook", "add alerting", "leaked a secret", "rotate the key", "restore the backup", "set up backups", "disaster recovery", "failover", "SLO", "on-call", "capacity", "run the migration", "backfill", "incident status update", "status page", "decommission", "shut down", "sunset", "retire", "delete the old data", "erase a user's data": changes, watches, restores and retires a running system (deploys, flags, configuration, data fixes, alerts, runbooks, rotations, backups, incidents, postmortems). The code fix behind an incident is also plumb-debug's.
+description: |
+  Use for "deploy", "roll out", "canary", "roll back", "flip the flag", "prod is down", "outage", "incident", "postmortem", "RCA", "write a runbook", "add alerting", "leaked a secret", "rotate the key", "restore the backup", "set up backups", "disaster recovery", "failover", "SLO", "on-call", "capacity", "run the migration", "backfill", "incident status update", "status page", "decommission", "shut down", "sunset", "retire", "delete the old data", "erase a user's data": changes, watches, restores and retires a running system (deploys, flags, configuration, data fixes, alerts, runbooks, rotations, backups, incidents, postmortems). The code fix behind an incident is also plumb-debug's.
 ---
 
 # Plumb: operate

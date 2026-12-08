@@ -25,9 +25,14 @@ before counting the format. Per sample, then per case, model and arm as k of n:
 - bar: every measure counted for the sample passes; the share of samples meeting it is the bar's pass rate
   (ADR 32)
 
+Then, for each case and model sampled under two or more arms, each measure's counts in each pair of arms with
+the two-sided p of Fisher's exact test: a difference is called changed only where p < 0.05. With three runs an
+arm, even 0 of 3 against 3 of 3 gives p = 0.1, so it reads as unproven, never as a change.
+
   python3 plumb/evals/_samples/measure.py <sample.md>...
 """
 import json
+import math
 import os
 import re
 import subprocess
@@ -139,6 +144,40 @@ def measure(text, trace=None):
     return m
 
 
+def fisher(k1, n1, k2, n2):
+    """Two-sided p of Fisher's exact test on k1 of n1 against k2 of n2: the chance, with the margins fixed, of
+    a table no more likely than the one seen."""
+    total, hits = n1 + n2, k1 + k2
+
+    def chance(k):
+        return math.comb(n1, k) * math.comb(n2, hits - k) / math.comb(total, hits)
+    seen = chance(k1)
+    return min(1.0, sum(chance(k) for k in range(max(0, hits - n2), min(hits, n1) + 1)
+                        if chance(k) <= seen * (1 + 1e-9)))
+
+
+def differences(rows):
+    """Lines comparing each pair of arms of one case and model, measure by measure. A row's key ends
+    `<model>-<arm>`; the arm is its last hyphened word."""
+    groups = {}
+    for key, checks in rows.items():
+        stem, _, arm = key.rpartition("-")
+        groups.setdefault(stem, {})[arm] = checks
+    out = []
+    for stem, arms in sorted(groups.items()):
+        names = sorted(arms)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                for k in arms[a]:
+                    if k not in arms[b]:
+                        continue
+                    x, y = arms[a][k], arms[b][k]
+                    p = fisher(sum(x), len(x), sum(y), len(y))
+                    verdict = "changed" if p < 0.05 else "same" if sum(x) * len(y) == sum(y) * len(x) else "unproven"
+                    out.append(f"{stem}\t{k}\t{a} {sum(x)}/{len(x)}\t{b} {sum(y)}/{len(y)}\tp={p:.3f}\t{verdict}")
+    return out
+
+
 def main(paths):
     rows = {}
     for path in paths:
@@ -154,6 +193,10 @@ def main(paths):
     print()
     for key, checks in sorted(rows.items()):
         print(key + "\t" + "\t".join(f"{k} {sum(v)}/{len(v)}" for k, v in checks.items()))
+    diffs = differences(rows)
+    if diffs:
+        print()
+        print("\n".join(diffs))
 
 
 if __name__ == "__main__":

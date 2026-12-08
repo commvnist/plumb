@@ -22,6 +22,9 @@ if [ -z "$reply" ]; then
   # The text of the last assistant entry that has any.
   reply=$(grep '"type":"assistant"' "$transcript" | grep '"type":"text"' | tail -n 1 \
     | grep -Eo '"text" *: *"([^"\\]|\\.)*"')
+  # Copilot CLI's events: the last assistant.message whose content holds text, its first content field.
+  [ -n "$reply" ] || reply=$(grep '"type":"assistant.message"' "$transcript" | grep -Ev '"content" *: *""' | tail -n 1 \
+    | grep -Eo '"content" *: *"([^"\\]|\\.)*"' | head -n 1)
 fi
 
 # The same credit check-commit.sh applies to a commit (scripts/test_check_reply.py holds the two equal), on text
@@ -57,6 +60,7 @@ HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Revie
 . "$(dirname "$0")/menu.sh"
 . "$(dirname "$0")/rules.sh"
 . "$(dirname "$0")/outward.sh"
+. "$(dirname "$0")/evidence.sh"
 cwd=$(printf '%s' "$input" | grep -Eo '"cwd" *: *"([^"\\]|\\.)*"' | head -n 1 | sed 's/.*: *"//; s/"$//')
 # A project or operator that keeps the credit says so by the line rules.sh reads (README, "Keeping an AI credit").
 [ -n "$credit" ] && instructed "${cwd:-.}" "$transcript" 'plumb attribution: *keep' && credit=""
@@ -194,37 +198,30 @@ if [ -n "${governed:-}" ]; then
                   close_item(); id = substr(line, RSTART, RLENGTH); gsub(/[^D0-9]/, "", id) }
                 text = text " " line }
       END { close_item() }')
-  # Each run under Verified is one this session made: its command is among the session's own tool calls. A
-  # result quoted from memory, or a run rewritten after the fact, is a claim no skeptic can repeat as given.
-  # Only a run quoted as a command with a space in it is judged (a read's file:line is not a run), and only where
-  # the transcript holds the session's tool calls in a layout read here (Claude Code's tool_use, Codex's
-  # function_call); a line naming the record or an earlier session cites a run made before this one.
-  unran=""
-  if [ -r "$transcript" ]; then
-    ran=$(grep -E '"type":"tool_use"|"type":"function_call"|"function_call"' "$transcript" \
-      | grep -Eo '"(command|cmd|arguments)" *: *("([^"\\]|\\.)*"|\[[^]]*\])' | tr -cd '[:alnum:]\n' | tr 'A-Z' 'a-z' | tr -d '\n')
-    # The commands go to awk by file: one -v argument past the kernel's limit for one argument (128 KB on
-    # Linux), which a long session reaches, would stop awk and pass every run unchecked.
-    ranfile=$(mktemp 2>/dev/null) || ranfile=""
-    if [ -n "$ran" ] && [ -n "$ranfile" ] && printf '%s\n' "$ran" > "$ranfile"; then
-      unran=$(printf '%s\n' "$prose" | awk -v f="$ranfile" 'BEGIN { while ((getline l < f) > 0) ran = ran l }
-          /^- \*\*[^*]+:\*\*/ { verified = ($0 ~ /^- \*\*Verified:\*\*/) }
-          verified && match($0, /(^|[[:space:]])V[0-9]+[.:]/) && $0 !~ /[Rr]ecord|earlier session|previous session|[Aa]uditor|agent.s run/ {
-            id = substr($0, RSTART, RLENGTH); gsub(/[^V0-9]/, "", id)
-            rest = $0; cmd = ""
-            while (match(rest, /`[^`]+`/)) { span = substr(rest, RSTART + 1, RLENGTH - 2); rest = substr(rest, RSTART + RLENGTH)
-                                              if (span ~ / /) { cmd = span; break } }
-            if (cmd == "") next
-            sub(/[[:space:]]+(>|2>|>>)[[:space:]].*$/, "", cmd); sub(/;[[:space:]]*echo[[:space:]].*$/, "", cmd)
-            key = tolower(cmd); gsub(/[^[:alnum:]]/, "", key); key = substr(key, 1, 40)
-            if (length(key) >= 12 && index(ran, key) == 0) printf "%s%s", (n++ ? ", " : ""), id }')
+  # Each run under Verified is one this session made, quoted in its own words, on the code as it stands, and
+  # each letter or line the reply cites resolves (evidence.sh, ev_judge). A result quoted from memory, a run
+  # rewritten after the fact, a count paraphrased from a compaction's summary, a test run from before the last
+  # edit, or a citation of a run or line that doesn't exist is a claim no skeptic can repeat as given.
+  unran="" misquoted="" stale="" dangling="" badline=""
+  if [ -r "$transcript" ] && evdir=$(mktemp -d 2>/dev/null); then
+    ev_read "$transcript" "${cwd:-}" "$evdir"
+    if grep -Eq '"type":"(assistant|function_call|assistant.message)"' "$transcript"; then
+      judged=$(printf '%s\n' "$prose" | ev_judge "$evdir" "${cwd:-}")
+      list() { printf '%s\n' "$judged" | awk -F '\t' -v k="$1" '$1 == k { printf "%s%s", (n++ ? ", " : ""), $2 }'; }
+      unran=$(list unran) misquoted=$(list result) stale=$(list stale) dangling=$(list dangling) badline=$(list line)
+      # A review the session started before its last write judged another tree: plumb-build's step 7 reviews
+      # the change as it is reported, so a later edit needs another round (a message to the same reviewer).
+      if [ -z "$unreviewed" ] && [ -n "$wrote" ]; then
+        set -- $(ev_since "$evdir")
+        [ "$3" -gt 0 ] && [ "$1" -gt "$3" ] && unreviewed=stale
+      fi
     fi
-    [ -n "$ranfile" ] && rm -f "$ranfile"
+    rm -rf "$evdir"
   fi
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
 # for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
-[ -n "$credit$label$order$menu$crowded$trailing$unreviewed$leak$uncited$unran" ] || exit 0
+[ -n "$credit$label$order$menu$crowded$trailing$unreviewed$leak$uncited$unran$misquoted$stale$dangling$badline" ] || exit 0
 
 again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
@@ -240,9 +237,14 @@ if [ -n "$menu" ]; then
 fi
 [ -n "$crowded" ] && reason="${reason:+$reason }plumb: this reply's $crowded line runs several numbered items in one line; the charter's Form nests each item under its line, one per line, so a reader scanning the menu sees every number."
 [ -n "$label$order$menu$crowded$trailing" ] && reason="$reason Then $again, $except."
+[ "$unreviewed" = stale ] && reason="${reason:+$reason }plumb: this session changed files after the last review round started, so the review judged an earlier tree; plumb-build's step 7 reviews the change as reported. Send the reviewer the new state for another round, report its verdict on this tree, then send the reply again with only that changed." && unreviewed=""
 [ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set, the host refused the start, or this session can start no agent: then name that case under Reviewed, quote a refusal under Verified, and send the reply again with nothing else changed."
 [ -n "$uncited" ] && reason="${reason:+$reason }plumb: Decided $uncited says no evidence for what decided it. Each fact a choice rests on (what an option would cost, what the code already has) is cited by the run that showed it (its V-letter) or the read (file:line); where no fact decided it, say it is a preference and why. A fact never checked is checked now, or the choice is held under Waiting on. Then $again, $except."
 [ -n "$unran" ] && reason="${reason:+$reason }plumb: Verified $unran quotes a command this session never ran. Quote each run exactly as it was made, run it now if it backs a claim, or move its claim under Unchecked; a run made in an earlier session names the record it comes from. Then $again, $except."
+[ -n "$misquoted" ] && reason="${reason:+$reason }plumb: Verified $misquoted quotes a result that the run did not print: no part of it is in the session's tool output word for word, or it names an exit status its call did not end with. Quote each result in the run's own words, as its output shows it now (a summary's account of a run is not its result), run it again if its output is gone, or move the claim under Unchecked. Then $again, $except."
+[ -n "$stale" ] && reason="${reason:+$reason }plumb: Verified $stale quotes a check run made before this session's last change to the code, so it shows the code as it was, not as it stands. Run it again on the code now and quote that run, or say what earlier state it ran on (a wrong version, an earlier commit) if that is the claim. Then $again, $except."
+[ -n "$dangling" ] && reason="${reason:+$reason }plumb: this reply cites $dangling, which no line under its Verified defines. Cite each run by a letter Verified lists, add the run it means, or cite the read by file:line. Then $again, $except."
+[ -n "$badline" ] && reason="${reason:+$reason }plumb: this reply cites $badline, a line past the end of that file as it stands. Cite the line the claim rests on, read now. Then $again, $except."
 [ -n "$leak" ] && reason="${reason:+$reason }plumb: text quoted here to be committed or posted carries $leak, which only this reply and its record hold; readers of the artifact never see them. State each run as a command they can paste with its result, and each choice in plain words, as plumb-ship says, unless the quoted text is not meant to leave this session. Then $again, $except."
 [ -n "$credit" ] && reason="${reason:+$reason }plumb: quoted text in this reply, meant to be committed or posted, credits an AI tool (a co-author, generated-by or session line). Charter rule 16 holds for text the operator will paste as for a commit, unless the operator's own words or the project's rules asked for it (a tool's own attribution setting or reminder is not that ask): $again, that line gone from the quoted text, since a host that keeps only the last reply (a headless run) would otherwise lose the rest."
 printf '{"decision":"block","reason":"%s"}\n' "$reason"

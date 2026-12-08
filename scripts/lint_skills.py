@@ -1,7 +1,9 @@
 """Static checks on plumb's skill, agent and hook texts: the part of the eval gate that costs no tokens.
 
 - Frontmatter: each skill and agent names itself as its folder or file does, and has a description of at most
-  1,024 characters (the longest a host is required to read).
+  1,024 characters (the longest a host is required to read). A plain value holding ": " or " #" is no valid YAML
+  (a mapping inside a value, or a comment): Copilot CLI parses the frontmatter strictly and skips the file, which
+  kept every plumb skill out of Copilot until 8.1.0; such a value goes in a `|` block.
 - Names: every plumb-x the texts mention is a skill or an agent, so a pointer can't send the agent nowhere.
 - Map: hooks/session-start.md, the router every host delivers whole, names every skill once as a phase's skill
   (after a colon), followed by "with" and exactly the skills its opening load line loads with it, so the agent
@@ -173,6 +175,12 @@ def check(found, routing=None):
         if not path.startswith("hooks/"):
             if fields.get("name") != own:
                 errors.append(f"{path}: frontmatter name is {fields.get('name')!r}, expected {own!r}")
+            head = text[4:].partition("\n---\n")[0] if text.startswith("---\n") else ""
+            for line in head.splitlines():
+                m = re.match(r"^([\w-]+):\s+(.*)$", line)
+                if m and m.group(2)[:1] not in "|>\"'[{" and re.search(r": | #", m.group(2)):
+                    errors.append(f"{path}: frontmatter {m.group(1)} is a plain value holding ': ' or ' #', "
+                                  "which strict YAML rejects; put it in a `|` block")
             description = fields.get("description", "")
             if not description:
                 errors.append(f"{path}: no description in its frontmatter")

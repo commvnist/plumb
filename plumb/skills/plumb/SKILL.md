@@ -1,6 +1,7 @@
 ---
 name: plumb
-description: Load first on any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining or retiring software, or reporting on it), and when the user says "plumb": the engineering charter every plumb skill applies, its rules and its report.
+description: |
+  Load first on any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining or retiring software, or reporting on it), and when the user says "plumb": the engineering charter every plumb skill applies, its rules and its report.
 ---
 
 # Plumb

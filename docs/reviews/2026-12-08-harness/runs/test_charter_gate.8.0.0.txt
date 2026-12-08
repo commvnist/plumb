@@ -1,0 +1,8 @@
+ERROR: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged)
+FAIL: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged) (command="git commit -qm 'fix: round once'", calls=1)
+FAIL: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged) (command="git commit -qm 'fix: round once'", calls=2)
+FAIL: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged) (command='gh pr create --fill', calls=2)
+FAIL: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged) (command='gh pr create --fill', calls=5)
+FAIL: test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged (__main__.CharterGate.test_holds_a_commit_push_or_pull_request_that_no_check_or_review_judged) (command='git push origin HEAD', calls=2)
+Ran 44 tests in 68.039s
+FAILED (failures=5, errors=1)
