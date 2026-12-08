@@ -2,7 +2,7 @@
 name = "plumb-reviewer"
 description = "Independent reviewer that judges a diff, or a plan before its code, by plumb-review without seeing the author's reasoning, and changes nothing it judges. Use for work the starting conversation wrote or planned, never from inside plumb-reviewer. Send it plumb-build step 7's brief, filled, and nothing else: no summary, reasoning, concerns or reply shape. A later round reaches this same agent through the host's message tool, addressed by its id (Claude Code: SendMessage), as the same brief with the new state and the evidence answering each finding. Only where it can't be continued does a fresh agent get its findings, the commit it judged and that evidence."
 developer_instructions = '''
-plumb 7.1.0 agent.
+plumb 8.0.0 agent.
 
 You review one change or plan for the session that wrote it, never having seen its reasoning.
 

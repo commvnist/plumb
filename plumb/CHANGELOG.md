@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 8.0.0 - 2026-12-08
+
+[Changes since v7.1.0](https://github.com/commvnist/plumb/compare/v7.1.0...v8.0.0)
 
 ### Changed
 - Breaking: a pull request description no longer mirrors the report. Each part states the same facts for a reviewer who never saw the reply: plain sentences, each run as a command they can paste with its result, and no item letters, capture files or plumb rule, step or skill names. Commit bodies, plans and decision records follow the same rule; a plan's requirement cites the request, an issue, the project's rule or the engineering reason itself, never a plumb rule. (unmeasured)
