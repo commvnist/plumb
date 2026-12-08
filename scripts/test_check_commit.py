@@ -188,6 +188,8 @@ class CheckCommit(unittest.TestCase):
             ("feat: add tax\n\nmake test > /tmp/o 2>&1; echo \"exit=$?\" shows exit=0.", "output-capture form"),
             ("feat: add tax\n\nInputs are refused at the boundary, as charter rule 7 says.", "charter rule 7"),
             ("feat: add tax\n\nThe plumb-reviewer agent approved it.", "plumb-reviewer"),
+            ("feat: add tax\n\nEach module was searched first (build 1.1).", "(build 1.1)"),
+            ("feat: add tax\n\nBuilt on Python (3.12); the build 4.6 toolchain is unchanged.", None),
             ("feat: add tax\n\nThe V2 API returns totals with tax.", None),
             ("feat: add tax\n\nA1 paper sizes are unaffected; the plumbing rules stay.", None),
         ]

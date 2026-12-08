@@ -19,51 +19,51 @@ Read a file beside this one whole as soon as the work is known to need it:
 ## Steps
 
 1. **Decide whether a test should exist.** Write one where someone relies on the behaviour, a realistic fault in it can be named, and nothing else would catch that fault. "Add tests" asks for those tests, not for coverage, so say in one line what you left untested and why.
-   - Where the project has a coverage tool, run it on the changed lines. Test each changed branch no test executes, or list it under Unchecked.
-   - A coverage figure is never the goal, nor evidence that a test is good.
+   - 1.1 Where the project has a coverage tool, run it on the changed lines. Test each changed branch no test executes, or list it under Unchecked.
+   - 1.2 A coverage figure is never the goal, nor evidence that a test is good.
 
 2. **Settle the behaviour before the code.** Write the expected outcome for each class of input the code treats differently. Include the classes the domain's rules make, and each property the request, docs or contract state (a rounding mode, which side of a limit is inclusive, a refusal), each listed with the wrong version that lacks only it.
-   - Take the domain's classes from the rule that governs it (a skipped local hour, a locale's plural forms, a currency's minor unit), not from an example.
-   - Settle each class those leave open (an empty list, a value at a limit) now. Existing code keeps its current outcome, error type included, unless the request changes it. In new code, record the choice under Decided or Assumed.
-   - Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output, except in a characterization test (data.md).
-   - Where the code and its stated behaviour disagree, say so. Change the statement only by a choice under Decided or a yes.
+   - 2.1 Take the domain's classes from the rule that governs it (a skipped local hour, a locale's plural forms, a currency's minor unit), not from an example.
+   - 2.2 Settle each class those leave open (an empty list, a value at a limit) now. Existing code keeps its current outcome, error type included, unless the request changes it. In new code, record the choice under Decided or Assumed.
+   - 2.3 Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output, except in a characterization test (data.md).
+   - 2.4 Where the code and its stated behaviour disagree, say so. Change the statement only by a choice under Decided or a yes.
 
 3. **Choose the cases.** A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
-   - Cover each class and the edges between them: none, one, the limit, one past it, the largest the code will meet. Cover each error the contract names.
-   - Where a property holds for every input (a round trip, a parser that never crashes) and the project has a property-based or fuzz tool, state it with that tool. Explore apart from the gating suite, reporting budget and seed. The gating suite replays fixed seeds plus each failing input found, reduced to a named case.
+   - 3.1 Cover each class and the edges between them: none, one, the limit, one past it, the largest the code will meet. Cover each error the contract names.
+   - 3.2 Where a property holds for every input (a round trip, a parser that never crashes) and the project has a property-based or fuzz tool, state it with that tool. Explore apart from the gating suite, reporting budget and seed. The gating suite replays fixed seeds plus each failing input found, reduced to a named case.
 
 4. **Choose the level and the collaborators.** Test through the public surface, at the lowest level that can show the fault.
-   - Use the real collaborator where it is fast and deterministic, else a fake its maker or the project supplies, else a stub of a unit the project owns.
-   - Assert on an interaction only where no state can show the outcome.
-   - Never mock a part the project doesn't own (a database engine, a remote protocol) at its own interface. Use the real thing, started and removed by the test, its maker's fake, or a stand-in that speaks its protocol. A stand-in a failure-path test uses must go slow, fail and become unreachable on demand.
-   - Check a fake the project writes against the real thing: run the fake's own tests against the real implementation too. Where the real side is another team's service, use a consumer contract that its provider verifies in its own pipeline.
-   - Write an end-to-end test only for a path users take whose fault no lower level can show.
+   - 4.1 Use the real collaborator where it is fast and deterministic, else a fake its maker or the project supplies, else a stub of a unit the project owns.
+   - 4.2 Assert on an interaction only where no state can show the outcome.
+   - 4.3 Never mock a part the project doesn't own (a database engine, a remote protocol) at its own interface. Use the real thing, started and removed by the test, its maker's fake, or a stand-in that speaks its protocol. A stand-in a failure-path test uses must go slow, fail and become unreachable on demand.
+   - 4.4 Check a fake the project writes against the real thing: run the fake's own tests against the real implementation too. Where the real side is another team's service, use a consumer contract that its provider verifies in its own pipeline.
+   - 4.5 Write an end-to-end test only for a path users take whose fault no lower level can show.
 
 5. **Write it so it controls its outcome.** A test is named for the behaviour and condition, so a failure reads as a sentence. Show in the test the data its outcome depends on.
-   - Cases that differ only by data share one table, each row reported as its own case.
-   - Inject or seed the clock and randomness, and print the seed on failure.
-   - Wait on a condition with a bound, never a fixed delay.
-   - Assert only what the contract fixes. Compare an unordered result as unordered, a number within the contract's tolerance, and an error by its type unless its wording is the contract.
-   - The test sets up and removes its own state. It passes alone, in any order and in parallel, and reaches nothing it didn't start.
+   - 5.1 Cases that differ only by data share one table, each row reported as its own case.
+   - 5.2 Inject or seed the clock and randomness, and print the seed on failure.
+   - 5.3 Wait on a condition with a bound, never a fixed delay.
+   - 5.4 Assert only what the contract fixes. Compare an unordered result as unordered, a number within the contract's tolerance, and an error by its type unless its wording is the contract.
+   - 5.5 The test sets up and removes its own state. It passes alone, in any order and in parallel, and reaches nothing it didn't start.
 
 6. **See it fail, then pass.** Prove the test against each property it is said to cover, as Proof below says.
 
 7. **Run it where it will run.** Run the test with the project's own test command on the state that goes to review, and show it ran by its name or a risen count.
-   - A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times, capped at a run budget named under Decided (what fits the host's command time limit, say). Report the bound reached: zero failures in N runs put the rate below 3/N at 95% confidence. Put any gap between 3/N and the target under Unchecked.
-   - Until a test has failed as step 6 says and passed here, it is unfinished. Make it fail or remove it; never list it under Unchecked.
+   - 7.1 A test whose outcome can depend on time, order or shared state also runs alone and shuffled, repeated by its id. Take the target flake rate from the suite's flake budget divided by its test count, else name the target chosen under Decided. Run N = 3/target times, capped at a run budget named under Decided (what fits the host's command time limit, say). Report the bound reached: zero failures in N runs put the rate below 3/N at 95% confidence. Put any gap between 3/N and the target under Unchecked.
+   - 7.2 Until a test has failed as step 6 says and passed here, it is unfinished. Make it fail or remove it; never list it under Unchecked.
 
 ## Proof
 
 **Red before green is the default.** See the test fail on its own assertion for the reason the fault gives, then pass with the change.
-- For a fix, the wrong version is the code before the fix, run in a scratch copy.
-- For new behaviour, run the test against the final signature with a stub body, or against the code before the change. A red run on a stub shows only that the test calls the code, never which property it checks.
-- The failure must be the fault: an assertion showing expected and actual values, or the fault's own error raised by the call under test. An import error or a broken fixture shows only that the test calls the code.
+1. For a fix, the wrong version is the code before the fix, run in a scratch copy.
+2. For new behaviour, run the test against the final signature with a stub body, or against the code before the change. A red run on a stub shows only that the test calls the code, never which property it checks.
+3. The failure must be the fault: an assertion showing expected and actual values, or the fault's own error raised by the call under test. An import error or a broken fixture shows only that the test calls the code.
 
 **Make one wrong version by hand for each property step 2 lists** that the red run can't tell apart from the right one:
-- the red run was on a stub, which lacks every property at once;
-- the code before the change already passes (a guard against a fix too broad, a refusal kept, behaviour pinned before a refactor);
-- the test is said to cover a property the red run didn't break (the inclusive side of a limit, an order);
-- the test guards a refusal at a trust boundary, or an invariant under concurrency.
+4. the red run was on a stub, which lacks every property at once;
+5. the code before the change already passes (a guard against a fix too broad, a refusal kept, behaviour pinned before a refactor);
+6. the test is said to cover a property the red run didn't break (the inclusive side of a limit, an order);
+7. the test guards a refusal at a trust boundary, or an invariant under concurrency.
 
 Make each the smallest realistic edit that lacks only that property, never code deleted or bypassed, except a concurrency mechanism as failure.md says. A test is said to cover a property only where that property's wrong version failed it on that property's assertion, never by an incidental error. A fix whose code before the fix lacks only the one property it restores needs no other wrong version.
 

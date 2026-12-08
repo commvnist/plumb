@@ -419,7 +419,7 @@ class CheckReply(unittest.TestCase):
 
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
-            line = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
+            line = re.search(r"(?:- |\d+\. )\*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
         charter = set(line.split(", "))
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))

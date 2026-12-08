@@ -35,7 +35,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "..", "..", "skills", "plumb", "SKILL.md")) as f:
-    ORDER = re.search(r"- \*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1).split(", ")
+    ORDER = re.search(r"(?:- |\d+\. )\*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1).split(", ")
 LABEL = "|".join(re.escape(x) for x in sorted(ORDER, key=len, reverse=True))
 TOOL = r"claude|anthropic|openai|codex|copilot|gemini|cursor|chatgpt"
 OUTWARD = os.path.join(HERE, "..", "..", "hooks", "outward.sh")

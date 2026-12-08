@@ -1,16 +1,18 @@
 # Sourced by check-commit.sh and check-reply.sh. Text that leaves the session (a commit message, a pull request,
 # review or issue body, a comment) is read by people who never saw the operator's reply, so it carries none of
-# plumb's internal record: plumb's rule, step, skill and agent names, the report's item letters (V1, RV2, D1, A3) and the evidence form's capture of a run's
-# output to a scratch file (`> /tmp/out 2>&1; echo "exit=$?"`). Those name things only the session's reply and
-# record hold, so a reader of the artifact can't follow them (ADR 31).
+# plumb's internal record: plumb's rule, step, skill and agent names and numbers, the report's item letters
+# (V1, RV2, D1, A3) and the evidence form's capture of a run's output to a scratch file
+# (`> /tmp/out 2>&1; echo "exit=$?"`). Those name things only the session's reply and record hold, so a reader
+# of the artifact can't follow them (ADR 31).
 
 # An item letter opening a line or a list item, as the report's lines number them: "- V2. `make test` → …",
 # "D1. Share the rule: …", "RV3: …". A letter inside running text ("the V2 API") is no item and passes.
 INTERNAL_ITEM='^[[:space:]]*([-*+][[:space:]]+)?(R?V|D|A)[0-9]+[.:)]([[:space:]]|$)'
-# plumb's own names: a charter rule or a skill's step by number, a skill or agent by name. An artifact in another
+# plumb's own names: a charter rule or a skill's step by number, an item cited as the report cites it for the
+# operator ("(build 4.6)", "(charter 16)"), a skill or agent by name. An artifact in another
 # project states the engineering reason itself, with its published source where it has one, since its readers
 # have no plumb to look the rule up in. Plumb's own repository writes about these names, so its text is exempt.
-INTERNAL_NAME='(charter.{0,3} rules? [0-9]+|plumb-(plan|build|test|review|ship|debug|refactor|docs|explain|jira|operate|audit|auto)([^[:alnum:]-]|$)|plumb-(reviewer|scout|auditor)([^[:alnum:]-]|$)|plumb.{0,3}s (charter|rules?|skills?)([^[:alnum:]]|$))'
+INTERNAL_NAME='(charter.{0,3} rules? [0-9]+|\((charter|plan|build|test|review|ship|debug|refactor|docs|explain|jira|operate|audit|auto) [0-9]+(\.[0-9]+)?\)|plumb-(plan|build|test|review|ship|debug|refactor|docs|explain|jira|operate|audit|auto)([^[:alnum:]-]|$)|plumb-(reviewer|scout|auditor)([^[:alnum:]-]|$)|plumb.{0,3}s (charter|rules?|skills?)([^[:alnum:]]|$))'
 # The evidence form's status capture, `echo "exit=$?"`, in any quoting, escaped as JSON or not.
 INTERNAL_CAPTURE='echo[[:space:]]+[\\"'"'"']*exit=\$\?'
 

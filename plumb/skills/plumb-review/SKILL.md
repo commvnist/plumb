@@ -14,71 +14,71 @@ A review changes nothing it judges. Work you wrote or planned in this conversati
 ## Steps
 
 1. **Learn the intent.** Read the request and what it points to (the operator's words, the issue, the plan). Write your reading of what the change is for before reading its description and commit messages, then judge those against it. A change that delivers something else fails correctness.
-   - Before reading the diff, write how you would meet that intent: the lowest rung of charter rule 4 that works, and the code you would reuse, with the searches that found it (plumb-build's step 1). Step 5's Design judges the change against it.
+   - 1.1 Before reading the diff, write how you would meet that intent: the lowest rung of charter rule 4 that works, and the code you would reuse, with the searches that found it (plumb-build's step 1). Step 5's Design judges the change against it.
 2. **Read the whole diff, then what it touches.** Choose the depth first, by Depth below. Read every changed line, then find by search each caller, test and setting of every changed name.
-   - A verdict covers only what was read whole. Judge a change too large for one sitting area by area along the code's boundaries, naming each area.
-   - Judge the design before the lines. Where the design blocks, the review is that finding; code a redesign would replace gets no line findings.
+   - 2.1 A verdict covers only what was read whole. Judge a change too large for one sitting area by area along the code's boundaries, naming each area.
+   - 2.2 Judge the design before the lines. Where the design blocks, the review is that finding; code a redesign would replace gets no line findings.
 3. **Read what was said before.** Mark each earlier finding and each open thread on the change withdrawn, citing the fix or evidence, or standing, with why.
-   - A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
-   - Where the old commit can't be fetched, run a full round and say so in the first sentence.
-   - Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
-   - Mark for the operator, with both sides' evidence, each finding that outlived the round after the one that raised it, and each Blocking finding raised from round 3 on against code an earlier fix added. The author puts these under Waiting on. Round 3 is the last.
+   - 3.1 A later round judges only what changed since the commit last judged, and what that touches. After a rebase, get that diff with `git range-diff <old base>..<old commit> <new base>..<head>`, never by diffing the two heads.
+   - 3.2 Where the old commit can't be fetched, run a full round and say so in the first sentence.
+   - 3.3 Raise a new finding on code an earlier round passed only if it is Blocking, saying why it was missed.
+   - 3.4 Mark for the operator, with both sides' evidence, each finding that outlived the round after the one that raised it, and each Blocking finding raised from round 3 on against code an earlier fix added. The author puts these under Waiting on. Round 3 is the last.
 4. **Run the project's checks.** Run nothing before the charter's rule on unvetted code allows it; until then, what only a run would show goes under Unchecked.
-   - Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds and removed (`git worktree remove --force`) once no round follows. Never write to the checkout you were given, which may hold the author's uncommitted work.
-   - For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
-   - Install what the runs need by the project's own command from the base branch's lockfile. Install a package the diff adds with install scripts off, else hold it as unvetted and put what needs it under Unchecked. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
-   - Name under Unchecked what still differs from the author's setup.
-   - Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
-   - Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
+   - 4.1 Run in a scratch worktree of the commit judged (`git worktree add --detach`), kept across rounds and removed (`git worktree remove --force`) once no round follows. Never write to the checkout you were given, which may hold the author's uncommitted work.
+   - 4.2 For a patch (`Judge: patch <file> on <commit>`), copy that commit's tree to a scratch directory (`git archive <commit> | tar -x -C <dir>`) and run `git apply <file>` inside it.
+   - 4.3 Install what the runs need by the project's own command from the base branch's lockfile. Install a package the diff adds with install scripts off, else hold it as unvetted and put what needs it under Unchecked. At Light depth, install only what the checks over the touched files use, and nothing where they use nothing installed.
+   - 4.4 Name under Unchecked what still differs from the author's setup.
+   - 4.5 Repeat the run behind each claim the verdict rests on, and each new test's wrong-version run.
+   - 4.6 Make each finding happen, and try its fix, in the worktree. A defect you can neither make happen nor trace from where its input enters is a question, never Blocking.
 5. **Judge in order:** design, correctness, safety, proof, simplicity and scope, then the record.
-   - **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records. Look across the whole project and the dependencies it already requires, by behaviour as well as by name, for logic the change adds that already exists; a copy of it, or new code where a lower rung of charter rule 4 would do, is a finding.
-   - **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
-   - **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
-   - **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, and each fact the change states (in its commit messages, description, comments, docs and drafted lines), by a read or run of your own; one none confirms is a finding. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
-   - **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
-   - **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name, or names on a fact it cites no run or read for, is a finding. So is text others will read (a commit, a description, a decision record, a comment) that cites plumb's rules, steps, skills or report items, or points into a reply or record its readers never see.
-   - Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
+   - 5.1 **Design:** whether it belongs here, at this layer, now, and agrees with the project's decision records. Look across the whole project and the dependencies it already requires, by behaviour as well as by name, for logic the change adds that already exists; a copy of it, or new code where a lower rung of charter rule 4 would do, is a finding.
+   - 5.2 **Correctness:** what each class of input must get (plumb-test), judged against step 1's intent.
+   - 5.3 **Safety:** each input traced from where it enters (charter rules 7, 10 and 17). In a planned change to live infrastructure, each replacement or destruction of stored data is a finding unless the request asks for it. A change that adds or alters a `plumb agents:` line is Blocking, since it sets its own review. An added executable hook, server or line steering later sessions, in a file Depth names as steering, is a finding.
+   - 5.4 **Proof:** each claim against its run, each test against a wrong version (charter rules 11 to 15). Check each fact a choice rests on, such as what a rejected option would cost, and each fact the change states (in its commit messages, description, comments, docs and drafted lines), by a read or run of your own; one none confirms is a finding. An assertion on more than the contract fixes (exact wording, a whole object, an order or a float value the contract leaves open) is a proof finding.
+   - 5.5 **Simplicity and scope:** charter rules 1 to 6, 8 and 9.
+   - 5.6 **Record:** commit messages, description and changelog. A choice the change makes that its record doesn't name, or names on a fact it cites no run or read for, is a finding. So is text others will read (a commit, a description, a decision record, a comment) that cites plumb's rules, steps, skills or report items, or points into a reply or record its readers never see.
+   - 5.7 Judge a plan by plumb-plan: whether it solves the stated problem, its decisions against their drivers, what can go wrong, a check for every outcome, then the order of its steps.
 6. **Grade and write each finding.** Grade each by Grades and write it in the finding form. Rank each line by harm: who meets the failure, how many, how badly, and how easily it is reached.
 
 ## Depth
 
 Take the deepest level that matches anything the change touches; when unsure, the deeper. Name the level and its reason in the Verdict line.
 
-- **Light.** The change touches nothing that runs (docs, comments). Cover the diff, what links to it, the checks over the touched files, each claim's run and step 5's Design.
-- **Standard.** The change touches code that runs, with no Deep trigger. Cover every step in full: each class of input at each changed function, and each new test's wrong-version run.
-- **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. A change to files that run code or steer later sessions once checked out is Deep too: CLAUDE.md, AGENTS.md, host settings that hold hooks, MCP server configuration, `.envrc` and the like. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
+1. **Light.** The change touches nothing that runs (docs, comments). Cover the diff, what links to it, the checks over the touched files, each claim's run and step 5's Design.
+2. **Standard.** The change touches code that runs, with no Deep trigger. Cover every step in full: each class of input at each changed function, and each new test's wrong-version run.
+3. **Deep.** The change touches a trust boundary (authentication, permissions, outside input, secrets), stored data or its shape, a published contract, concurrency, money, deploys, or anything without an undo. A change to files that run code or steer later sessions once checked out is Deep too: CLAUDE.md, AGENTS.md, host settings that hold hooks, MCP server configuration, `.envrc` and the like. Add each input traced from entry to use, and a wrong version of your own for each claimed property no run shows. Add partial failure, retries, rollback, and old and new versions running side by side.
 
 ## Grades
 
 A grade says what merging the commit judged would do. A style choice the project's rules don't settle is no finding.
 
-- **Blocking.** Merging it would cause a failure someone can meet: a wrong result, a crash, data lost or exposed, a security hole, a regression in what a caller already gets. Or it would ship a claim the verdict rests on that no run shows: a test passing on a wrong version, a fix or new outcome no test guards. The author fixes it before merge, or disproves it with a run or a line; the fix goes back for a round.
-- **Should fix.** Merging it would cause no failure now, but would make the next change costlier or likelier to break: copies that must change together, a misleading name or comment, a failure that would go unseen, a broken convention something depends on. The author fixes it in this change, or answers it with a checkable reason; approval does not wait for another look.
-- **Suggestion.** Merging it would lose nothing the change promised: an improvement beyond it, or a defect in code the change neither alters, copies nor newly reaches, marked (pre-existing) and offered as an issue. The author takes it or leaves it.
+1. **Blocking.** Merging it would cause a failure someone can meet: a wrong result, a crash, data lost or exposed, a security hole, a regression in what a caller already gets. Or it would ship a claim the verdict rests on that no run shows: a test passing on a wrong version, a fix or new outcome no test guards. The author fixes it before merge, or disproves it with a run or a line; the fix goes back for a round.
+2. **Should fix.** Merging it would cause no failure now, but would make the next change costlier or likelier to break: copies that must change together, a misleading name or comment, a failure that would go unseen, a broken convention something depends on. The author fixes it in this change, or answers it with a checkable reason; approval does not wait for another look.
+3. **Suggestion.** Merging it would lose nothing the change promised: an improvement beyond it, or a defect in code the change neither alters, copies nor newly reaches, marked (pre-existing) and offered as an issue. The author takes it or leaves it.
 
-- A defect counts even when only hostile input triggers it, or when the change copied it from existing code.
-- For input a sender not entitled to its effect can choose, how easily it is reached is what sending it takes, never how rarely honest use meets it.
-- Documenting or deferring a defect is no fix for it.
-- A question only the author or operator can answer goes under Waiting on, naming what its answer changes.
+4. A defect counts even when only hostile input triggers it, or when the change copied it from existing code.
+5. For input a sender not entitled to its effect can choose, how easily it is reached is what sending it takes, never how rarely honest use meets it.
+6. Documenting or deferring a defect is no fix for it.
+7. A question only the author or operator can answer goes under Waiting on, naming what its answer changes.
 
 ## Finding form
 
 `<next n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
 
-- A file:line is the line as numbered at the commit judged: read it in that commit's worktree, or by `git grep -n <pattern> <commit>`. Never count it from a diff hunk or from another checkout.
-- A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
-- A finding that a test misses a fault (a weakened, removed or missing assertion) is shown by a run of a wrong version that the suite now passes.
-- A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
-- Answer each drafted claim sent with the brief under Verified by its letter: repeated, contradicted or untraced, with the run or the reason. A contradicted or untraced claim the verdict rests on is also Blocking.
+1. A file:line is the line as numbered at the commit judged: read it in that commit's worktree, or by `git grep -n <pattern> <commit>`. Never count it from a diff hunk or from another checkout.
+2. A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
+3. A finding that a test misses a fault (a weakened, removed or missing assertion) is shown by a run of a wrong version that the suite now passes.
+4. A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
+5. Answer each drafted claim sent with the brief under Verified by its letter: repeated, contradicted or untraced, with the run or the reason. A contradicted or untraced claim the verdict rests on is also Blocking.
 
 ## Posting
 
 Asking for a review is not asking to post it. Post only on a yes naming where, and only on the commit judged; if the head has moved, review what changed first.
 
-- Post the verdict as a comment, unless the operator, having read the review, says to approve or request changes.
-- Put each finding at its line, unnumbered, labelled in the project's convention, else Conventional Comments': Blocking `issue (blocking):`, Should fix `issue:`, Suggestion `suggestion (non-blocking):`, question `question:`. Give the fix as the host's suggested change where it replaces the lines commented on.
-- The body holds the reply's lines from Verdict to Suggestions, less Reviewed, each finding by location and one line, so the body alone is complete.
-- The yes to post is the last item under Waiting on, each line comment given whole under it.
+1. Post the verdict as a comment, unless the operator, having read the review, says to approve or request changes.
+2. Put each finding at its line, unnumbered, labelled in the project's convention, else Conventional Comments': Blocking `issue (blocking):`, Should fix `issue:`, Suggestion `suggestion (non-blocking):`, question `question:`. Give the fix as the host's suggested change where it replaces the lines commented on.
+3. The body holds the reply's lines from Verdict to Suggestions, less Reviewed, each finding by location and one line, so the body alone is complete.
+4. The yes to post is the last item under Waiting on, each line comment given whole under it.
 
 ## Report
 

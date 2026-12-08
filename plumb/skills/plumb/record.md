@@ -8,11 +8,11 @@ A wait on the operator starts a record only while the work's own steps are unfin
 
 ## Where it lives
 
-- Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on. Write the start time as `2026-12-06T10-00Z`, with no colon, so the name is valid on Windows too.
-- If the host refuses writes there, use `plumb/records/<repository folder>/<branch>/<start time, UTC>` under the operator's state directory (`${XDG_STATE_HOME:-$HOME/.local/state}`) instead. Never use the shared temporary directory, where another user can read the record or plant one.
-- In either place, create the `plumb` folder, its folders and the record under `umask 077` (folders mode 0700), so only the operator can read or write them. A later session's start reads no record from a folder another user or group could write, and says which folder it skipped; a default umask of 002 (Fedora, RHEL) makes every folder so.
-- Writing, updating and removing this file is part of the work and needs no yes. Change nothing else in that folder: other sessions keep their records there.
-- The first report after the record exists names its path under Done, so the operator can open it.
+1. Keep one file per piece of work at `plumb/<branch>/<start time, UTC>` in the repository's shared git directory (`git rev-parse --git-common-dir`). The branch is the one the work is committed on. Write the start time as `2026-12-06T10-00Z`, with no colon, so the name is valid on Windows too.
+2. If the host refuses writes there, use `plumb/records/<repository folder>/<branch>/<start time, UTC>` under the operator's state directory (`${XDG_STATE_HOME:-$HOME/.local/state}`) instead. Never use the shared temporary directory, where another user can read the record or plant one.
+3. In either place, create the `plumb` folder, its folders and the record under `umask 077` (folders mode 0700), so only the operator can read or write them. A later session's start reads no record from a folder another user or group could write, and says which folder it skipped; a default umask of 002 (Fedora, RHEL) makes every folder so.
+4. Writing, updating and removing this file is part of the work and needs no yes. Change nothing else in that folder: other sessions keep their records there.
+5. The first report after the record exists names its path under Done, so the operator can open it.
 
 ## What it holds
 
@@ -37,11 +37,11 @@ Open: <each Unchecked, Should fix and Suggestions item not yet filed or done, nu
 <time> yes: "<the operator's words>" for <the step>
 ```
 
-- Write the operator's later words into the log before acting on them.
-- Save each run's whole output in the record's folder (`<record>.d/`, made under the same umask), and log its file and sha256 beside its V-line, so the operator can read what it printed then. These files are the operator's: no commit, pull request or comment links them.
-- Add each run, review round, choice, assumption and yes at the next checkpoint.
-- When a later step overturns an entry, mark it `superseded by <entry>` where it stands. Never delete it.
-- Set `Status: reported` once the report is given. Work marked reported resumes only when the operator's words return to it.
+1. Write the operator's later words into the log before acting on them.
+2. Save each run's whole output in the record's folder (`<record>.d/`, made under the same umask), and log its file and sha256 beside its V-line, so the operator can read what it printed then. These files are the operator's: no commit, pull request or comment links them.
+3. Add each run, review round, choice, assumption and yes at the next checkpoint.
+4. When a later step overturns an entry, mark it `superseded by <entry>` where it stands. Never delete it.
+5. Set `Status: reported` once the report is given. Work marked reported resumes only when the operator's words return to it.
 
 ## After a compaction
 

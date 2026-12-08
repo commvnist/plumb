@@ -14,9 +14,9 @@ An explanation changes nothing, the working tree included. Run every test, scrip
 ## Steps
 
 1. **Take scope and depth from the question.**
-   - "How does this work" or "why": trace one case and give its reasons.
-   - "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run first the test command its contributors run. List the other checks its CI runs under Unchecked, with their commands. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
-   - A diff: give every changed file one line, saying what it changes in behaviour at file:line, or that it changes none. Then trace the case through the changed path before and after the diff.
+   - 1.1 "How does this work" or "why": trace one case and give its reasons.
+   - 1.2 "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run first the test command its contributors run. List the other checks its CI runs under Unchecked, with their commands. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
+   - 1.3 A diff: give every changed file one line, saying what it changes in behaviour at file:line, or that it changes none. Then trace the case through the changed path before and after the diff.
 2. **Read before explaining:** the code, and each place the project records reasons. That means its docs, contributing guide and decision records, the history and review threads of the lines traced, and your own earlier reports.
 3. **Trace one real case** by file:line, with the values it carries. Run it, then again where the path differs. Quote each run whole; save a script longer than one line beside the scratch copy and give it under its V line. A run given only by description is no evidence.
 4. **Give the reasons:** each choice, its alternative and what decided it, cited to the record, commit or review thread that states it; where no record does, the sentence `No record gives the reason (searched: <the places read>).` stands in its place. Then name the test or contract that pins the choice, at its file:line.

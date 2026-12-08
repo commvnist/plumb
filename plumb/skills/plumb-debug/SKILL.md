@@ -23,46 +23,46 @@ A fault has shipped once the faulty code is in a released version (a published r
 ## Steps
 
 1. **Reproduce.** Read what actually ran before reading any code as the cause: the version or digest, configuration, flags and input of the failing run, from what the system records.
-   - Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures. kinds.md gives the rate p that steps 2, 5 and 7 use, and the run budget it needs.
-   - Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
-   - For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
-   - Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
-   - State what the reported class of input should get, and what sets that (a spec, a doc, the last release). Where nothing does, record a choice under Decided, or ask where a wrong guess reaches users.
+   - 1.1 Reproduce the exact error. Measure an intermittent one as a rate, by one command that repeats the run and tallies runs and failures. kinds.md gives the rate p that steps 2, 5 and 7 use, and the run budget it needs.
+   - 1.2 Start each repeat from fresh state: a new process, with no cache, file or random seed carried over from the last one. The counts in steps 2, 5 and 7 hold only for repeats that fail independently.
+   - 1.3 For a failure seen in one environment only, halve over what differs from one where it passes: versions, configuration, data and its size, load, platform.
+   - 1.4 Reproduce outside any live system, from what it already records, with the failing input reduced (plumb-test's test data). A step on the live system (a replayed request, a raised log level, an attached debugger) is a change under plumb-operate, with its yes.
+   - 1.5 State what the reported class of input should get, and what sets that (a spec, a doc, the last release). Where nothing does, record a choice under Decided, or ask where a wrong guess reaches users.
 
 2. **Trace** backward from the symptom: the nearest state that passes (the default branch, an earlier commit) bounds the cause.
-   - Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
-   - Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at step 1's rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range. The whole search then misjudges a step under 1% of the time, at 95% confidence.
-   - Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
+   - 2.1 Halve what differs (commits, input, configuration). Where history bounds it, use `git bisect run`, its script exiting 125 for a commit that can't be tested.
+   - 2.2 Where the failure is a rate or a measurement, judge each commit by runs repeated as step 1's are, against a margin set on the two known ends. For a failure at step 1's rate p, call a commit good only after k clean runs, with (1−p)^k below 0.01 divided by log2 of the commits in range. The whole search then misjudges a step under 1% of the time, at 95% confidence.
+   - 2.3 Test each candidate cause alone, by a run whose outcome you predict first. Say what each run ruled out.
 
 3. **Name the cause** in one sentence. Confirm it by runs that differ only in it: with it the failure occurs, without it the failure doesn't, as often as step 1 showed. Put both runs under Verified.
-   - A change that only makes the failure go away (a delay, a retry, a different order) confirms nothing.
-   - If observing changes the failure's rate, that points to timing, memory layout or uninitialised state. Move observation off the failing path: a recorded replay, a dump taken at the failure.
-   - An unconfirmed cause is a suspect. Report it with its evidence, leave it unfixed, and offer the smallest observation that would confirm or clear it when it next occurs (a log line with the values involved, a captured input).
-   - Asked only why, stop here and offer the fix.
+   - 3.1 A change that only makes the failure go away (a delay, a retry, a different order) confirms nothing.
+   - 3.2 If observing changes the failure's rate, that points to timing, memory layout or uninitialised state. Move observation off the failing path: a recorded replay, a dump taken at the failure.
+   - 3.3 An unconfirmed cause is a suspect. Report it with its evidence, leave it unfixed, and offer the smallest observation that would confirm or clear it when it next occurs (a log line with the values involved, a captured input).
+   - 3.4 Asked only why, stop here and offer the fix.
 
 4. **Measure what it already did.** Find what the fault wrote, sent or exposed since it shipped (records, messages, caches, copies downstream), by a read-only query or search given with its count.
-   - A read-only query on a live store is free where it is bounded (by an index, a limit or a plan alone) or runs on a replica, and puts no load users meet, as plumb-operate says.
-   - A read that may load what users meet goes under Waiting on, whole, with the load it adds, for a yes.
-   - Say, with the read that shows it, whether the fixed code repairs that damage on its next run.
-   - Offer any repair as a data fix under plumb-operate, never folded into the code fix.
-   - Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
+   - 4.1 A read-only query on a live store is free where it is bounded (by an index, a limit or a plan alone) or runs on a replica, and puts no load users meet, as plumb-operate says.
+   - 4.2 A read that may load what users meet goes under Waiting on, whole, with the load it adds, for a yes.
+   - 4.3 Say, with the read that shows it, whether the fixed code repairs that damage on its next run.
+   - 4.4 Offer any repair as a data fix under plumb-operate, never folded into the code fix.
+   - 4.5 Anything shown or sent to someone not entitled to it goes to the operator before the fix. Name the contact and any reporting deadline the project's rules or the law set, which runs from when it is known.
 
 5. **Lock it** with a test written to plumb-test that forces the cause and fails before the fix on every run. It passes on every run after the fix. Force an interleaving with a barrier or an injected order (plumb-test's failure.md).
-   - Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for step 1's rate p (k = 63 for 5 failures in 20 runs). It then still passes on the code before the fix on at most 1 run in 1,000, at 95% confidence.
-   - Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
-   - Give under Verified the failures and runs p rests on, p, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
-   - A test that can fail on the fixed code is no lock.
+   - 5.1 Where nothing can force it, the test repeats the scenario inside itself k times, with k ≥ ln(0.001)/ln(1−p) for step 1's rate p (k = 63 for 5 failures in 20 runs). It then still passes on the code before the fix on at most 1 run in 1,000, at 95% confidence.
+   - 5.2 Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
+   - 5.3 Give under Verified the failures and runs p rests on, p, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
+   - 5.4 A test that can fail on the fixed code is no lock.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
-   - Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
-   - A narrower fix goes under Decided, with what still fails.
-   - A fix that turns a loud failure into a quiet outcome (a skip, a default, a fallback) counts that outcome in the same diff, since the failure was its only signal.
-   - Remove any mitigation put in during an incident, or keep it on a yes with its reason.
-   - Place the origin outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails. Then the change here is a workaround, named under Decided, its comment citing the upstream issue and the version that lets it go. Offer the upstream report, on a yes. Exclude only the versions shown broken, never a cap a library's users inherit.
+   - 6.1 Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.
+   - 6.2 A narrower fix goes under Decided, with what still fails.
+   - 6.3 A fix that turns a loud failure into a quiet outcome (a skip, a default, a fallback) counts that outcome in the same diff, since the failure was its only signal.
+   - 6.4 Remove any mitigation put in during an incident, or keep it on a yes with its reason.
+   - 6.5 Place the origin outside the project (a dependency, the platform, another team's service) only once a reproduction holding none of the project's code fails. Then the change here is a workaround, named under Decided, its comment citing the upstream issue and the version that lets it go. Offer the upstream report, on a yes. Exclude only the versions shown broken, never a cap a library's users inherit.
 
 7. **Clean up** the instrumentation and scratch files this session added, then rerun step 1's reproduction. While it fails, the bug isn't fixed.
-   - Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures, both counts come from runs repeated as step 1's are, and a one-sided Fisher's exact test on them gives a p-value below 0.05.
-   - A failure reported from where the code runs for others (a service, a scheduled job, a pipeline) is fixed only once the fix runs there and its signal stays clear over the same exposure. Until then, say the fix is shown in code only, and put the run that would show it there first under Waiting on.
+   - 7.1 Where the cause can't be forced, show the fix by clean runs, claimed only as charter rule 12's bound. Claim "rarer than before" only where the old rate rests on at least 5 failures, both counts come from runs repeated as step 1's are, and a one-sided Fisher's exact test on them gives a p-value below 0.05.
+   - 7.2 A failure reported from where the code runs for others (a service, a scheduled job, a pipeline) is fixed only once the fix runs there and its signal stays clear over the same exposure. Until then, say the fix is shown in code only, and put the run that would show it there first under Waiting on.
 
 8. **Send the change to the plumb-reviewer agent** as plumb-build's step 7 says, then report as Report says.
 
@@ -70,13 +70,13 @@ A fault has shipped once the faulty code is in a released version (a published r
 
 The result sentence gives, for the reported class of input, what it should get, what it got before and what it gets now. It names any input of that class that still fails.
 
-- **Why** carries:
-  - the cause and the runs that confirmed it;
-  - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with the `git log -L` run, or the `git bisect run` command and the first bad commit it printed, under Verified; else the search that found none;
-  - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
-  - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
-- **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
-- **Suggestions** also carries, as its own diff, the change that makes the fault unwritable (an interface that can't express it, a lint rule), else the check that would have caught it before it shipped.
+1. **Why** carries:
+   - the cause and the runs that confirmed it;
+   - once the fault has shipped, the commit that introduced it, shown by the reproduction failing on it and passing on its parent, with the `git log -L` run, or the `git bisect run` command and the first bad commit it printed, under Verified; else the search that found none;
+   - the releases and release branches carrying it (`git tag --contains`, `git branch -r --contains`), which set where the fix must go;
+   - how it was noticed where it ran (a person, an alert, nothing), and the signal that would have shown it sooner.
+2. **Other places with the same fault** are found by a search given with its count. Where a sender without the right to its effect can reach one, fix it in this diff, as one vulnerability under charter rule 17. Otherwise list each under Suggestions as an issue to file.
+3. **Suggestions** also carries, as its own diff, the change that makes the fault unwritable (an interface that can't express it, a lint rule), else the check that would have caught it before it shipped.
 
 A reply in this form:
 
