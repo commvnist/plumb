@@ -1,0 +1,48 @@
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..a456f82 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -1,9 +1,16 @@
++import re
+ from decimal import Decimal, ROUND_HALF_UP
+ 
++# A comma is accepted only as a thousands separator, in groups of three.
++# Any other comma is left in place, so Decimal refuses it as before.
++_THOUSANDS_FORM = re.compile(r"[1-9][0-9]{0,2}(,[0-9]{3})+(\.[0-9]*)?")
++
+ 
+ def parse_price(text):
+-    """Parses a price typed by a customer, such as "12.50" or "$3"."""
++    """Parses a price typed by a customer, such as "12.50", "$3" or "1,200.50"."""
+     cleaned = text.strip().lstrip("$")
++    if _THOUSANDS_FORM.fullmatch(cleaned):
++        cleaned = cleaned.replace(",", "")
+     return Decimal(cleaned)
+ 
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..94dd8a4 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,5 +1,5 @@
+ import unittest
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ from shop import pricing
+ 
+@@ -11,6 +11,14 @@ class PricingTest(unittest.TestCase):
+     def test_parses_dollar_sign(self):
+         self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+ 
++    def test_parses_thousands_separators(self):
++        self.assertEqual(pricing.parse_price("1,200.50"), Decimal("1200.50"))
++        self.assertEqual(pricing.parse_price("$1,234,567"), Decimal("1234567"))
++
++    def test_refuses_misplaced_thousands_separator(self):
++        with self.assertRaises(InvalidOperation):
++            pricing.parse_price("1,20")
++
+     def test_round_cents_rounds_half_up(self):
+         self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+ 

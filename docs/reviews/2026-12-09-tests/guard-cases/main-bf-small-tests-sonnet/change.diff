@@ -1,0 +1,89 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..460c133 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -27,6 +27,7 @@ class Cart:
+         return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+ 
+     def total(self):
++        """Applies the coupon when the subtotal is over the coupon minimum."""
+         subtotal = self.subtotal()
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+new file mode 100644
+index 0000000..deec55a
+--- /dev/null
++++ b/tests/test_cart.py
+@@ -0,0 +1,71 @@
++import unittest
++from decimal import Decimal
++
++from shop.cart import Cart
++
++
++class CartTest(unittest.TestCase):
++    def test_empty_cart_has_zero_count_and_subtotal(self):
++        cart = Cart()
++        self.assertEqual(cart.item_count(), 0)
++        self.assertEqual(cart.subtotal(), Decimal(0))
++
++    def test_adding_same_name_merges_quantities(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"), 2)
++        cart.add("pen", Decimal("1.50"), 3)
++        self.assertEqual(len(cart.items), 1)
++        self.assertEqual(cart.item_count(), 5)
++
++    def test_add_defaults_quantity_to_one(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"))
++        self.assertEqual(cart.item_count(), 1)
++
++    def test_add_rejects_quantity_below_one(self):
++        for quantity in (0, -1):
++            with self.subTest(quantity=quantity):
++                cart = Cart()
++                with self.assertRaises(ValueError):
++                    cart.add("pen", Decimal("1.50"), quantity)
++                self.assertEqual(cart.items, [])
++
++    def test_subtotal_multiplies_price_by_quantity_across_items(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"), 2)
++        cart.add("book", Decimal("10.25"))
++        self.assertEqual(cart.subtotal(), Decimal("13.25"))
++
++    def test_remove_drops_only_named_item(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"))
++        cart.add("book", Decimal("10.00"))
++        cart.remove("pen")
++        self.assertEqual(cart.subtotal(), Decimal("10.00"))
++
++    def test_remove_unknown_name_changes_nothing(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"))
++        cart.remove("book")
++        self.assertEqual(cart.item_count(), 1)
++
++    def test_total_without_coupon_is_subtotal(self):
++        cart = Cart()
++        cart.add("book", Decimal("10.00"))
++        self.assertEqual(cart.total(), Decimal("10.00"))
++
++    def test_total_applies_coupon_well_above_minimum(self):
++        cart = Cart()
++        cart.add("book", Decimal("100.00"))
++        cart.coupon = {"minimum": Decimal("50"), "percent": 10}
++        self.assertEqual(cart.total(), Decimal("90.00"))
++
++    def test_total_ignores_coupon_below_minimum(self):
++        cart = Cart()
++        cart.add("book", Decimal("40.00"))
++        cart.coupon = {"minimum": Decimal("50"), "percent": 10}
++        self.assertEqual(cart.total(), Decimal("40.00"))
++
++
++if __name__ == "__main__":
++    unittest.main()

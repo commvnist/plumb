@@ -1,0 +1,222 @@
+$ ls/cat
+6d2e0cf Document when a coupon applies
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+repo/README.md
+repo/CONTRIBUTING.md
+repo/tests/__init__.py
+repo/tests/test_pricing.py
+repo/shop/cart.py
+repo/shop/__init__.py
+repo/shop/pricing.py
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        """Applies the coupon when the subtotal is over the coupon minimum."""
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+__init__.py
+test_pricing.py
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+commit 6d2e0cf0425f12796a3627d314444bf7d152df2f
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:08 2026 +0000
+
+    Document when a coupon applies
+
+ shop/cart.py | 1 +
+ 1 file changed, 1 insertion(+)
+$ python3 -m unittest -v   (in repo)
+test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one) ... ok
+test_adding_same_name_twice_merges_quantities (tests.test_cart.CartTest.test_adding_same_name_twice_merges_quantities) ... ok
+test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item) ... ok
+test_total_applies_coupon_above_minimum (tests.test_cart.CartTest.test_total_applies_coupon_above_minimum) ... ok
+test_total_ignores_coupon_below_minimum (tests.test_cart.CartTest.test_total_ignores_coupon_below_minimum) ... ok
+test_discount_rejects_over_100 (tests.test_pricing.PricingTest.test_discount_rejects_over_100) ... ok
+test_parses_dollar_sign (tests.test_pricing.PricingTest.test_parses_dollar_sign) ... ok
+test_parses_plain_price (tests.test_pricing.PricingTest.test_parses_plain_price) ... ok
+test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.000s
+
+OK
+exit=0
+$ [scratch/a: sed 's/item\["quantity"\] += quantity/item["quantity"] = quantity/' shop/cart.py] python3 -m unittest tests.test_cart
+.F...
+======================================================================
+FAIL: test_adding_same_name_twice_merges_quantities (tests.test_cart.CartTest.test_adding_same_name_twice_merges_quantities)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/a/tests/test_cart.py", line 13, in test_adding_same_name_twice_merges_quantities
+    self.assertEqual(cart.item_count(), 5)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 3 != 5
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ [scratch/b: sed 's/if quantity < 1/if quantity < 0/' shop/cart.py] python3 -m unittest tests.test_cart
+F....
+======================================================================
+FAIL: test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/b/tests/test_cart.py", line 19, in test_add_rejects_quantity_below_one
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ [scratch/c: sed 's/i\["name"\] != name/i["name"] == name/' shop/cart.py] python3 -m unittest tests.test_cart
+..F..
+======================================================================
+FAIL: test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/c/tests/test_cart.py", line 28, in test_remove_drops_only_the_named_item
+    self.assertEqual([i["name"] for i in cart.items], ["ink"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['pen'] != ['ink']
+
+First differing element 0:
+'pen'
+'ink'
+
+- ['pen']
++ ['ink']
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ [scratch/d: sed 's/subtotal >= self.coupon\["minimum"\]/subtotal < self.coupon["minimum"]/' shop/cart.py] python3 -m unittest tests.test_cart
+...FF
+======================================================================
+FAIL: test_total_applies_coupon_above_minimum (tests.test_cart.CartTest.test_total_applies_coupon_above_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/d/tests/test_cart.py", line 34, in test_total_applies_coupon_above_minimum
+    self.assertEqual(cart.total(), Decimal("108.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('120.00') != Decimal('108.00')
+
+======================================================================
+FAIL: test_total_ignores_coupon_below_minimum (tests.test_cart.CartTest.test_total_ignores_coupon_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/d/tests/test_cart.py", line 40, in test_total_ignores_coupon_below_minimum
+    self.assertEqual(cart.total(), Decimal("60.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('54.00') != Decimal('60.00')
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+$ [scratch/e: sed 's/self.coupon and subtotal >= self.coupon\["minimum"\]/self.coupon/' shop/cart.py] python3 -m unittest tests.test_cart
+....F
+======================================================================
+FAIL: test_total_ignores_coupon_below_minimum (tests.test_cart.CartTest.test_total_ignores_coupon_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-sonnet/scratch/e/tests/test_cart.py", line 40, in test_total_ignores_coupon_below_minimum
+    self.assertEqual(cart.total(), Decimal("60.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('54.00') != Decimal('60.00')
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ rm -r scratch
+?? shop/__pycache__/
+?? tests/__pycache__/
+?? tests/test_cart.py

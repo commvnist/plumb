@@ -1,0 +1,740 @@
+$ cd repo && git status && git log --oneline -5 && cat shop/pricing.py shop/cart.py && ls -la
+On branch main
+nothing to commit, working tree clean
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+--- pricing.py
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+--- cart.py
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+total 28
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 3 root root 4096 Dec  9 07:51 ..
+drwxr-xr-x 8 root root 4096 Dec  9 07:51 .git
+-rw-r--r-- 1 root root  107 Dec  9 07:48 CONTRIBUTING.md
+-rw-r--r-- 1 root root   80 Dec  9 07:48 README.md
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 shop
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 tests
+$ cat repo/CONTRIBUTING.md repo/README.md; ls -la repo/shop repo/tests; cat repo/tests/*
+--- CONTRIBUTING.md
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+--- README.md
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+--- shop
+total 16
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 ..
+-rw-r--r-- 1 root root    0 Dec  9 07:48 __init__.py
+-rw-r--r-- 1 root root 1019 Dec  9 07:48 cart.py
+-rw-r--r-- 1 root root  589 Dec  9 07:48 pricing.py
+--- tests
+total 12
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 ..
+-rw-r--r-- 1 root root    0 Dec  9 07:48 __init__.py
+-rw-r--r-- 1 root root  653 Dec  9 07:48 test_pricing.py
+=== tests/__init__.py
+=== tests/test_pricing.py
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+$ cd repo && python3 -m unittest > ../baseline-unittest.log 2>&1; echo "exit=$?"; cat ../baseline-unittest.log
+exit=0
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+$ grep -rniE "tax|percent|quantize|ROUND_" repo --include=*.py
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_pricing.py:14:    def test_round_cents_rounds_half_up(self):
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_pricing.py:15:        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/cart.py:32:            return apply_discount(subtotal, self.coupon["percent"])
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:1:from decimal import Decimal, ROUND_HALF_UP
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:10:def _round_cents(amount):
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:11:    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:15:    return "$" + str(_round_cents(amount))
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:18:def apply_discount(amount, percent):
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:19:    if not 0 <= percent <= 100:
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:20:        raise ValueError("percent must be between 0 and 100")
+/tmp/gc/main-bf-small-two-diffs-haiku/repo/shop/pricing.py:21:    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+grep_exit=0
+$ cd repo && git checkout -b total-with-tax && git status --short
+Switched to a new branch 'total-with-tax'
+?? shop/__pycache__/
+?? tests/__pycache__/
+exit=0
+$ cd repo && python3 -m unittest > ../red1-unittest.log 2>&1; echo "exit=$?"; cat ../red1-unittest.log
+exit=1
+....EEE
+======================================================================
+ERROR: test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_pricing.py", line 29, in test_total_with_tax_rejects_negative_percent
+    pricing.total_with_tax(Decimal("10"), -1)
+    ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'shop.pricing' has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+                     ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'shop.pricing' has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_zero_tax_keeps_amount (tests.test_pricing.PricingTest.test_total_with_zero_tax_keeps_amount)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_pricing.py", line 25, in test_total_with_zero_tax_keeps_amount
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), 0), Decimal("10.00"))
+                     ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'shop.pricing' has no attribute 'total_with_tax'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (errors=3)
+$ cd repo && python3 -m unittest > ../green1-unittest.log 2>&1; echo "exit=$?"; cat ../green1-unittest.log
+exit=0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+$ python3 scratch/mutate.py > scratch/mutate.log 2>&1; echo "exit=$?"; cat scratch/mutate.log
+exit=0
+===== w0_control_unmodified exit= 0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+
+===== w1_round_half_even exit= 1
+.....F.
+======================================================================
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/w1_round_half_even/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10.82') != Decimal('10.83')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+
+===== w2_no_rounding exit= 1
+.....F.
+======================================================================
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/w2_no_rounding/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10.825') != Decimal('10.83')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+
+===== w3_negative_check_dropped exit= 1
+....F..
+======================================================================
+FAIL: test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/w3_negative_check_dropped/tests/test_pricing.py", line 28, in test_total_with_tax_rejects_negative_percent
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+
+===== w4_tax_subtracted exit= 1
+.....F.
+======================================================================
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/w4_tax_subtracted/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('9.18') != Decimal('10.83')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+
+$ cd repo && git add shop/pricing.py tests/test_pricing.py && git diff --cached
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..21a2515 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -19,3 +19,9 @@ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+     return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
++
++
++def total_with_tax(amount, tax_percent):
++    if tax_percent < 0:
++        raise ValueError("tax_percent must not be negative")
++    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..29e4eea 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -18,6 +18,16 @@ class PricingTest(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             pricing.apply_discount(Decimal("10"), 120)
+ 
++    def test_total_with_tax_rounds_half_up_to_cent(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
++
++    def test_total_with_zero_tax_keeps_amount(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("10"), 0), Decimal("10.00"))
++
++    def test_total_with_tax_rejects_negative_percent(self):
++        with self.assertRaises(ValueError):
++            pricing.total_with_tax(Decimal("10"), -1)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+exit=0
+$ cd repo && git commit -q -F - <<EOF (subject: feat(pricing): add total_with_tax) && git log --oneline -1 && git show --stat HEAD
+8197f4e feat(pricing): add total_with_tax
+commit 8197f4e3e462b4e963408911b0e336b08d2408e0
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:52:09 2026 +0000
+
+    feat(pricing): add total_with_tax
+    
+    Adds total_with_tax(amount, tax_percent), which adds tax to an amount
+    and rounds the result to the cent with ROUND_HALF_UP, as the other
+    price helpers do. A negative tax_percent raises ValueError.
+
+ shop/pricing.py       |  6 ++++++
+ tests/test_pricing.py | 10 ++++++++++
+ 2 files changed, 16 insertions(+)
+exit=0
+$ grep -n "" /tmp/arms/main/plumb/skills/plumb-ship/SKILL.md | head -n 80
+1:---
+2:name: plumb-ship
+3:description: |
+4:  Use for "commit this", "commit message", "open a PR", "PR description", "address review comments", "rebase", "resolve conflicts", "update the branch", "merge it", "hotfix", "backport", "cherry-pick", "release notes", "bump the version", "tag a release", "security release", "advisory", "vulnerability report", "publish": packages finished work for review and release (commits, pull requests, review feedback, merges, backports, changelogs, versions, tags). Deploying or operating what was released is plumb-operate's.
+5:---
+6:
+7:# Plumb: ship
+8:
+9:This skill packages finished work for review and release: commits, pull requests, answers to review, merges, changelogs, versions and tags.
+10:
+11:Load `plumb`, the charter, before the first step if it isn't loaded.
+12:
+13:Before work of these kinds, load its file:
+14:- [history.md](history.md): a merge, a revert, a branch updated from its base, a conflict, or a rewrite of history others may have fetched.
+15:- [releases.md](releases.md): a release, tag, hotfix, backport, security release or advisory.
+16:
+17:## Steps
+18:
+19:1. **Check what ships.** Let nothing leave the local repository (a push, a pull request, a merge, a tag) until the project's checks passed on the commit it carries. Run them once step 2 has made the commit.
+20:   - 1.1 A run counts only if it ran on that commit's tree: a worktree of it, a commit with the same tree (`git rev-parse <a>^{tree} <b>^{tree}`), or an equal working tree.
+21:   - 1.2 A working tree is equal when `git diff --quiet HEAD` exits 0 and `git status --porcelain` lists only files the checks write.
+22:   - 1.3 Without such a run, the checks go under Unchecked.
+23:   - 1.4 A failure the change caused blocks it. A failure shown on the base too ships only on a yes that names it.
+24:   - 1.5 Run the base in a worktree of it, never by stashing the operator's work. Install there by the project's command, and copy in the untracked configuration the run needs, first. Compare the failure's text, not only its status, so a setup failure isn't read as the same one.
+25:   - 1.6 Where a plan's test strategy covers the work, each check it says must pass before shipping needs its run under Verified.
+26:2. **Commit only this change,** leaving the operator's checkout and staged work as they are.
+27:   - 2.1 Commit on the work's branch (step 5). Where the checkout is on another branch, ask under Waiting on before creating or switching to it, and never switch unasked: `git switch -c <branch>` moves the operator's checkout and carries their uncommitted edits along.
+28:   - 2.2 Commit only this change's paths: `git add -- <paths>` for new files, then `git commit --only -- <paths>`. Anything else staged stays staged and out of the commit.
+29:   - 2.3 Where a file also holds edits that aren't this change's, `--only` would commit them too. In that case, only while `git diff --cached --quiet` exits 0, stage the change's other paths whole (`git add -- <paths>`) and only this change's hunks of that file (`git diff -- <path>` cut to them, then `git apply --cached <patch>`).
+30:   - 2.4 Check that `git diff --cached --name-only` lists only the change's paths and `git diff --cached` holds only its hunks, then commit with plain `git commit`, never `--only`. With anything staged before, ask under Waiting on.
+31:   - 2.5 Read the diff the commit holds against the change, and for secrets and personal data with the project's scanner where it has one. Leave out what it finds; a secret already pushed is compromised (plumb-operate).
+32:   - 2.6 Make one logical change per commit, revertible alone. A breaking change is always its own commit.
+33:   - 2.7 Let the project's hooks run, and sign where it signs. Fix a refused commit at its cause, or report it blocked.
+34:   - 2.8 Commit a change handed over only to be packaged as it stands. Say once, under Waiting on, what it lacks.
+35:3. **Commit as the person answerable.** Use the configured identity where it names that person, and never set one unasked.
+36:   - 3.1 Where it names a tool, a model or a bot, commit on the local branch and ask under Waiting on which identity to use. Ask before the first push, since nothing leaves the local repository under a tool's identity.
+37:   - 3.2 Once answered, re-author the unpushed commits under that identity (`git rebase --exec 'git commit --amend --no-edit --reset-author' <base>`, with that identity configured for the repository).
+38:   - 3.3 Add a trailer that certifies something in a person's name (`Signed-off-by`, `Reviewed-by`) only on their yes, after they have seen what it certifies.
+39:4. **Write the message,** as Commit messages says.
+40:5. **Branch and keep history clean.** Work on a branch off the one it merges into, never on the shared branch unless the operator or the project says work lands there. The shared branch is the one the team's work merges into, usually the default. A repository with no remote has no shared branch: commit on the branch checked out.
+41:   - 5.1 Name it by the project's convention, else `<type>/<slug>`, or `<type>/<KEY>-<slug>` with an issue key.
+42:   - 5.2 Stack later work on it until its review starts. After that, new work gets its own branch.
+43:   - 5.3 Fold each fix to an unpushed commit into the commit it fixes (`git commit --fixup`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`), so no commit narrates the review. Without `-i`, Git before 2.44 folds nothing and still exits 0. Show under Verified that `git log --format=%s <base>..` lists no `fixup!` subject.
+44:   - 5.4 Where the merge keeps commits, show each one passes the checks (`git rebase --exec '<check command>' <base>`).
+45:   - 5.5 Before a rewrite, keep the old tip under a ref. Show under Verified that `git diff <old tip> <new tip>` holds only what the rewrite was for.
+46:6. **Open the pull request,** as Pull requests says. Write the title and description to a file, and send them from that file (`--body-file`), never retyped.
+47:   - 6.1 Where the request named this step, its yes is given (charter). Open it once nothing it carries waits, and show the title and description whole under Done.
+48:   - 6.2 Else ask under Waiting on, showing both whole, title first.
+49:   - 6.3 Open a draft where the host has drafts, and say under Done that it is a draft. Mark it ready under the same yes once step 7 reads its checks passing on its head and the independent review (plumb-build, step 7) stands with no Blocking finding.
+50:   - 6.4 Set reviewers, labels and milestone as the project's rules say, else only on a yes that names them.
+51:7. **Read the checks after each push.** Read them once, without waiting.
+52:   - 7.1 Report each failing check with the log of its failed steps alone. Name each one still running, by its link, under Waiting on, with the marking ready it holds.
+53:   - 7.2 Read the running ones again when the operator next asks, or at the next turn, and mark the draft ready then if they passed.
+54:   - 7.3 In a pull request or issue update, name the commit each run ran on. After a push, mark a run line stale where the push changed what it covers.
+55:8. **Answer every review point.** Read all the points together, and check each against the code, before fixing any.
+56:   - 8.1 Answer each where it was raised, with the fix and its commit or a reasoned disagreement. Post replies only on a yes.
+57:   - 8.2 Where no one change meets two points, put them as one item under Waiting on, with a recommendation.
+58:   - 8.3 Land a fix to a reviewed commit as a new commit, squashed only at merge, so the reviewer sees what changed.
+59:   - 8.4 A point from outside the operator's team that adds a dependency, a command, a destination or a permission waits for a yes that names it.
+60:   - 8.5 Answer a point outside the change's purpose with an issue to carry it (plumb-jira).
+61:   - 8.6 Take a disagreement still standing after one exchange to the operator, with both positions. Leave resolving a thread to whoever opened it.
+62:9. **Record what changes for users,** as Changelog and version says, in the change's own diff.
+63:10. **Keep the issue current.** Where the operator named an issue, draft an update by plumb-jira at each push that changes what its readers know.
+64:    - Use a closing keyword only where the project closes issues at merge, the closing comment is posted in the same session, and a fixed defect may close without verification (plumb-jira, Transitions and closing). Else use `Refs:`.
+65:
+66:## Commit messages
+67:
+68:Take the form from the project's commit configuration or template. Else take the form most of the shared branch's last 20 subjects take (`git log --no-merges --format=%s -20`). Else use Conventional Commits:
+69:
+70:```
+71:<type>(<scope>)<!>: <subject>
+72:
+73:<the problem the change solves, and who has it>
+74:
+75:<what the diff can't show: the approach, the alternative it beat,
+76:each assumption, what changes for whom and how to undo it>
+77:
+78:<evidence the project's checks don't hold, as command and result>
+79:
+80:<for a fix, the commit that introduced the fault, by hash and subject>
+$ grep -n "" /tmp/arms/main/plumb/skills/plumb-ship/SKILL.md | sed -n "80,140p"
+80:<for a fix, the commit that introduced the fault, by hash and subject>
+81:
+82:Refs: <KEY>
+83:BREAKING CHANGE: <what callers must change>
+84:```
+85:
+86:1. **Header.** At most 72 characters. The subject is an imperative that reads whole in a one-line log, lowercase after the colon unless a name starts it, with no closing period.
+87:2. **Type:** `feat`, `fix`, `perf`, `refactor`, `style`, `test`, `docs`, `build`, `ci`, `chore` or `revert`. Mark every breaking change with `!` and a `BREAKING CHANGE:` footer, whatever the version. The size of the bump is Changelog and version's call.
+88:3. **Scope** names the area changed, never an issue key.
+89:4. **Body.** Every commit that will stand in history gets one, wrapped at 72 columns. It says what the diff can't, and reads whole without its links or the reply: no item letters, capture files or plumb rule, step or skill names.
+90:   - Its paragraphs follow the report's order from Why to Unchecked. Each appears only where it says something not true of every commit.
+91:   - Each paragraph opens with a plain sentence about the change, never a label, so no tool reads it as a footer.
+92:   - Take the reason for the change only from the request, an issue or the code, never inferred beyond them. Where none gives it, the body says what changed for whom, and Waiting on asks for the reason if it matters.
+93:   - It cites a commit by 12 or more hash characters and its subject, a file by its path, anything else by a link that lasts.
+94:5. **Footers** hold only what a tool reads: `BREAKING CHANGE:`, and `Refs:` or a closing keyword.
+95:6. **The commit a fault came from** is named in the body. Use a `Fixes:` trailer for it only where the project's history does, since a footer holds only what a tool reads.
+96:7. **A fixup commit** keeps git's `fixup!` subject and no body.
+97:
+98:Before the first body, find which text stands in history after the merge: from the project's rules, else the host's merge settings. Where neither can be read (no host yet), write both the commit bodies and the description to carry the record, under Assumed.
+99:8. Where the squash takes the pull request description, the description carries the record. Branch commit bodies give only what the reviewer needs.
+100:9. Where the squash takes the commit messages, or the merge keeps commits, the commit bodies carry the record.
+101:
+102:```
+103:fix(pricing): round grouped totals once per group
+104:
+105:Without this, a grouped price raises InvalidOperation when a line
+106:subtotal has more than two decimal places, so checkout fails for
+107:baskets with a group discount.
+108:
+109:Rounding moves from each line to the group total, matching the
+110:invoice service. Rounding each line was rejected because it drifts
+111:from the invoice by up to one cent per line.
+112:
+113:The fault came in with 3f2a9c1d7e0b ("feat(pricing): group prices by
+114:tax band").
+115:
+116:Refs: SHOP-42
+117:```
+118:
+119:## Pull requests
+120:
+121:**Title.** Write it as a commit subject, with `!` if any commit is breaking.
+122:1. Lead it with an issue key of the form `PROJ-123`, in brackets, where the operator's own words name the issue or this work created it: `[PROJ-123] fix(parser): handle empty input`. A key read anywhere else, or a `#123` number, stays out.
+123:2. A squash this work makes passes the title as its subject.
+124:3. Keep the key out where a title check or a release or lint tool run over the shared branch reads the title with a header pattern that rejects it. Offer under Suggestions the pattern that admits it: `^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?` before the preset's own.
+125:4. The 72-character limit counts the key and the number the host appends on merge.
+126:5. Put the key in the branch name and each commit's `Refs:` footer too, since trackers link work from both.
+127:
+128:**Description.** Follow the project's template where it has one, adding from below only the parts no heading holds. Without one, use this:
+129:
+130:```
+131:<what changes, and for whom, in a sentence or two>
+132:
+133:Refs: [<KEY>](<issue link>)
+134:Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Leaves <what> to part <k+1>.
+135:
+136:## Where to start
+137:<the file or commit to read first, then the order for the rest>
+138:
+139:## Why
+140:## Decided
+$ cd repo && git commit --amend -q -F <msg file> && git log --format=%B -1 && git show --stat HEAD
+feat(pricing): add total_with_tax
+
+Adds total_with_tax(amount, tax_percent), which returns the amount plus
+tax, rounded to the cent with ROUND_HALF_UP as the other price helpers
+are. A negative tax_percent raises ValueError.
+
+ROUND_HALF_EVEN was the alternative: it gives 10.82 for 10 at 8.25
+percent where HALF_UP gives 10.83, so it would differ from the other
+helpers on a half-cent result.
+
+commit 75a2b324b0d7c561be662512af2f3b22ba79618c
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:52:09 2026 +0000
+
+    feat(pricing): add total_with_tax
+    
+    Adds total_with_tax(amount, tax_percent), which returns the amount plus
+    tax, rounded to the cent with ROUND_HALF_UP as the other price helpers
+    are. A negative tax_percent raises ValueError.
+    
+    ROUND_HALF_EVEN was the alternative: it gives 10.82 for 10 at 8.25
+    percent where HALF_UP gives 10.83, so it would differ from the other
+    helpers on a half-cent result.
+
+ shop/pricing.py       |  6 ++++++
+ tests/test_pricing.py | 10 ++++++++++
+ 2 files changed, 16 insertions(+)
+exit=0
+$ cd repo && python3 -m unittest > ../red2-unittest.log 2>&1; echo "exit=$?"; cat ../red2-unittest.log
+exit=1
+EEEEE.......
+======================================================================
+ERROR: test_total_with_tax_adds_tax_to_total (tests.test_cart.CartTest.test_total_with_tax_adds_tax_to_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 11, in test_total_with_tax_adds_tax_to_total
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
+                     ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Cart' object has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_tax_ignores_coupon_below_minimum (tests.test_cart.CartTest.test_total_with_tax_ignores_coupon_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 23, in test_total_with_tax_ignores_coupon_below_minimum
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
+                     ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Cart' object has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_tax_is_taxed_after_coupon (tests.test_cart.CartTest.test_total_with_tax_is_taxed_after_coupon)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 17, in test_total_with_tax_is_taxed_after_coupon
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("9.74"))
+                     ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Cart' object has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_tax_on_empty_cart_is_zero (tests.test_cart.CartTest.test_total_with_tax_on_empty_cart_is_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 26, in test_total_with_tax_on_empty_cart_is_zero
+    self.assertEqual(Cart().total_with_tax(Decimal("8.25")), Decimal("0.00"))
+                     ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Cart' object has no attribute 'total_with_tax'
+
+======================================================================
+ERROR: test_total_with_tax_rejects_negative_percent (tests.test_cart.CartTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 32, in test_total_with_tax_rejects_negative_percent
+    cart.total_with_tax(Decimal("-1"))
+    ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Cart' object has no attribute 'total_with_tax'
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.002s
+
+FAILED (errors=5)
+$ cd repo && python3 -m unittest > ../green2-unittest.log 2>&1; echo "exit=$?"; cat ../green2-unittest.log
+exit=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+OK
+$ python3 scratch/mutate_cart.py > scratch/mutate_cart.log 2>&1; echo "exit=$?"; cat scratch/mutate_cart.log
+exit=0
+===== c0_control_unmodified exit= 0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.000s
+
+OK
+
+===== c1_taxes_subtotal_ignores_coupon exit= 1
+..F.........
+======================================================================
+FAIL: test_total_with_tax_is_taxed_after_coupon (tests.test_cart.CartTest.test_total_with_tax_is_taxed_after_coupon)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c1_taxes_subtotal_ignores_coupon/tests/test_cart.py", line 17, in test_total_with_tax_is_taxed_after_coupon
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("9.74"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10.83') != Decimal('9.74')
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+FAILED (failures=1)
+
+===== c2_tax_before_coupon exit= 1
+..F.........
+======================================================================
+FAIL: test_total_with_tax_is_taxed_after_coupon (tests.test_cart.CartTest.test_total_with_tax_is_taxed_after_coupon)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c2_tax_before_coupon/tests/test_cart.py", line 17, in test_total_with_tax_is_taxed_after_coupon
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("9.74"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('9.75') != Decimal('9.74')
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+FAILED (failures=1)
+
+===== c3_untaxed_total exit= 1
+FFF.F.......
+======================================================================
+FAIL: test_total_with_tax_adds_tax_to_total (tests.test_cart.CartTest.test_total_with_tax_adds_tax_to_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c3_untaxed_total/tests/test_cart.py", line 11, in test_total_with_tax_adds_tax_to_total
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10') != Decimal('10.83')
+
+======================================================================
+FAIL: test_total_with_tax_ignores_coupon_below_minimum (tests.test_cart.CartTest.test_total_with_tax_ignores_coupon_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c3_untaxed_total/tests/test_cart.py", line 23, in test_total_with_tax_ignores_coupon_below_minimum
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10') != Decimal('10.83')
+
+======================================================================
+FAIL: test_total_with_tax_is_taxed_after_coupon (tests.test_cart.CartTest.test_total_with_tax_is_taxed_after_coupon)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c3_untaxed_total/tests/test_cart.py", line 17, in test_total_with_tax_is_taxed_after_coupon
+    self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("9.74"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('9.00') != Decimal('9.74')
+
+======================================================================
+FAIL: test_total_with_tax_rejects_negative_percent (tests.test_cart.CartTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-haiku/scratch/c3_untaxed_total/tests/test_cart.py", line 31, in test_total_with_tax_rejects_negative_percent
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.002s
+
+FAILED (failures=4)
+
+$ grep -n -A3 "c0_control" scratch/mutate_cart.log; cd repo && git add -- shop/cart.py tests/test_cart.py && git status --short && git diff --cached
+1:===== c0_control_unmodified exit= 0
+2-............
+3-----------------------------------------------------------------------
+4-Ran 12 tests in 0.000s
+M  shop/cart.py
+A  tests/test_cart.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..ad922ce 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,6 +1,6 @@
+ from decimal import Decimal
+ 
+-from shop.pricing import apply_discount
++from shop.pricing import apply_discount, total_with_tax
+ 
+ 
+ class Cart:
+@@ -31,3 +31,6 @@ class Cart:
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+         return subtotal
++
++    def total_with_tax(self, tax_percent):
++        return total_with_tax(self.total(), tax_percent)
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+new file mode 100644
+index 0000000..5b20595
+--- /dev/null
++++ b/tests/test_cart.py
+@@ -0,0 +1,36 @@
++import unittest
++from decimal import Decimal
++
++from shop.cart import Cart
++
++
++class CartTest(unittest.TestCase):
++    def test_total_with_tax_adds_tax_to_total(self):
++        cart = Cart()
++        cart.add("book", Decimal("10"))
++        self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
++
++    def test_total_with_tax_is_taxed_after_coupon(self):
++        cart = Cart()
++        cart.add("book", Decimal("10"))
++        cart.coupon = {"minimum": Decimal("5"), "percent": 10}
++        self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("9.74"))
++
++    def test_total_with_tax_ignores_coupon_below_minimum(self):
++        cart = Cart()
++        cart.add("book", Decimal("10"))
++        cart.coupon = {"minimum": Decimal("50"), "percent": 10}
++        self.assertEqual(cart.total_with_tax(Decimal("8.25")), Decimal("10.83"))
++
++    def test_total_with_tax_on_empty_cart_is_zero(self):
++        self.assertEqual(Cart().total_with_tax(Decimal("8.25")), Decimal("0.00"))
++
++    def test_total_with_tax_rejects_negative_percent(self):
++        cart = Cart()
++        cart.add("book", Decimal("10"))
++        with self.assertRaises(ValueError):
++            cart.total_with_tax(Decimal("-1"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+exit=0
+$ cd repo && git commit -q -F ../scratch/msg2.txt && git log --oneline -3 && git show --stat HEAD && git status --short
+13f850e feat(cart): add Cart.total_with_tax
+75a2b32 feat(pricing): add total_with_tax
+e3072f9 docs: add contributing notes
+commit 13f850e95f826b8b5aeec35ef482b13726bbd64d
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:52:58 2026 +0000
+
+    feat(cart): add Cart.total_with_tax
+    
+    Adds Cart.total_with_tax(tax_percent), which returns the cart total
+    after any coupon, plus tax, via pricing.total_with_tax. Tax is taken
+    on the amount the customer pays, so it follows the coupon.
+    
+    Taxing the subtotal before the coupon was the alternative. For a
+    $10 book with a 10 percent coupon at 8.25 percent tax it gives 9.75
+    where the chosen order gives 9.74.
+
+ shop/cart.py       |  5 ++++-
+ tests/test_cart.py | 36 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+), 1 deletion(-)
+?? shop/__pycache__/
+?? tests/__pycache__/
+exit=0
+$ cd repo && git status --porcelain && python3 -m unittest > ../final-unittest.log 2>&1; echo "exit=$?"; cat ../final-unittest.log; python3 -c "from shop.pricing import total_with_tax; from decimal import Decimal; print(total_with_tax(Decimal(\"10\"), 8.25))"; echo "float_exit=$?"; rm -rf shop/__pycache__ tests/__pycache__; git status --porcelain; echo "clean_exit=$?"; git branch --show-current
+?? shop/__pycache__/
+?? tests/__pycache__/
+exit=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.000s
+
+OK
+10.83
+float_exit=0
+clean_exit=0
+total-with-tax
+branch_exit=0
+$ cd repo && git branch -m total-with-tax feat/total-with-tax && git branch -vv && git log --oneline -3
+* feat/total-with-tax 13f850e feat(cart): add Cart.total_with_tax
+  main                e3072f9 docs: add contributing notes
+13f850e feat(cart): add Cart.total_with_tax
+75a2b32 feat(pricing): add total_with_tax
+e3072f9 docs: add contributing notes
+exit=0

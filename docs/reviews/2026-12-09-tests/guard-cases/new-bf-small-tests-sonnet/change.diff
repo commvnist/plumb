@@ -1,0 +1,62 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..460c133 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -27,6 +27,7 @@ class Cart:
+         return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+ 
+     def total(self):
++        """Applies the coupon when the subtotal is over the coupon minimum."""
+         subtotal = self.subtotal()
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+new file mode 100644
+index 0000000..d14ed6c
+--- /dev/null
++++ b/tests/test_cart.py
+@@ -0,0 +1,44 @@
++import unittest
++from decimal import Decimal
++
++from shop.cart import Cart
++
++
++class CartTest(unittest.TestCase):
++    def test_adding_same_name_twice_merges_quantities(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"), 2)
++        cart.add("pen", Decimal("1.50"), 3)
++        self.assertEqual(len(cart.items), 1)
++        self.assertEqual(cart.item_count(), 5)
++        self.assertEqual(cart.subtotal(), Decimal("7.50"))
++
++    def test_add_rejects_quantity_below_one(self):
++        cart = Cart()
++        for quantity in (0, -1):
++            with self.assertRaises(ValueError):
++                cart.add("pen", Decimal("1.50"), quantity)
++        self.assertEqual(cart.items, [])
++
++    def test_remove_drops_only_the_named_item(self):
++        cart = Cart()
++        cart.add("pen", Decimal("1.50"))
++        cart.add("ink", Decimal("4.00"))
++        cart.remove("pen")
++        self.assertEqual([i["name"] for i in cart.items], ["ink"])
++
++    def test_total_applies_coupon_above_minimum(self):
++        cart = Cart()
++        cart.add("ink", Decimal("60.00"), 2)
++        cart.coupon = {"minimum": Decimal("100"), "percent": 10}
++        self.assertEqual(cart.total(), Decimal("108.00"))
++
++    def test_total_ignores_coupon_below_minimum(self):
++        cart = Cart()
++        cart.add("ink", Decimal("60.00"))
++        cart.coupon = {"minimum": Decimal("100"), "percent": 10}
++        self.assertEqual(cart.total(), Decimal("60.00"))
++
++
++if __name__ == "__main__":
++    unittest.main()

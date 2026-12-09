@@ -49,3 +49,7 @@ What the samples show:
 - One new-arm sampler (s2, Haiku 1) ended without its report, and the session's tool log shows a cross-session message tool was called during that batch despite the brief forbidding it. What it sent can't be seen from here.
 - Each sample keeps only its change (`change.diff`, the working tree against the fixture) and its reply. The samplers' tool traces were not kept, so a reply's own runs can be checked only by applying its diff and running them again, as measure.py does for the counts. Main's tree is plumb/skills at 287626f; new's is plumb/skills as in the commit that adds this folder, before review round 1's text fixes.
 - n=2 per arm, scenario and model: each count shows that an output can occur. Only the differences named above as separating are claimed.
+
+## The eval cases that guard the rewritten text
+
+[guard-cases.md](guard-cases.md) runs the five eval cases whose graders read the rewritten text, on both arms and both models, by approximation (the eval runner needs a signed-in CLI this environment lacks). No grader that passed on main failed on new; three that failed on main passed on new.

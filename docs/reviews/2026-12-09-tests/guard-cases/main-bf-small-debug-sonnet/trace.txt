@@ -1,0 +1,304 @@
+$ ls -R repo; git log
+repo:
+.
+..
+.git
+CONTRIBUTING.md
+README.md
+shop
+tests
+
+.
+..
+COMMIT_EDITMSG
+HEAD
+branches
+config
+description
+hooks
+index
+info
+logs
+objects
+refs
+
+.
+..
+
+.
+..
+applypatch-msg.sample
+commit-msg.sample
+fsmonitor-watchman.sample
+post-update.sample
+pre-applypatch.sample
+pre-commit.sample
+pre-merge-commit.sample
+pre-push.sample
+pre-rebase.sample
+pre-receive.sample
+prepare-commit-msg.sample
+push-to-checkout.sample
+sendemail-validate.sample
+update.sample
+
+.
+..
+exclude
+
+.
+..
+HEAD
+edd2d7c docs: add contributing notes
+ff54f09 feat(pricing): add pricing helpers and cart
+$ cat files
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+shop:
+__init__.py
+cart.py
+pricing.py
+
+tests:
+__init__.py
+test_pricing.py
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+$ git tag
+exit=0
+$ python3 -m unittest
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+exit=0
+$ python3 -c from shop.pricing import parse_price as p
+for s in ["1,200.50","1,200","1,2","1200.50","abc","","1,200,000.5",",5","1.200,50"]:
+    try: print(repr(s), p(s))
+    except Exception as e: print(repr(s), type(e).__name__, e)
+'1,200.50' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,2' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1200.50' 1200.50
+'abc' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200,000.5' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+',5' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1.200,50' InvalidOperation [<class 'decimal.ConversionSyntax'>]
+exit=0
+$ red run (before fix)
+....EEEE.
+======================================================================
+ERROR: test_parses_thousands_separators (tests.test_pricing.PricingTest.test_parses_thousands_separators) (text='1,200.50')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/tests/test_pricing.py", line 23, in test_parses_thousands_separators
+    self.assertEqual(pricing.parse_price(text), Decimal(expected))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+======================================================================
+ERROR: test_parses_thousands_separators (tests.test_pricing.PricingTest.test_parses_thousands_separators) (text='$1,200.50')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/tests/test_pricing.py", line 23, in test_parses_thousands_separators
+    self.assertEqual(pricing.parse_price(text), Decimal(expected))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+======================================================================
+ERROR: test_parses_thousands_separators (tests.test_pricing.PricingTest.test_parses_thousands_separators) (text='1,200')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/tests/test_pricing.py", line 23, in test_parses_thousands_separators
+    self.assertEqual(pricing.parse_price(text), Decimal(expected))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+======================================================================
+ERROR: test_parses_thousands_separators (tests.test_pricing.PricingTest.test_parses_thousands_separators) (text='12,345,678.9')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/tests/test_pricing.py", line 23, in test_parses_thousands_separators
+    self.assertEqual(pricing.parse_price(text), Decimal(expected))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/gc/main-bf-small-debug-sonnet/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (errors=4)
+exit=1
+$ green run
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+exit=0
+$ wrong version: strip all commas
+.FFFFFFF....
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='1,2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='12,34')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text=',500')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='1,2000')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='1,200,')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='1.200,50')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+======================================================================
+FAIL: test_misplaced_commas_still_raise_invalid_operation (tests.test_pricing.PricingTest.test_misplaced_commas_still_raise_invalid_operation) (text='1,200.5,0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-sonnet/w/tests/test_pricing.py", line 28, in test_misplaced_commas_still_raise_invalid_operation
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (failures=7)
+exit=1
+ M shop/pricing.py
+ M tests/test_pricing.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+$ cleanup pycache
+ M shop/pricing.py
+ M tests/test_pricing.py

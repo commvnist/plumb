@@ -1,0 +1,29 @@
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..44cb418 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -15,6 +15,10 @@ def format_price(amount):
+     return "$" + str(_round_cents(amount))
+ 
+ 
++def total_with_tax(amount, tax_percent):
++    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
++
++
+ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..68f7271 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -14,6 +14,9 @@ class PricingTest(unittest.TestCase):
+     def test_round_cents_rounds_half_up(self):
+         self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+ 
++    def test_total_with_tax_rounds_to_cent_half_up(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("2.10"), 5), Decimal("2.21"))
++
+     def test_discount_rejects_over_100(self):
+         with self.assertRaises(ValueError):
+             pricing.apply_discount(Decimal("10"), 120)

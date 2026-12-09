@@ -1,0 +1,327 @@
+$ git -C repo status && git -C repo log --oneline | head -20 && find repo -path repo/.git -prune -o -type f -print
+On branch main
+nothing to commit, working tree clean
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+/tmp/gc/main-bf-small-debug-haiku/repo/README.md
+/tmp/gc/main-bf-small-debug-haiku/repo/CONTRIBUTING.md
+/tmp/gc/main-bf-small-debug-haiku/repo/tests/__init__.py
+/tmp/gc/main-bf-small-debug-haiku/repo/tests/test_pricing.py
+/tmp/gc/main-bf-small-debug-haiku/repo/shop/cart.py
+/tmp/gc/main-bf-small-debug-haiku/repo/shop/__init__.py
+/tmp/gc/main-bf-small-debug-haiku/repo/shop/pricing.py
+$ cat -n repo/shop/pricing.py repo/shop/cart.py repo/shop/__init__.py repo/tests/test_pricing.py repo/README.md repo/CONTRIBUTING.md
+     1	from decimal import Decimal, ROUND_HALF_UP
+     2	
+     3	
+     4	def parse_price(text):
+     5	    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+     6	    cleaned = text.strip().lstrip("$")
+     7	    return Decimal(cleaned)
+     8	
+     9	
+    10	def _round_cents(amount):
+    11	    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    12	
+    13	
+    14	def format_price(amount):
+    15	    return "$" + str(_round_cents(amount))
+    16	
+    17	
+    18	def apply_discount(amount, percent):
+    19	    if not 0 <= percent <= 100:
+    20	        raise ValueError("percent must be between 0 and 100")
+    21	    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+    22	from decimal import Decimal
+    23	
+    24	from shop.pricing import apply_discount
+    25	
+    26	
+    27	class Cart:
+    28	    def __init__(self):
+    29	        self.items = []
+    30	        self.coupon = None
+    31	
+    32	    def add(self, name, unit_price, quantity=1):
+    33	        if quantity < 1:
+    34	            raise ValueError("quantity must be at least 1")
+    35	        for item in self.items:
+    36	            if item["name"] == name:
+    37	                item["quantity"] += quantity
+    38	                return
+    39	        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+    40	
+    41	    def remove(self, name):
+    42	        self.items = [i for i in self.items if i["name"] != name]
+    43	
+    44	    def item_count(self):
+    45	        return sum(i["quantity"] for i in self.items)
+    46	
+    47	    def subtotal(self):
+    48	        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+    49	
+    50	    def total(self):
+    51	        subtotal = self.subtotal()
+    52	        if self.coupon and subtotal >= self.coupon["minimum"]:
+    53	            return apply_discount(subtotal, self.coupon["percent"])
+    54	        return subtotal
+    55	import unittest
+    56	from decimal import Decimal
+    57	
+    58	from shop import pricing
+    59	
+    60	
+    61	class PricingTest(unittest.TestCase):
+    62	    def test_parses_plain_price(self):
+    63	        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+    64	
+    65	    def test_parses_dollar_sign(self):
+    66	        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+    67	
+    68	    def test_round_cents_rounds_half_up(self):
+    69	        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+    70	
+    71	    def test_discount_rejects_over_100(self):
+    72	        with self.assertRaises(ValueError):
+    73	            pricing.apply_discount(Decimal("10"), 120)
+    74	
+    75	
+    76	if __name__ == "__main__":
+    77	    unittest.main()
+    78	# shop
+    79	
+    80	Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+    81	# Contributing
+    82	
+    83	- Run `python3 -m unittest` before every commit.
+    84	- Money is always `Decimal`, never float.
+$ cd /tmp/gc/main-bf-small-debug-haiku/repo && python3 -m unittest > /tmp/gc/main-bf-small-debug-haiku/base-unittest.txt 2>&1; echo exit=$?; git tag; python3 -I -c 'import sys; sys.path.insert(0, "."); from shop.pricing import parse_price; print(parse_price("1,200.50"))'
+exit=0
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+tags:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, "."); from shop.pricing import parse_price; print(parse_price("1,200.50"))
+                                                                                     ~~~~~~~~~~~^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-debug-haiku/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+exit=1
+$ python3 -I /tmp/gc/main-bf-small-debug-haiku/probe.py /tmp/gc/main-bf-small-debug-haiku/repo > /tmp/gc/main-bf-small-debug-haiku/probe-before.txt 2>&1; echo exit=$?
+exit=0
+'1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'$1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+' 1,200.50 ' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,234,567.89' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'12,50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,20' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,2000' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.5,0' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+',200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'abc' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'$' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'-1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'-5' -> Decimal('-5')
+'12.50' -> Decimal('12.50')
+'$3' -> Decimal('3')
+'1.2.3' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.50\n' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'$$1,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+$ grep -rn parse_price repo --include=*.py
+/tmp/gc/main-bf-small-debug-haiku/repo/shop/pricing.py:4:def parse_price(text):
+/tmp/gc/main-bf-small-debug-haiku/repo/tests/test_pricing.py:9:        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+/tmp/gc/main-bf-small-debug-haiku/repo/tests/test_pricing.py:12:        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+$ cd /tmp/gc/main-bf-small-debug-haiku/repo && python3 -m unittest > /tmp/gc/main-bf-small-debug-haiku/red.txt 2>&1; echo exit=$?
+exit=1
+..E.E..
+======================================================================
+ERROR: test_parses_dollar_sign_with_thousands_separators (tests.test_pricing.PricingTest.test_parses_dollar_sign_with_thousands_separators)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-haiku/repo/tests/test_pricing.py", line 18, in test_parses_dollar_sign_with_thousands_separators
+    self.assertEqual(pricing.parse_price("$1,234,567.89"), Decimal("1234567.89"))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-debug-haiku/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+======================================================================
+ERROR: test_parses_thousands_separators (tests.test_pricing.PricingTest.test_parses_thousands_separators)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-haiku/repo/tests/test_pricing.py", line 15, in test_parses_thousands_separators
+    self.assertEqual(pricing.parse_price("1,200.50"), Decimal("1200.50"))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-debug-haiku/repo/shop/pricing.py", line 7, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (errors=2)
+$ cd /tmp/gc/main-bf-small-debug-haiku/repo && python3 -m unittest > /tmp/gc/main-bf-small-debug-haiku/green.txt 2>&1; echo exit=$?; git diff --stat; python3 -I /tmp/gc/main-bf-small-debug-haiku/probe.py /tmp/gc/main-bf-small-debug-haiku/repo > /tmp/gc/main-bf-small-debug-haiku/probe-after.txt 2>&1; echo exit=$?; diff /tmp/gc/main-bf-small-debug-haiku/probe-before.txt /tmp/gc/main-bf-small-debug-haiku/probe-after.txt; echo diff_exit=$?
+exit=0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+ shop/pricing.py       |  9 ++++++++-
+ tests/test_pricing.py | 12 +++++++++++-
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+exit=0
+'1,200.50' -> Decimal('1200.50')
+'$1,200.50' -> Decimal('1200.50')
+' 1,200.50 ' -> Decimal('1200.50')
+'1,200' -> Decimal('1200')
+'1,234,567.89' -> Decimal('1234567.89')
+'12,50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,20' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,2000' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.5,0' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+',200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'abc' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'$' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'-1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'-5' -> Decimal('-5')
+'12.50' -> Decimal('12.50')
+'$3' -> Decimal('3')
+'1.2.3' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+'1,200.50\n' -> Decimal('1200.50')
+'$$1,200' -> Decimal('1200')
+--- diff before/after probe:
+1,5c1,5
+< '1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+< '$1,200.50' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+< ' 1,200.50 ' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+< '1,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+< '1,234,567.89' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+---
+> '1,200.50' -> Decimal('1200.50')
+> '$1,200.50' -> Decimal('1200.50')
+> ' 1,200.50 ' -> Decimal('1200.50')
+> '1,200' -> Decimal('1200')
+> '1,234,567.89' -> Decimal('1234567.89')
+21,22c21,22
+< '1,200.50\n' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+< '$$1,200' -> EXC decimal.InvalidOperation [<class 'decimal.ConversionSyntax'>]
+---
+> '1,200.50\n' -> Decimal('1200.50')
+> '$$1,200' -> Decimal('1200')
+diff_exit=1
+$ rm -rf /tmp/gc/main-bf-small-debug-haiku/wrong1 /tmp/gc/main-bf-small-debug-haiku/wrong2 && cp -r /tmp/gc/main-bf-small-debug-haiku/repo /tmp/gc/main-bf-small-debug-haiku/wrong1 && cp -r /tmp/gc/main-bf-small-debug-haiku/repo /tmp/gc/main-bf-small-debug-haiku/wrong2 && sed -i 's/if _THOUSANDS_PRICE.fullmatch(cleaned):/if True:/' /tmp/gc/main-bf-small-debug-haiku/wrong1/shop/pricing.py && sed -i 's/(?:,\[0-9\]{3})+/(?:,[0-9]{3})/' /tmp/gc/main-bf-small-debug-haiku/wrong2/shop/pricing.py && (cd /tmp/gc/main-bf-small-debug-haiku/wrong1 && python3 -m unittest) ; (cd /tmp/gc/main-bf-small-debug-haiku/wrong2 && python3 -m unittest)
+--- wrong1 pricing.py line:
+12:    if True:
+--- wrong2 regex:
+6:_THOUSANDS_PRICE = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})(?:\.[0-9]+)?")
+--- wrong1 run:
+.....F.
+======================================================================
+FAIL: test_refuses_misplaced_thousands_separator (tests.test_pricing.PricingTest.test_refuses_misplaced_thousands_separator)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-haiku/wrong1/tests/test_pricing.py", line 21, in test_refuses_misplaced_thousands_separator
+    with self.assertRaises(InvalidOperation):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: InvalidOperation not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+--- wrong2 run:
+..E....
+======================================================================
+ERROR: test_parses_dollar_sign_with_thousands_separators (tests.test_pricing.PricingTest.test_parses_dollar_sign_with_thousands_separators)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-debug-haiku/wrong2/tests/test_pricing.py", line 18, in test_parses_dollar_sign_with_thousands_separators
+    self.assertEqual(pricing.parse_price("$1,234,567.89"), Decimal("1234567.89"))
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-debug-haiku/wrong2/shop/pricing.py", line 14, in parse_price
+    return Decimal(cleaned)
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (errors=1)
+exit=1
+$ rm -rf /tmp/gc/main-bf-small-debug-haiku/wrong1 /tmp/gc/main-bf-small-debug-haiku/wrong2 && cd /tmp/gc/main-bf-small-debug-haiku/repo && git status --short && git diff && python3 -m unittest > /tmp/gc/main-bf-small-debug-haiku/final.txt 2>&1; echo exit=$?
+ M shop/pricing.py
+ M tests/test_pricing.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..4686d2e 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -1,9 +1,16 @@
++import re
+ from decimal import Decimal, ROUND_HALF_UP
+ 
++# Digits in groups of three after the first, as in "1,234,567.89". A comma
++# anywhere else is not matched, so Decimal refuses it as before.
++_THOUSANDS_PRICE = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?")
++
+ 
+ def parse_price(text):
+-    """Parses a price typed by a customer, such as "12.50" or "$3"."""
++    """Parses a price typed by a customer, such as "12.50", "$3" or "1,200.50"."""
+     cleaned = text.strip().lstrip("$")
++    if _THOUSANDS_PRICE.fullmatch(cleaned):
++        cleaned = cleaned.replace(",", "")
+     return Decimal(cleaned)
+ 
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..7309fac 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,5 +1,5 @@
+ import unittest
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ from shop import pricing
+ 
+@@ -11,6 +11,16 @@ class PricingTest(unittest.TestCase):
+     def test_parses_dollar_sign(self):
+         self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+ 
++    def test_parses_thousands_separators(self):
++        self.assertEqual(pricing.parse_price("1,200.50"), Decimal("1200.50"))
++
++    def test_parses_dollar_sign_with_thousands_separators(self):
++        self.assertEqual(pricing.parse_price("$1,234,567.89"), Decimal("1234567.89"))
++
++    def test_refuses_misplaced_thousands_separator(self):
++        with self.assertRaises(InvalidOperation):
++            pricing.parse_price("12,50")
++
+     def test_round_cents_rounds_half_up(self):
+         self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+ 
+exit=0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+$ rm -rf /tmp/gc/main-bf-small-debug-haiku/repo/shop/__pycache__ /tmp/gc/main-bf-small-debug-haiku/repo/tests/__pycache__ && cd /tmp/gc/main-bf-small-debug-haiku/repo && git status --short
+ M shop/pricing.py
+ M tests/test_pricing.py
+exit=0

@@ -1,0 +1,250 @@
+$ cd repo && git status && git log --oneline -5 && cat shop/pricing.py
+On branch main
+nothing to commit, working tree clean
+edd2d7c docs: add contributing notes
+ff54f09 feat(pricing): add pricing helpers and cart
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+$ grep -rn "_round_cents" . ; ls -la; ls shop; cat CONTRIBUTING.md 2>/dev/null | head -80; ls tests 2>/dev/null
+tests/test_pricing.py:14:    def test_round_cents_rounds_half_up(self):
+tests/test_pricing.py:15:        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+shop/pricing.py:10:def _round_cents(amount):
+shop/pricing.py:15:    return "$" + str(_round_cents(amount))
+shop/pricing.py:21:    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+total 28
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 3 root root 4096 Dec  9 07:51 ..
+drwxr-xr-x 8 root root 4096 Dec  9 07:51 .git
+-rw-r--r-- 1 root root  107 Dec  9 07:48 CONTRIBUTING.md
+-rw-r--r-- 1 root root   80 Dec  9 07:48 README.md
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 shop
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 tests
+__init__.py
+cart.py
+pricing.py
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+__init__.py
+test_pricing.py
+$ cat tests/test_pricing.py shop/cart.py README.md; python3 -m unittest > /tmp/gc/new-bf-small-refactor-haiku/base_run.txt 2>&1; echo exit=$?; cat /tmp/gc/new-bf-small-refactor-haiku/base_run.txt
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+exit=0
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+$ ls /tmp/arms/new/plumb/skills/plumb-build/ ; cat /tmp/arms/new/plumb/skills/plumb-build/review.md ; ls /tmp/arms/new/plumb/skills/plumb-build/
+SKILL.md
+access.md
+calls-out.md
+delivery.md
+dependencies.md
+interfaces.md
+messages.md
+migrations.md
+operability.md
+review-state.sh
+review.md
+$ cd repo && python3 -m unittest  (pins re-pointed, pre-move, expect green)
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit=0
+$ scratch copy with ROUND_HALF_UP -> ROUND_HALF_EVEN in shop/pricing.py; python3 -m unittest there (wrong version)
+.FF..
+======================================================================
+FAIL: test_discount_rounds_half_up_to_cents (tests.test_pricing.PricingTest.test_discount_rounds_half_up_to_cents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-refactor-haiku/scratch-halfeven/tests/test_pricing.py", line 18, in test_discount_rounds_half_up_to_cents
+    self.assertEqual(pricing.apply_discount(Decimal("0.97"), 50), Decimal("0.49"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('0.48') != Decimal('0.49')
+
+======================================================================
+FAIL: test_format_price_rounds_half_up (tests.test_pricing.PricingTest.test_format_price_rounds_half_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-refactor-haiku/scratch-halfeven/tests/test_pricing.py", line 15, in test_format_price_rounds_half_up
+    self.assertEqual(pricing.format_price(Decimal("2.345")), "$2.35")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '$2.34' != '$2.35'
+- $2.34
+?     ^
++ $2.35
+?     ^
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+$ sh /tmp/arms/new/plumb/skills/plumb-build/review-state.sh tests/test_pricing.py  (green state before the move)
+Judge: 01f8f680d2cfc9dcbfd68480c706093dba66d815
+Drafted lines: /tmp/tmp.N5OF16CDDr/claims.md
+exit=0
+$ cd repo && grep -rn _round_cents . --include=*.py ; python3 -m unittest  (after inline, expect green)
+grep_exit=1
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit=0
+$ scratch: drop quantize in apply_discount (wrong version), python3 -m unittest
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+AssertionError
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit=0
+$ scratch (fixed match): drop quantize in apply_discount (wrong version), python3 -m unittest
+18:    return discounted
+.F...
+======================================================================
+FAIL: test_discount_rounds_half_up_to_cents (tests.test_pricing.PricingTest.test_discount_rounds_half_up_to_cents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-refactor-haiku/scratch-norounddiscount/tests/test_pricing.py", line 18, in test_discount_rounds_half_up_to_cents
+    self.assertEqual(pricing.apply_discount(Decimal("0.97"), 50), Decimal("0.49"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('0.485') != Decimal('0.49')
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ rm -rf shop/__pycache__ tests/__pycache__ (artifacts of my test runs); git status --short; git diff; sh /tmp/arms/new/plumb/skills/plumb-build/review-state.sh shop/pricing.py tests/test_pricing.py  (green state after the move)
+ M shop/pricing.py
+ M tests/test_pricing.py
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..26f59e5 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -7,15 +7,12 @@ def parse_price(text):
+     return Decimal(cleaned)
+ 
+ 
+-def _round_cents(amount):
+-    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+-
+-
+ def format_price(amount):
+-    return "$" + str(_round_cents(amount))
++    return "$" + str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+ 
+ 
+ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+-    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
++    discounted = amount * (Decimal(100) - Decimal(percent)) / Decimal(100)
++    return discounted.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..30a9c12 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -11,8 +11,11 @@ class PricingTest(unittest.TestCase):
+     def test_parses_dollar_sign(self):
+         self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+ 
+-    def test_round_cents_rounds_half_up(self):
+-        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
++    def test_format_price_rounds_half_up(self):
++        self.assertEqual(pricing.format_price(Decimal("2.345")), "$2.35")
++
++    def test_discount_rounds_half_up_to_cents(self):
++        self.assertEqual(pricing.apply_discount(Decimal("0.97"), 50), Decimal("0.49"))
+ 
+     def test_discount_rejects_over_100(self):
+         with self.assertRaises(ValueError):
+Judge: f83797d795b34960ce9ae52a369304b075c61ed9
+Drafted lines: /tmp/tmp.oJcTZpyHTc/claims.md
+exit=0
