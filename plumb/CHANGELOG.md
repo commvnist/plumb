@@ -16,7 +16,6 @@ What changes for people using plumb. Versions follow semantic versioning; to pic
 - A finding the reviewer marks as a text or test fix goes back to the reviewer for one look at the lines as applied before the report. (unmeasured)
 - A pull request description names a check CI runs on every push rather than quoting it with a commit hash, so the description stays true as the branch moves. (unmeasured)
 - A Jira or GitHub issue's closing comment reruns the issue's reproduction only where it gives one a run can check; otherwise it names what shows the issue resolved. (unmeasured)
-
 - The charter's rule on a failure seen once in n runs (never called gone; 3n clean runs bound its rate below 1 in n) moved to plumb-test 7.1 and plumb-operate's step 4, and the routing of a choice expensive to reverse to plumb-plan moved to the session map, to keep the charter under the size a host gives back after a compaction.
 
 ### Fixed
