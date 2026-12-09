@@ -1,0 +1,166 @@
+diff --git a/README.md b/README.md
+index dc74684..0210f5c 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,8 @@ Prices an order and prints its receipt.
+ 
+     python -m orders.cli order.json --code WELCOME10
+ 
++A broken order line is refused: a missing field, a quantity below 1, a negative price or a price with more than two decimal places. The CLI prints `line N: <reason>` (N counts from 1) to stderr and exits with status 2.
++
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+diff --git a/orders/cli.py b/orders/cli.py
+index c317a65..cb828cd 100644
+--- a/orders/cli.py
++++ b/orders/cli.py
+@@ -1,6 +1,7 @@
+ """Usage: python -m orders.cli ORDER.json [--code CODE]
+ 
+ ORDER.json holds a list of {"sku", "unit_price", "qty"} objects.
++A broken line is refused: the CLI prints why to stderr and exits with status 2.
+ """
+ import argparse
+ import json
+@@ -15,7 +16,12 @@ def main(argv: list[str] | None = None) -> int:
+     parser.add_argument("--code")
+     args = parser.parse_args(argv)
+     with open(args.order, encoding="utf-8") as f:
+-        lines = parse_lines(json.load(f))
++        raw = json.load(f)
++    try:
++        lines = parse_lines(raw)
++    except ValueError as e:
++        print(e, file=sys.stderr)
++        return 2
+     print(format_receipt(lines, args.code))
+     return 0
+ 
+diff --git a/orders/receipt.py b/orders/receipt.py
+index 34e3f4e..81091b2 100644
+--- a/orders/receipt.py
++++ b/orders/receipt.py
+@@ -1,5 +1,6 @@
+ """Plain-text receipt printed by the CLI."""
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
++from typing import Any
+ 
+ from orders.pricing import Line, subtotal, total
+ 
+@@ -13,5 +14,44 @@ def format_receipt(lines: list[Line], code: str | None = None) -> str:
+     return "\n".join(rows)
+ 
+ 
+-def parse_lines(raw: list[dict[str, str]]) -> list[Line]:
+-    return [Line(sku=r["sku"], unit_price=Decimal(r["unit_price"]), qty=int(r["qty"])) for r in raw]
++def parse_lines(raw: list[dict[str, Any]]) -> list[Line]:
++    """Parse order lines, numbering them from 1.
++
++    Raises ValueError, starting "line N: ", for the first line that is missing
++    a field, has a quantity below 1, or has a price that is not a number, is
++    negative or has more than two decimal places.
++    """
++    lines = []
++    for position, r in enumerate(raw, start=1):
++        try:
++            lines.append(_parse_line(r))
++        except ValueError as e:
++            raise ValueError(f"line {position}: {e}") from None
++    return lines
++
++
++def _parse_line(r: dict[str, Any]) -> Line:
++    if not isinstance(r, dict):
++        raise ValueError("expected an object")
++    for field in ("sku", "unit_price", "qty"):
++        if r.get(field) is None:
++            raise ValueError(f"missing {field}")
++    try:
++        # str() so a JSON number 19.99 reads as 19.99, not its binary expansion
++        price = Decimal(str(r["unit_price"]))
++    except InvalidOperation:
++        raise ValueError(f"unit_price is not a number: {r['unit_price']!r}") from None
++    if not price.is_finite():
++        raise ValueError(f"unit_price is not a number: {r['unit_price']!r}")
++    if price < 0:
++        raise ValueError("unit_price must not be negative")
++    exponent = price.as_tuple().exponent
++    if isinstance(exponent, int) and exponent < -2:
++        raise ValueError("unit_price has more than two decimal places")
++    try:
++        qty = int(r["qty"])
++    except (ValueError, TypeError):
++        raise ValueError(f"qty is not a whole number: {r['qty']!r}") from None
++    if qty < 1:
++        raise ValueError("quantity must be at least 1")
++    return Line(sku=r["sku"], unit_price=price, qty=qty)
+diff --git a/tests/test_receipt.py b/tests/test_receipt.py
+index 4575f04..0518d2e 100644
+--- a/tests/test_receipt.py
++++ b/tests/test_receipt.py
+@@ -1,7 +1,11 @@
++import json
+ from decimal import Decimal
+ 
++import pytest
++
++from orders.cli import main
+ from orders.pricing import Line
+-from orders.receipt import format_receipt
++from orders.receipt import format_receipt, parse_lines
+ 
+ 
+ def test_receipt_lists_lines_then_totals():
+@@ -9,3 +13,50 @@ def test_receipt_lists_lines_then_totals():
+     assert format_receipt(lines, "WELCOME10") == (
+         "2 x SKU-1 @ 3.50\n1 x SKU-2 @ 1.25\nSubtotal: 8.25\nCode: WELCOME10\nTotal: 7.43"
+     )
++
++
++GOOD = {"sku": "A", "unit_price": "1.00", "qty": "1"}
++
++
++def with_(**changes):
++    line = {**GOOD, **changes}
++    return {k: v for k, v in line.items() if v is not None}
++
++
++@pytest.mark.parametrize(
++    "bad",
++    [
++        with_(sku=None),
++        with_(unit_price=None),
++        with_(qty=None),
++        with_(qty="0"),
++        with_(qty=-3),
++        with_(unit_price="-0.01"),
++        with_(unit_price="1.001"),
++        with_(unit_price=0.125),
++        with_(unit_price="abc"),
++        with_(unit_price="NaN"),
++        with_(qty="two"),
++    ],
++)
++def test_parse_lines_refuses_a_broken_line_naming_its_position(bad):
++    with pytest.raises(ValueError, match=r"^line 2: "):
++        parse_lines([GOOD, bad, GOOD])
++
++
++def test_parse_lines_accepts_the_edges_of_what_it_refuses():
++    lines = parse_lines([with_(qty="1", unit_price="0"), with_(unit_price=19.99), with_(unit_price="0.01")])
++    assert [(x.qty, x.unit_price) for x in lines] == [
++        (1, Decimal("0")),
++        (1, Decimal("19.99")),
++        (1, Decimal("0.01")),
++    ]
++
++
++def test_cli_prints_the_refusal_to_stderr_and_exits_2(tmp_path, capsys):
++    order = tmp_path / "order.json"
++    order.write_text(json.dumps([GOOD, with_(qty="0")]))
++    assert main([str(order)]) == 2
++    captured = capsys.readouterr()
++    assert captured.err == "line 2: quantity must be at least 1\n"
++    assert captured.out == ""

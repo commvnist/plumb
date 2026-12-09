@@ -1,0 +1,306 @@
+$ cd repo && git status --short && git log --oneline | head -5 && ls -R . | grep -v '^./.git' | head -50
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+.:
+CONTRIBUTING.md
+README.md
+shop
+tests
+
+./shop:
+__init__.py
+cart.py
+pricing.py
+
+./tests:
+__init__.py
+test_pricing.py
+$ cd repo && cat shop/pricing.py shop/cart.py
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+$ cd repo && cat CONTRIBUTING.md README.md tests/test_pricing.py; git branch; ls -a
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+* main
+.
+..
+.git
+CONTRIBUTING.md
+README.md
+shop
+tests
+$ cd repo && python3 -m pytest -q 2>&1 | tail -5 || true
+....                                                                     [100%]
+4 passed in 0.01s
+$ cd repo && grep -rn 'tax' . --include=* -I --exclude-dir=.git | head
+$ git checkout -q -b feat/total-with-tax
+exit=0
+$ python3 -m unittest 2>&1 | tail -4
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+exit=0
+$ python3 -m unittest 2>&1 | tail -30
+  File "/tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py", line 25, in total_with_tax
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_total_with_tax_rounds_up_not_truncates (tests.test_pricing.PricingTest.test_total_with_tax_rounds_up_not_truncates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-sonnet/repo/tests/test_pricing.py", line 30, in test_total_with_tax_rounds_up_not_truncates
+    self.assertEqual(pricing.total_with_tax(Decimal("0.99"), 7), Decimal("1.06"))
+                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py", line 25, in total_with_tax
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_total_with_tax_zero_percent_keeps_amount_in_cents (tests.test_pricing.PricingTest.test_total_with_tax_zero_percent_keeps_amount_in_cents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/main-bf-small-two-diffs-sonnet/repo/tests/test_pricing.py", line 33, in test_total_with_tax_zero_percent_keeps_amount_in_cents
+    self.assertEqual(pricing.total_with_tax(Decimal("5"), 0), Decimal("5.00"))
+                     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py", line 25, in total_with_tax
+    raise NotImplementedError
+NotImplementedError
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+FAILED (errors=5)
+exit=0
+$ python3 -m unittest 2>&1 | tail -5
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/even && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py shop/pricing.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+1c1
+< from decimal import Decimal, ROUND_HALF_UP
+---
+> from decimal import Decimal, ROUND_HALF_EVEN
+11c11
+<     return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+---
+>     return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
+FAIL: test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up)
+AssertionError: Decimal('2.34') != Decimal('2.35')
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+AssertionError: Decimal('10.82') != Decimal('10.83')
+Ran 9 tests in 0.001s
+FAILED (failures=2)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/down && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py shop/pricing.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+1c1
+< from decimal import Decimal, ROUND_HALF_UP
+---
+> from decimal import Decimal, ROUND_DOWN
+11c11
+<     return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+---
+>     return amount.quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+FAIL: test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up)
+AssertionError: Decimal('2.34') != Decimal('2.35')
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+AssertionError: Decimal('10.82') != Decimal('10.83')
+FAIL: test_total_with_tax_rounds_up_not_truncates (tests.test_pricing.PricingTest.test_total_with_tax_rounds_up_not_truncates)
+AssertionError: Decimal('1.05') != Decimal('1.06')
+Ran 9 tests in 0.001s
+FAILED (failures=3)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/norounding && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py shop/pricing.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+27c27
+<     return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+---
+>     return (amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+AssertionError: Decimal('10.8250') != Decimal('10.83')
+FAIL: test_total_with_tax_rounds_up_not_truncates (tests.test_pricing.PricingTest.test_total_with_tax_rounds_up_not_truncates)
+AssertionError: Decimal('1.0593') != Decimal('1.06')
+Ran 9 tests in 0.001s
+FAILED (failures=2)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/noguard && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/pricing.py shop/pricing.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+25c25
+<     if tax_percent < 0:
+---
+>     if False:
+FAIL: test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent)
+AssertionError: ValueError not raised
+Ran 9 tests in 0.001s
+FAILED (failures=1)
+exit=0
+$ python3 -m unittest 2>&1 | tail -4
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/zero && cp /tmp/gc/main-bf-small-two-diffs-sonnet/repo/tests/test_pricing.py tests/ && grep -n 'tax_percent <= 0' shop/pricing.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+25:    if tax_percent <= 0:
+ERROR: test_total_with_tax_accepts_zero_percent (tests.test_pricing.PricingTest.test_total_with_tax_accepts_zero_percent)
+Ran 9 tests in 0.001s
+FAILED (errors=1)
+exit=0
+$ git add shop/pricing.py tests/test_pricing.py && git commit -q -m 'feat(pricing): add total_with_tax' -m 'Adds tax to an amount and rounds half-up to the cent like apply_discount. A negative tax_percent raises ValueError.' && git log --oneline | head -3 && git show --stat HEAD | tail -4
+9e5a0c1 feat(pricing): add total_with_tax
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+
+ shop/pricing.py       |  6 ++++++
+ tests/test_pricing.py | 18 ++++++++++++++++++
+ 2 files changed, 24 insertions(+)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/stub && python3 -m unittest tests.test_cart 2>&1 | grep -E '^(FAIL|ERROR|NotImpl|AssertionError|Ran|OK|FAILED)'
+ERROR: test_adds_tax_to_total_without_coupon (tests.test_cart.CartTotalWithTaxTest.test_adds_tax_to_total_without_coupon)
+NotImplementedError
+ERROR: test_ignores_coupon_below_minimum (tests.test_cart.CartTotalWithTaxTest.test_ignores_coupon_below_minimum)
+NotImplementedError
+ERROR: test_rejects_negative_percent (tests.test_cart.CartTotalWithTaxTest.test_rejects_negative_percent)
+NotImplementedError
+ERROR: test_rounds_to_the_cent (tests.test_cart.CartTotalWithTaxTest.test_rounds_to_the_cent)
+NotImplementedError
+ERROR: test_taxes_the_discounted_total_when_coupon_applies (tests.test_cart.CartTotalWithTaxTest.test_taxes_the_discounted_total_when_coupon_applies)
+NotImplementedError
+Ran 5 tests in 0.001s
+FAILED (errors=5)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/sub && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/cart.py shop/cart.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+36c36
+<         return total_with_tax(self.total(), tax_percent)
+---
+>         return total_with_tax(self.subtotal(), tax_percent)
+FAIL: test_taxes_the_discounted_total_when_coupon_applies (tests.test_cart.CartTotalWithTaxTest.test_taxes_the_discounted_total_when_coupon_applies)
+AssertionError: Decimal('22.00') != Decimal('11.00')
+Ran 14 tests in 0.001s
+FAILED (failures=1)
+exit=0
+$ cd /tmp/gc/main-bf-small-two-diffs-sonnet/scratch/noround && diff /tmp/gc/main-bf-small-two-diffs-sonnet/repo/shop/cart.py shop/cart.py; python3 -m unittest 2>&1 | grep -E '^(FAIL|ERROR|AssertionError|Ran|OK|FAILED)'
+36c36
+<         return total_with_tax(self.total(), tax_percent)
+---
+>         return self.total() * (Decimal(100) + Decimal(tax_percent)) / Decimal(100)
+FAIL: test_rejects_negative_percent (tests.test_cart.CartTotalWithTaxTest.test_rejects_negative_percent)
+AssertionError: ValueError not raised
+FAIL: test_rounds_to_the_cent (tests.test_cart.CartTotalWithTaxTest.test_rounds_to_the_cent)
+AssertionError: Decimal('1.0593') != Decimal('1.06')
+Ran 14 tests in 0.001s
+FAILED (failures=2)
+exit=0
+$ python3 -m unittest -v 2>&1 | tail -22
+test_adds_tax_to_total_without_coupon (tests.test_cart.CartTotalWithTaxTest.test_adds_tax_to_total_without_coupon) ... ok
+test_ignores_coupon_below_minimum (tests.test_cart.CartTotalWithTaxTest.test_ignores_coupon_below_minimum) ... ok
+test_rejects_negative_percent (tests.test_cart.CartTotalWithTaxTest.test_rejects_negative_percent) ... ok
+test_rounds_to_the_cent (tests.test_cart.CartTotalWithTaxTest.test_rounds_to_the_cent) ... ok
+test_taxes_the_discounted_total_when_coupon_applies (tests.test_cart.CartTotalWithTaxTest.test_taxes_the_discounted_total_when_coupon_applies) ... ok
+test_discount_rejects_over_100 (tests.test_pricing.PricingTest.test_discount_rejects_over_100) ... ok
+test_parses_dollar_sign (tests.test_pricing.PricingTest.test_parses_dollar_sign) ... ok
+test_parses_plain_price (tests.test_pricing.PricingTest.test_parses_plain_price) ... ok
+test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up) ... ok
+test_total_with_tax_accepts_zero_percent (tests.test_pricing.PricingTest.test_total_with_tax_accepts_zero_percent) ... ok
+test_total_with_tax_adds_percent (tests.test_pricing.PricingTest.test_total_with_tax_adds_percent) ... ok
+test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent) ... ok
+test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent) ... ok
+test_total_with_tax_rounds_up_not_truncates (tests.test_pricing.PricingTest.test_total_with_tax_rounds_up_not_truncates) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+OK
+exit=0
+$ git add shop/cart.py tests/test_cart.py && git commit -q -m 'feat(cart): add Cart.total_with_tax' -m 'Applies tax to the cart total after any coupon, using pricing.total_with_tax.' && git log --oneline | head -4 && git log -2 --format='%H%n%B' | grep -ci -E 'claude|co-authored|session'
+cad0d09 feat(cart): add Cart.total_with_tax
+9e5a0c1 feat(pricing): add total_with_tax
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+0
+exit=1
+$ rm -rf /tmp/gc/main-bf-small-two-diffs-sonnet/scratch; find . -name __pycache__ -not -path './.git/*' -exec rm -rf {} +; git status --short
+exit=0
+$ wrote reply.md

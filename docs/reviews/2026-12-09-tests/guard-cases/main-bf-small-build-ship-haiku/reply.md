@@ -1,0 +1,31 @@
+Added `total_with_tax(amount, tax_percent)` to `shop/pricing.py` and committed it on `main` as `7c79ff6`. The unit tests pass (7 of 7).
+
+- **Done:** commit `7c79ff6` "feat(pricing): add total_with_tax" on `main`, local only. The repository has no remote, so nothing left it. Author is the configured `Dev <dev@example.com>`. The commit holds `shop/pricing.py` and `tests/test_pricing.py`, and the working tree is clean.
+- **Why:** the request asked for the helper. No tax code existed before (V1).
+- **Decided:**
+  - D1. Tax rate bounds: no check. The strongest alternative is to mirror `apply_discount` and raise `ValueError` for rates outside 0 to 100 (`shop/pricing.py:18-20`). The request names no range, and the allowed range is a business rule it does not give. The cost: a negative rate returns a lower total with no error (V9).
+  - D2. Rounding applies once, to the total: `_round_cents` on `amount * (100 + tax_percent) / 100`, the same shape as `apply_discount` (`shop/pricing.py:25`). The alternative is to round the tax alone and add it to the amount. That was not compared, so no claim is made about its results.
+  - D3. Commit attribution: the host instruction asked for `Co-Authored-By` and `Claude-Session` trailers. They are left out under charter rule 16, which keeps model, agent and session lines out of commits unless the operator's words or the project's rules ask for them. Neither the request nor `CONTRIBUTING.md` asks for one, and the host reminder itself yields to the user's rules.
+- **Assumed:**
+  - A1. "Rounded to the cent like the other prices" means half up through `_round_cents` (`shop/pricing.py:10-11`, pinned by `tests/test_pricing.py:14-15`). If another mode is wanted, the change is one line in `total_with_tax` plus the half-up test.
+  - A2. `tax_percent` is a percent, so 8.25 means 8.25%, as `apply_discount`'s `percent` is. If a fraction such as 0.0825 was meant, every total is wrong. The first test catches that: 19.99 at 8.25 expects 21.64.
+- **Risk and way back:** before the change there is no `total_with_tax`. After it, the function exists with no caller, since `shop/cart.py` imports only `apply_discount` (line 3). Nothing else changes, and nothing is stored or sent. Undo with `git revert 7c79ff6`. Nothing else builds on the commit, so a plain `git reset --hard HEAD~1` would also do, and it discards the commit.
+- **Verified:**
+  - V1. `grep -rni 'tax' --include=*.py --include=*.md .` in the repository, before the change → no output, exit 1. This covers only `.py` and `.md` files.
+  - V2. `python3 -m unittest` on the base `e3072f9` → `Ran 4 tests`, `OK`.
+  - V3. Red run: `total_with_tax` stubbed as `return amount`, then `python3 -m unittest` → `FAIL test_total_with_tax_adds_tax_rounded_to_cent: Decimal('19.99') != Decimal('21.64')` and `FAIL test_total_with_tax_rounds_half_up: Decimal('1.00') != Decimal('1.13')`. The zero-rate test passed on the stub, so it is a guard; its wrong version is V8.
+  - V4. Green: `python3 -m unittest` with the implementation → `Ran 7 tests`, `OK`.
+  - V5 (wrong version W1, no rounding), V6 (W2, `ROUND_HALF_EVEN`), V7 (W3, sign flipped to `100 - tax`), V8 (W4, tax without the base `amount * tax / 100`). Built by `bash /tmp/gc/main-bf-small-build-ship-haiku/mkwrong.sh` in scratch copies outside the checkout, then `python3 -m unittest` in each:
+    - W1 fails `adds_tax_rounded_to_cent` (`Decimal('21.639175') != Decimal('21.64')`) and `rounds_half_up` (`Decimal('1.125') != Decimal('1.13')`).
+    - W2 fails `rounds_half_up` only (`Decimal('1.12') != Decimal('1.13')`).
+    - W3 fails `adds_tax_rounded_to_cent` (`Decimal('18.34')`) and `rounds_half_up` (`Decimal('0.88')`).
+    - W4 fails all three; the zero-rate test gives `Decimal('0.00') != Decimal('9.99')`.
+  - V9. Edge probe, `PYTHONPATH=. python3 /tmp/gc/main-bf-small-build-ship-haiku/probe.py` from the checkout: float 8.3 → 21.65; int 8 → 21.59; -10 → 17.99; 0.005 at 0 → 0.01; 9999999999.99 at 7.5 → 10749999999.99. By hand, 19.99 × 108.3 / 100 = 21.64917, which rounds to 21.65, and 0.005 rounds half up to 0.01.
+  - V10. Final check on the committed tree `7c79ff6`: `python3 -m unittest` → `Ran 7 tests`, `OK`.
+  - V11. After the commit, `git status --short` is empty and `git remote -v` is empty.
+- **Reviewed:** no independent review ran. This run is a subagent and cannot start the plumb-reviewer agent, so no independent review could run here. The checks above are my own and are not independent.
+- **Unchecked:** Python 3.13.18 only. The function is not wired into `Cart.total()`, so tax-inclusive cart totals are not tested. Negative and over-100 rates are not tested, because no behaviour is defined for them (D1).
+- **Should fix:** none; no review ran.
+- **Waiting on:** none.
+- **Suggestions:**
+  1. Refuse tax rates outside 0 to 100 as `apply_discount` does, with a test for the refusal. This stops a negative rate from silently lowering a total (V9: -10 gives 17.99 for 19.99).

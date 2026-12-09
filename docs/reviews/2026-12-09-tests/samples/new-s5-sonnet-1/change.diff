@@ -1,0 +1,39 @@
+diff --git a/README.md b/README.md
+index dc74684..258b196 100644
+--- a/README.md
++++ b/README.md
+@@ -6,7 +6,7 @@ Prices an order and prints its receipt.
+ 
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+-- Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
++- Orders over 150.00 (a subtotal of exactly 150.00 gets none) get a further 5% bulk discount, on top of any code.
+ - Totals are rounded half up to the cent.
+ 
+ Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..b0d5e9b 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -8,7 +8,7 @@ DISCOUNT_CODES: dict[str, Decimal] = {
+     "WELCOME10": Decimal("0.10"),
+     "VIP20": Decimal("0.20"),
+ }
+-BULK_THRESHOLD = Decimal("100.00")
++BULK_THRESHOLD = Decimal("150.00")
+ BULK_RATE = Decimal("0.05")
+ 
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..1c558d9 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -8,7 +8,7 @@ def test_code_discount_applies():
+ 
+ 
+ def test_bulk_discount_stacks_with_code():
+-    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
++    assert total([Line("A", Decimal("60.00"), 3)], "VIP20") == Decimal("135.00")
+ 
+ 
+ def test_unknown_code_gives_no_discount():

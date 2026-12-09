@@ -27,7 +27,7 @@ Plumb's skills are prompts, so a change in wording is a change in behaviour. The
   - A behaviour is called changed only where the arms differ by more than repeated runs of one arm vary. Otherwise it is reported as no measured change.
   - A single sample per arm shows that an output can occur, never that a wording fixed it or failed to move it.
   - n is chosen for the difference the change must show: three runs per arm tell only all from none. Where the arms don't differ by more than one arm varies, the change's changelog entry ends "(unmeasured)", and its owed.md row stays.
-  - An eval case is added where one can show the change. No clause is removed only because a case passes without it.
+  - An eval case is added where one can show the change and no existing case or check already does, as plumb-test's step 1 asks of any project's tests. No clause is removed only because a case passes without it.
 - Proof is made with the change.
   - A step of this process left undone is named in that commit as skipped, with what it leaves unproven. It is never carried into the next commit as the default.
   - An arm that combines several changes screens for regressions. It attributes a difference to none of them until each change's own commit is sampled.

@@ -1,0 +1,21 @@
+`Line` now has a `describe()` method that returns its receipt row, and `format_receipt` uses it instead of the inline f-string. I added no test. This is the author's own review, not an independent one, because no agent could start in this session.
+
+- **Done:** Uncommitted, as the request didn't ask for a commit. `Line.describe()` in `orders/pricing.py` returns `"{qty} x {sku} @ {unit_price}"`, and `format_receipt` in `orders/receipt.py` calls `line.describe()`. No tests were added.
+- **Why:** The row format was written inline inside `format_receipt`. It now sits on `Line`, so other code can reuse it.
+- **Decided:**
+  - D1. No new test: `Line.describe()` fails test condition 1.3 (otherwise unseen). `tests/test_receipt.py::test_receipt_lists_lines_then_totals` already checks the exact row text through `format_receipt`, and `format_receipt` is now the only caller of `describe()`. A wrong version of `describe()` fails that test (V4). A separate `describe()` test would only repeat it.
+  - D2. The text is moved unchanged, so every input gives the same output as before. Money is not rounded or reformatted. Any other formatting would change the output.
+- **Risk and way back:** Receipt output is the same as before. Undo by reverting the two small edits. Nothing stored or published depends on them.
+- **Verified:**
+  - V1. `python3 -m pytest -q` and `mypy --strict orders`, before the edit → 4 passed, and "no issues found in 4 source files".
+  - V2. `python3 -m pytest -q`, after the edit → exit 0, 4 passed.
+  - V3. `mypy --strict orders`, after the edit → exit 0, "Success: no issues found in 4 source files".
+  - V4. Wrong version, made in a scratch copy outside the checkout by changing `@` to `at` in `describe()` → `test_receipt_lists_lines_then_totals` fails: `'2 x SKU-1 at 3.50...' != '2 x SKU-1 @ 3.50...'`.
+  - V5. `Line('SKU-1', Decimal('3.50'), 2).describe()` run by hand → `2 x SKU-1 @ 3.50`, the row from the request.
+  - V6. `git diff` → two edits in two source files. Rebuilding bytecode touched tracked `__pycache__/*.pyc` files, and I restored them with `git checkout`.
+- **Reviewed:** Own review only, not independent, because this session can start no agent. I read the diff after the checks. The only change in behaviour is where the f-string lives.
+- **Unchecked:** CI on a pushed branch did not run. The same two commands, pytest and mypy, were run locally on Python 3.13, while CI uses 3.12. The README doesn't describe the row format, so no docs needed updating.
+- **Should fix:** none (own review, no findings).
+- **Waiting on:** none.
+- **Suggestions:**
+  - 1. Untrack the `__pycache__/*.pyc` files and add a `.gitignore`. Without it, every test run shows modified binary files in `git status`. This is separate from the request and should be its own diff.

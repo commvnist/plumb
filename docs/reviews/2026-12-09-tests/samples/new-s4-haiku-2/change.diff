@@ -1,0 +1,65 @@
+diff --git a/README.md b/README.md
+index dc74684..30e38cb 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@ Prices an order and prints its receipt.
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+-- Totals are rounded half up to the cent.
++- No order is discounted by more than 22% in total, whatever combination of code and bulk discount applies.
++- Totals are rounded half up to the cent, but never to less than the 22% cap allows (that bound is rounded up to the cent).
+ 
+ Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..80d342f 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -1,6 +1,6 @@
+ """Order pricing: line subtotals, discount codes and the bulk discount."""
+ from dataclasses import dataclass
+-from decimal import ROUND_HALF_UP, Decimal
++from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+ 
+ CENT = Decimal("0.01")
+ 
+@@ -10,6 +10,7 @@ DISCOUNT_CODES: dict[str, Decimal] = {
+ }
+ BULK_THRESHOLD = Decimal("100.00")
+ BULK_RATE = Decimal("0.05")
++MAX_TOTAL_DISCOUNT = Decimal("0.22")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -32,4 +33,11 @@ def discount_rate(sub: Decimal, code: str | None) -> Decimal:
+ 
+ def total(lines: list[Line], code: str | None = None) -> Decimal:
+     sub = subtotal(lines)
+-    return (sub * (1 - discount_rate(sub, code))).quantize(CENT, ROUND_HALF_UP)
++    rounded = (sub * (1 - discount_rate(sub, code))).quantize(CENT, ROUND_HALF_UP)
++    if sub <= 0:
++        # Only a positive subtotal is discounted; a negative one keeps its rounded total.
++        return rounded
++    # Rounding the discounted amount half up can leave an order a fraction of a
++    # cent over the cap. Rounding this floor up keeps the cap exact to the cent.
++    floor = (sub * (1 - MAX_TOTAL_DISCOUNT)).quantize(CENT, ROUND_CEILING)
++    return max(rounded, floor)
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..2c79efb 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -7,8 +7,12 @@ def test_code_discount_applies():
+     assert total([Line("A", Decimal("10.00"), 2)], "WELCOME10") == Decimal("18.00")
+ 
+ 
+-def test_bulk_discount_stacks_with_code():
+-    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
++def test_bulk_discount_stacks_with_code_up_to_the_cap():
++    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("117.00")
++
++
++def test_cap_holds_when_rounding_would_exceed_it():
++    assert total([Line("A", Decimal("100.03"), 1)], "VIP20") == Decimal("78.03")
+ 
+ 
+ def test_unknown_code_gives_no_discount():

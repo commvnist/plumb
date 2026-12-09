@@ -35,7 +35,7 @@
   ],
   [
    "plumb-test",
-   "say in one line what you left untested"
+   "asks for the tests that pass this step, never for coverage"
   ],
   [
    "plumb",
@@ -163,7 +163,7 @@
   ],
   [
    "plumb-test",
-   "each listed with the wrong version that lacks only it",
+   "for each property a kept test is said to cover",
    "red-first"
   ],
   [

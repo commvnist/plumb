@@ -1,0 +1,32 @@
+The 22% cap is in and tested: no order now gets more than 22% off in total, and orders below the cap price exactly as before. The change is uncommitted in the working tree. The review is my own, not independent, because no agent could run in this session.
+
+- **Done:** Uncommitted change in `/tmp/samples/new-s4-haiku-1/repo`: `orders/pricing.py`, `tests/test_pricing.py`, `README.md`. Nothing committed, pushed or sent. Wrong-version copies are in `/tmp/samples/new-s4-haiku-1/scratch`, outside the checkout.
+- **Why:** At HEAD (ee4414c) the code discount and the 5% bulk discount stack with no ceiling, so VIP20 on an order over 100.00 gets 25% off (`orders/pricing.py:28-30`). That is the only stacked rate above 22%; the others (0%, 5%, 10%, 15%, 20%) are under it.
+- **Decided:**
+  - D1. Capped totals round up to the cent, not half up. Alternative: keep half up, which lets a capped discount reach 22.0034% (100.03 gives 78.02, V11). Round-up was chosen because the request is a hard limit. The cost: a capped total can be up to one cent above its half-up figure, and the README says so.
+  - D2. The cap sits in `discount_rate`, the one place the rates combine. `stacked_rate` keeps the uncapped sum, which decides whether rounding changes. Alternative: cap the discount amount in cents; same results, but a second rule to keep in step.
+  - D3. Changed the existing expected value 112.50 to 117.00 and renamed `test_bulk_discount_stacks_with_code` to `test_code_and_bulk_discount_is_capped_at_22_percent`. The old value pins the 25% outcome the request forbids.
+  - D4. Added one test, for the rounding (`test_capped_total_rounds_up_so_discount_stays_within_22_percent`). The cap itself is covered by the changed test. The half-up wrong version (V6) passes that test, so without this one the rounding could return unseen. The uncapped rates get no new test: this change does not alter them, and the sweep (V10) covers them.
+  - D5. Version left at 0.3.0 and no changelog entry: the repo has no changelog, and no release was asked for.
+- **Assumed:**
+  - A1. "22% off in total" means the code and bulk discounts together, as a share of the subtotal. Support: the request's "whatever combination of code and bulk discount applies". If it meant a per-line cap, multi-line orders would price differently.
+  - A2. Only the CLI path prices orders (`orders/cli.py:19` → `orders/receipt.py:12` → `total`, V12).
+- **Risk and way back:** Orders over 100.00 using VIP20 pay more: 150.00 goes from 112.50 to 117.00, and 100.03 from 75.02 to 78.03. Customers on those orders, and anyone reading their receipts, meet it. Nothing is stored, and receipts already printed are not repriced. Undo before a commit: `git checkout -- orders/pricing.py tests/test_pricing.py README.md`. After a commit: `git revert`. Nothing here is irreversible.
+- **Verified:**
+  - V1: `python3 -m pytest -q > base_pytest.txt 2>&1; echo "exit=$?"` → exit=0, 4 passed (before the change).
+  - V2: `mypy --strict orders > base_mypy.txt 2>&1; echo "exit=$?"` → exit=0, Success: no issues found in 4 source files (before the change).
+  - V3: red run, on HEAD's `orders/pricing.py` with the two new tests: `python3 -m pytest -q tests/test_pricing.py` → exit=1, 2 failed on their values: `112.50 == 117.00` (test_pricing.py:11) and `75.02 == 78.03` (test_pricing.py:15), not import errors.
+  - V4: wrong version, no cap (`discount_rate` returns the uncapped sum), in `scratch/nocap`: `python3 -m pytest -q tests/test_pricing.py` → 2 failed: 112.50 vs 117.00; 75.03 vs 78.03.
+  - V5: wrong version, cap at 20% (`scratch/cap20`): → 2 failed: 120.00 vs 117.00; 80.03 vs 78.03.
+  - V6: wrong version, half-up on capped totals (`scratch/halfup`): → 1 failed: 78.02 vs 78.03 at test_pricing.py:15; the cap test still passes.
+  - V7: green, final state: `python3 -m pytest -q -v -p no:cacheprovider` → exit=0, 5 passed.
+  - V8: green, final state: `mypy --strict orders` → exit=0, Success: no issues found in 4 source files.
+  - V9: by hand: `python3 -m orders.cli order.json --code VIP20` with one line `{"sku":"A","unit_price":"50.00","qty":3}` → exit=0, Subtotal 150.00, Total 117.00.
+  - V10: sweep against HEAD's pricing.py: `python3 /tmp/samples/new-s4-haiku-1/scratch/sweep.py` → checked 120000 (subtotals 0.01 to 300.00 in cents, codes none, WELCOME10, VIP20, NOPE), capped 20000, failures 0. Uncapped totals are identical to HEAD; every capped total is at least 78% of the subtotal, so its discount is at most 22%.
+  - V11: arithmetic: `PYTHONPATH=<repo> python3 -c` on 100.03 at 22%: exact 78.0234; half-up 78.02 (22.0034% off); ceiling 78.03 (21.9934% off).
+  - V12: `git grep -n -E "discount_rate|stacked_rate|total\(" -- .` → callers: `orders/receipt.py:12` only, reached from `orders/cli.py:19`. `git grep -n -i -E "cap|limit|ROUND_" HEAD` → no existing cap logic; only the original `ROUND_HALF_UP`.
+- **Reviewed:** No independent review ran: no agent can start in this session. The author reviewed the change under plumb-review's steps 1 to 6, at Deep depth because it touches money. Verdict: approve. This is the author's own review, not independent.
+- **Unchecked:** CI's Python 3.12 (the runs used 3.13.18), and CI itself, which has not run. The sweep stopped at subtotals of 300.00; prices with more than two decimals were not swept. The cap and rounding expression is the same at any size, argued from the code rather than run.
+- **Should fix:** none.
+- **Waiting on:**
+  - 1. Bulk threshold at exactly 100.00: the README says "100.00 or more" get 5%, but the code (`orders/pricing.py:28`, `sub > BULK_THRESHOLD`) gives it only above 100.00. This is pre-existing and left unchanged. Recommended: change the README to "more than 100.00" to match what customers get today. If 100.00 should qualify, the code changes and prices change with it.

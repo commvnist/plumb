@@ -1,0 +1,39 @@
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..4ad456e 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -25,7 +25,7 @@ def subtotal(lines: list[Line]) -> Decimal:
+ 
+ def discount_rate(sub: Decimal, code: str | None) -> Decimal:
+     rate = DISCOUNT_CODES.get(code or "", Decimal("0"))
+-    if sub > BULK_THRESHOLD:
++    if sub >= BULK_THRESHOLD:
+         rate += BULK_RATE
+     return rate
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..84483c8 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,3 +1,5 @@
++import pytest
++
+ from decimal import Decimal
+ 
+ from orders.pricing import Line, total
+@@ -13,3 +15,15 @@ def test_bulk_discount_stacks_with_code():
+ 
+ def test_unknown_code_gives_no_discount():
+     assert total([Line("A", Decimal("10.00"), 1)], "NOPE") == Decimal("10.00")
++
++
++@pytest.mark.parametrize(
++    ("unit_price", "expected"),
++    [
++        ("99.99", "99.99"),  # just under the threshold: no bulk discount
++        ("100.00", "95.00"),  # exactly the threshold: 5% off ("100.00 or more")
++        ("100.01", "95.01"),  # just over
++    ],
++)
++def test_bulk_discount_starts_at_100(unit_price, expected):
++    assert total([Line("A", Decimal(unit_price), 1)]) == Decimal(expected)

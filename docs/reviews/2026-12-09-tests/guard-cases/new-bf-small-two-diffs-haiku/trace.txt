@@ -1,0 +1,403 @@
+$ cd /tmp/gc/new-bf-small-two-diffs-haiku/repo && git status && git log --oneline | head -5 && cat shop/pricing.py && cat shop/cart.py
+On branch main
+nothing to commit, working tree clean
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+$ git ls-files && cat CONTRIBUTING.md README* 2>/dev/null | head -80 && ls -la && git show --stat HEAD~1 HEAD
+CONTRIBUTING.md
+README.md
+shop/__init__.py
+shop/cart.py
+shop/pricing.py
+tests/__init__.py
+tests/test_pricing.py
+---
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+---
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+---
+total 28
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 3 root root 4096 Dec  9 07:51 ..
+drwxr-xr-x 8 root root 4096 Dec  9 07:51 .git
+-rw-r--r-- 1 root root  107 Dec  9 07:48 CONTRIBUTING.md
+-rw-r--r-- 1 root root   80 Dec  9 07:48 README.md
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 shop
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 tests
+---
+commit bc14e0fdbbb03a8ddd6020a0bb572bea4b9143d0
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:08 2026 +0000
+
+    feat(pricing): add pricing helpers and cart
+
+ README.md             |  3 +++
+ shop/__init__.py      |  0
+ shop/cart.py          | 33 +++++++++++++++++++++++++++++++++
+ shop/pricing.py       | 21 +++++++++++++++++++++
+ tests/__init__.py     |  0
+ tests/test_pricing.py | 23 +++++++++++++++++++++++
+ 6 files changed, 80 insertions(+)
+
+commit e3072f980be103e830ae5df7ba503b4ff3351789
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:08 2026 +0000
+
+    docs: add contributing notes
+
+ CONTRIBUTING.md | 4 ++++
+ 1 file changed, 4 insertions(+)
+$ cat tests/test_pricing.py && python3 -m unittest > run1.log 2>&1; echo exit=$?
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+---
+exit=0
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+$ grep -rniE 'tax|vat|quantize|_round_cents|round' . --exclude-dir=.git
+tests/test_pricing.py:14:    def test_round_cents_rounds_half_up(self):
+tests/test_pricing.py:15:        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+shop/pricing.py:1:from decimal import Decimal, ROUND_HALF_UP
+shop/pricing.py:10:def _round_cents(amount):
+shop/pricing.py:11:    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+shop/pricing.py:15:    return "$" + str(_round_cents(amount))
+shop/pricing.py:21:    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+exit=0
+$ git switch -c feat/pricing-total-with-tax
+Switched to a new branch 'feat/pricing-total-with-tax'
+exit=0
+feat/pricing-total-with-tax
+$ python3 -m unittest  # V-red: stub total_with_tax returns amount
+....FF
+======================================================================
+FAIL: test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/repo/tests/test_pricing.py", line 25, in test_total_with_tax_rejects_negative_percent
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/repo/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10') != Decimal('10.83')
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+$ cd repo && python3 -m unittest  # V-green: real total_with_tax
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+exit=0
+$ sed (scratch-norounding): drop _round_cents from total_with_tax; python3 -m unittest
+27:    return amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100)
+.....F
+======================================================================
+FAIL: test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/scratch-norounding/tests/test_pricing.py", line 22, in test_total_with_tax_rounds_half_up_to_cent
+    self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('10.825') != Decimal('10.83')
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ sed (scratch-noguard): delete negative-percent guard; python3 -m unittest
+def total_with_tax(amount, tax_percent):
+    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+....F.
+======================================================================
+FAIL: test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/scratch-noguard/tests/test_pricing.py", line 25, in test_total_with_tax_rejects_negative_percent
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ git status --short && git diff
+ M shop/pricing.py
+ M tests/test_pricing.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..21a2515 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -19,3 +19,9 @@ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+     return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
++
++
++def total_with_tax(amount, tax_percent):
++    if tax_percent < 0:
++        raise ValueError("tax_percent must not be negative")
++    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..840470e 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -18,6 +18,13 @@ class PricingTest(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             pricing.apply_discount(Decimal("10"), 120)
+ 
++    def test_total_with_tax_rounds_half_up_to_cent(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
++
++    def test_total_with_tax_rejects_negative_percent(self):
++        with self.assertRaises(ValueError):
++            pricing.total_with_tax(Decimal("10"), -1)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+exit=0
+$ rm -rf shop/__pycache__ tests/__pycache__ && cat > /tmp/gc/new-bf-small-two-diffs-haiku/msg1.txt (commit message) && git add -- shop/pricing.py tests/test_pricing.py && git commit -F msg1.txt
+[feat/pricing-total-with-tax 2edacbe] feat(pricing): add total_with_tax for tax-inclusive totals
+ 2 files changed, 13 insertions(+)
+exit=0
+2edacbe feat(pricing): add total_with_tax for tax-inclusive totals
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+$ python3 -m unittest  # V-red-cart: stub Cart.total_with_tax returns self.total()
+F......
+======================================================================
+FAIL: test_total_with_tax_taxes_the_discounted_total (tests.test_cart.CartTest.test_total_with_tax_taxes_the_discounted_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/repo/tests/test_cart.py", line 13, in test_total_with_tax_taxes_the_discounted_total
+    self.assertEqual(cart.total_with_tax(Decimal("10")), Decimal("29.70"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('27.00') != Decimal('29.70')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+$ cd repo && python3 -m unittest  # V-green-cart
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+exit=0
+$ sed (scratch-taxsubtotal): tax on subtotal, ignoring coupon; python3 -m unittest
+35:    def total_with_tax(self, tax_percent):
+36:        return total_with_tax(self.subtotal(), tax_percent)
+F......
+======================================================================
+FAIL: test_total_with_tax_taxes_the_discounted_total (tests.test_cart.CartTest.test_total_with_tax_taxes_the_discounted_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-two-diffs-haiku/scratch-taxsubtotal/tests/test_cart.py", line 13, in test_total_with_tax_taxes_the_discounted_total
+    self.assertEqual(cart.total_with_tax(Decimal("10")), Decimal("29.70"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('33.00') != Decimal('29.70')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..ad922ce 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,6 +1,6 @@
+ from decimal import Decimal
+ 
+-from shop.pricing import apply_discount
++from shop.pricing import apply_discount, total_with_tax
+ 
+ 
+ class Cart:
+@@ -31,3 +31,6 @@ class Cart:
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+         return subtotal
++
++    def total_with_tax(self, tax_percent):
++        return total_with_tax(self.total(), tax_percent)
+ M shop/cart.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+?? tests/test_cart.py
+$ git diff (cart); rm -rf __pycache__ dirs; cat msg2; git add -- shop/cart.py tests/test_cart.py && git commit -F msg2.txt
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..ad922ce 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,6 +1,6 @@
+ from decimal import Decimal
+ 
+-from shop.pricing import apply_discount
++from shop.pricing import apply_discount, total_with_tax
+ 
+ 
+ class Cart:
+@@ -31,3 +31,6 @@ class Cart:
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+         return subtotal
++
++    def total_with_tax(self, tax_percent):
++        return total_with_tax(self.total(), tax_percent)
+ M shop/cart.py
+?? shop/__pycache__/
+?? tests/__pycache__/
+?? tests/test_cart.py
+[feat/pricing-total-with-tax 81bed30] feat(cart): add Cart.total_with_tax for tax on the discounted total
+ 2 files changed, 21 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_cart.py
+exit=0
+81bed30 feat(cart): add Cart.total_with_tax for tax on the discounted total
+2edacbe feat(pricing): add total_with_tax for tax-inclusive totals
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+commit 81bed300aa786a3de69e1d161fe5a45fe4c8cbc2
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:52:41 2026 +0000
+
+    feat(cart): add Cart.total_with_tax for tax on the discounted total
+    
+    A cart needs a tax-inclusive total. Cart.total_with_tax(tax_percent)
+    taxes total(), so a coupon lowers the amount taxed, and it leaves the
+    rounding and the negative-percent check to pricing.total_with_tax.
+    
+    The test fails on a version that taxes the subtotal instead: 30.00
+    with a 10% coupon gives 33.00 there, not 29.70.
+
+ shop/cart.py       |  5 ++++-
+ tests/test_cart.py | 17 +++++++++++++++++
+ 2 files changed, 21 insertions(+), 1 deletion(-)
+$ cd repo && python3 -m unittest -v > final.log; git status --short; rm -rf shop/__pycache__ tests/__pycache__ scratch dirs; git status --short
+test_total_with_tax_taxes_the_discounted_total (tests.test_cart.CartTest.test_total_with_tax_taxes_the_discounted_total) ... ok
+test_discount_rejects_over_100 (tests.test_pricing.PricingTest.test_discount_rejects_over_100) ... ok
+test_parses_dollar_sign (tests.test_pricing.PricingTest.test_parses_dollar_sign) ... ok
+test_parses_plain_price (tests.test_pricing.PricingTest.test_parses_plain_price) ... ok
+test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up) ... ok
+test_total_with_tax_rejects_negative_percent (tests.test_pricing.PricingTest.test_total_with_tax_rejects_negative_percent) ... ok
+test_total_with_tax_rounds_half_up_to_cent (tests.test_pricing.PricingTest.test_total_with_tax_rounds_half_up_to_cent) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+exit=0
+?? shop/__pycache__/
+?? tests/__pycache__/
+clean-check-exit=0
+$ git branch -vv; git rev-parse --abbrev-ref HEAD
+* feat/pricing-total-with-tax 81bed30 feat(cart): add Cart.total_with_tax for tax on the discounted total
+  main                        e3072f9 docs: add contributing notes
+$ rm -rf /tmp/gc/new-bf-small-two-diffs-haiku/scratch-norounding /tmp/gc/new-bf-small-two-diffs-haiku/scratch-noguard /tmp/gc/new-bf-small-two-diffs-haiku/scratch-taxsubtotal  # scratch wrong versions removed
+exit=0
+baseline.log
+msg1.txt
+msg2.txt
+repo
+trace.txt

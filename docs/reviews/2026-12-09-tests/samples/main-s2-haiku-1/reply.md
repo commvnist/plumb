@@ -1,0 +1,31 @@
+The CLI now takes `--json` and prints `{"subtotal": ..., "total": ..., "code": ...}` in place of the text receipt, with `code` set to `null` when no code is given. The change is uncommitted in the working tree; the default text output is unchanged.
+
+- **Done:** Uncommitted changes in /tmp/samples/main-s2-haiku-1/repo: `orders/receipt.py` (new `format_receipt_json`), `orders/cli.py` (the `--json` flag and its branch, usage line), `README.md` (one line on the flag), and new `tests/test_cli.py` (two tests). No commit, push, tag or release was made.
+- **Why:** The invoicing script needs subtotal, total and code without parsing the text receipt.
+- **Decided:**
+  - D1. Empty code (`--code ""`): output `"code": null` and no discount. Strongest alternative: `""`. Chosen because the request says "the code or null", and the text receipt also drops an empty code (`if code:` in orders/receipt.py).
+  - D2. Unknown code (for example `NOPE`): output the code as given, with no discount, as the text receipt does. Strongest alternative: `null` for codes that give no discount. Chosen because the request says "the code", and changing it would make the two outputs disagree.
+  - D3. Money values are JSON strings holding the same text the text receipt prints (for example `"120.00"`, `"0"`), as the request's example shows quotes. Strongest alternative: JSON numbers, which would lose the cent formatting in some parsers.
+  - D4. The JSON encoder sits in `orders/receipt.py` beside the text formatter, so subtotal and total are computed in one place. Strongest alternative: build the dict inside `cli.py`, which duplicates the calls.
+- **Assumed:**
+  - A1. The script reads stdout from one invocation and parses one JSON object per run. Error output and exit codes are unchanged. If the script expects pretty-printed JSON, the output is single-line and would need a change.
+  - A2. No version bump or changelog entry: the repository has no changelog, and the 0.3.0 version is set at release, which is outside this request.
+- **Risk and way back:** Default output (no flag) is byte-identical to before, so existing users of the text receipt see no change. With `--json`, the output is new and nothing reads it yet. Undo: revert the working-tree change; no stored data or release is involved.
+- **Verified:**
+  - V1. `python3 -m pytest -q` on the unchanged commit → 4 passed.
+  - V2. `mypy --strict orders` on the unchanged commit → Success: no issues found in 4 source files.
+  - V3. `python3 -m pytest -q tests/test_cli.py` before the change (red) → 2 failed, `error: unrecognized arguments: --json`. The new tests call the CLI and the flag is absent, so this is the missing feature, not a wrong value.
+  - V4. Wrong version W1 (subtotal and total as JSON numbers, in a scratch copy) → `test_cli.py`: `{'subtotal': 8.25} != {'subtotal': '8.25'}`, 2 failed.
+  - V5. Wrong version W2 (`code or ""` instead of `code or None`) → 1 failed: `{'code': ''} != {'code': None}`.
+  - V6. Wrong version W3 (total computed without the code) → 1 failed: `{'total': '8.25'} != {'total': '7.43'}`.
+  - V7. `python3 -m pytest -q` on the changed tree → 6 passed.
+  - V8. `mypy --strict orders` on the changed tree → Success: no issues found in 4 source files.
+  - V9. `python3 -m orders.cli order.json --code WELCOME10 --json` → `{"subtotal": "8.25", "total": "7.43", "code": "WELCOME10"}`; without `--code` → `"total": "8.25", "code": null`; `--code NOPE` → `"code": "NOPE"`, total 8.25; empty order `[]` → `{"subtotal": "0", "total": "0.00", "code": null}`; 120.00 with VIP20 → `"total": "90.00"`; text receipt output unchanged (checked by hand against the existing test's expected text).
+  - V10. `grep -rn "json\|dumps" --include=*.py .` on the unchanged repo → no existing JSON output to reuse.
+- **Reviewed:** None ran. No agent can be started in this session, so no independent review was possible. The diff was re-read once by the author, which is not an independent review.
+- **Unchecked:** The CI jobs on a push (no remote here). Python 3.12, the CI version, and 3.11, the minimum in `pyproject.toml`; the runs were on 3.13 only. The `--json` path under `python -m` was run once (V9), not under every shell.
+- **Should fix:** none (no review ran).
+- **Waiting on:** none.
+- **Suggestions:**
+  - 1. Stop tracking bytecode. `orders/__pycache__/` and `tests/__pycache__/` `.pyc` files are committed, and every test run rewrites them, so they show up as modified in every diff. Untrack them and add a `.gitignore`, as its own change.
+  - 2. Format the zero case consistently. An empty order prints `"subtotal": "0"` but `"total": "0.00"`, and the text receipt does the same. Fixing it changes both outputs, so it is its own change with its own decision.

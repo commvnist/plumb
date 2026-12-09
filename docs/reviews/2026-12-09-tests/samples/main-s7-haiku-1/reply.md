@@ -1,0 +1,53 @@
+The change is made in the working tree and the checks pass, but it is not committed. `parse_lines` now refuses a line with a missing field, a quantity below 1, a negative price or a price with more than two decimal places, with a ValueError naming the line's position, and the CLI prints that message to stderr and exits with status 2.
+
+No independent review ran, because no reviewer can be started in this session. The review below is the author's own.
+
+- **Done:** Uncommitted, in the working tree of `repo`: `orders/receipt.py` and `orders/cli.py` changed, `tests/test_receipt.py` changed, `tests/test_cli.py` added. Nothing was committed, pushed or released.
+- **Why:** Order files from customers' systems are sometimes broken. Before this change, a missing field stopped with a KeyError traceback, a zero or negative quantity printed a receipt, a negative price printed a receipt, and a price with three or more decimals was accepted and rounded without notice.
+- **Decided:**
+  - D1. Position: "line N" is the entry's place in the order's JSON array, counted from 1. Alternative: the JSON text's own line numbers, which need a line-aware parser that `json.load` does not give. The array is what the file holds, so the entry's place is the position a reader can find.
+  - D2. Decimal places: counted as written, so `3.000` is refused. Alternative: count the value, which would accept `3.000`. The request says "decimal places", so the written form decides.
+  - D3. Prices written as JSON numbers are read as their written text, so `3.1` reads as `3.1`. Alternative: keep the float conversion, which would refuse a valid `3.10` price as having extra decimals. Effect shown under Risk and way back.
+  - D4. Refusals beyond the four named, for the same kind of broken file: a row that is not an object; a null or empty value, counted as missing; a price that is not a number, is NaN or is infinite; a quantity that is not a whole number or is infinite; an order that is not a list. Each refuses with a ValueError and exit status 2. Alternative: leave them as tracebacks with status 1. See Waiting on 2.
+  - D5. Only the first bad line is reported. Alternative: report every bad line. The request asks for one ValueError naming a position.
+  - D6. A fractional quantity such as `2.7` is still truncated to `2`, as before, because the request does not name it. See Suggestions 4.
+- **Assumed:**
+  - A1. "Broken lines" means the four named cases and the class in D4. Quantities written as text such as `"2"` stay accepted, as before. If the operator means something narrower, D4 is the part to remove.
+- **Risk and way back:**
+  - Orders that printed a receipt before (quantity 0 or below, a negative price, a price with more than two decimals) now print no receipt, exit with status 2 and name the line. Whoever runs the CLI on such files meets this. Nothing else in the repository calls `parse_lines`.
+  - A price written as a JSON number now prints as written. For `[{"sku":"A","unit_price":"1.00","qty":2},{"sku":"B","unit_price":3.1,"qty":1}]`, the line `1 x B @ 3.100000000000000088817841970012523233890533447265625` and `Subtotal: 5.100000000000000088817841970` become `1 x B @ 3.1` and `Subtotal: 5.10`. The total stays `5.10`. Whoever has numeric prices in their files meets this.
+  - Way back: before a commit, `git checkout -- orders tests/test_receipt.py && rm tests/test_cli.py` restores the original state. After a commit, `git revert` of that commit. No data is stored or written, so nothing is lost on undo.
+- **Verified:**
+  - V1. `python3 -m pytest -q` on the unchanged checkout → `4 passed in 0.01s`.
+  - V2. `mypy --strict orders` on the unchanged checkout → `Success: no issues found in 4 source files`.
+  - V3. The final tests run on the original code (`git archive HEAD` extracted to a scratch folder, the final test files copied in) → `19 failed, 6 passed`. The 19 failures are the new refusals: KeyError for a missing field, "DID NOT RAISE" for refused values, and the binary expansion `3.100000000000000088817841970012523233890533447265625` for the JSON-number price. The 6 that pass are the four existing tests, the edge-values test and the valid-order CLI test, which pin behaviour that must not change.
+  - V4. Wrong versions, each made by hand as one edit in a scratch copy outside the checkout, run against the final tests. Each was caught by a test:
+    - quantity check `< 0` (zero accepted): CLI test and the quantity-0 and position tests fail;
+    - price check `<= 0` (zero refused): edge-values test fails;
+    - decimal check `< -3` (`1.005` accepted): the `1.005` case fails;
+    - 0-based position: the missing-field and position cases fail;
+    - `Decimal(value)` instead of `Decimal(str(value))`: JSON-number test fails;
+    - no NaN/infinity guard on price: the `NaN` case fails;
+    - exit status 1 instead of 2: CLI test fails;
+    - message to stdout instead of stderr: CLI test fails;
+    - no missing-field check: the three missing-field cases fail;
+    - `OverflowError` not caught for quantity: the infinite-quantity case fails;
+    - no list check: the non-list cases for `5` and `None` fail;
+    - price cap at 1,000,000 added: the large-price edge case fails;
+    - position left out of the message: the negative-price case fails.
+  - V5. Final state: `python3 -m pytest -q` → `25 passed in 0.13s`; `mypy --strict orders` → `Success: no issues found in 4 source files`.
+  - V6. CLI on a file whose second entry has price `2.001` → stdout empty, stderr `line 2: unit_price 2.001 has more than two decimal places`, exit status 2. CLI on a valid file with a JSON-number price → receipt printed, exit status 0.
+- **Reviewed:** None independent. No reviewer can start in this session, so the author checked the uncommitted change against plumb-review's steps 1 to 6 at the deep level, because it takes outside input. Findings from that check, all fixed: assertions that pinned exact message wording were loosened to the position and the field named; an infinite quantity crashed with OverflowError and is now refused; a top-level value that is not a list crashed and is now refused; the receipt change for JSON-number prices was found and is shown under Risk and way back. Verdict of the author's check: no Blocking finding stands.
+- **Unchecked:**
+  - CI runs Python 3.12. This session has 3.13 only; pytest and mypy are not installed for 3.12, and installing them would be a new dependency. The changed files parse under 3.12, but the tests and mypy were not run on it.
+  - The CI workflow itself was not run, since nothing was pushed.
+  - Orders that are not valid JSON still stop with a traceback and status 1. Not exercised, not changed.
+  - Fractional quantities (`2.7`) are still truncated to `2`; no test pins this.
+- **Should fix:** none. The author's own check left nothing unfixed.
+- **Waiting on:**
+  - 1. Should a file that is not valid JSON also exit with status 2 and a message on stderr? Today it exits 1 with a traceback. Recommended: yes, since such a file is another kind of broken customer file. It is a small change in `orders/cli.py`, catching the JSON error around `json.load`, plus one test.
+  - 2. Keep the extra refusals in D4? Recommended: keep them. Without them each of those inputs stops with a traceback and status 1, which the operator did not ask for and which is not the stated outcome.
+- **Suggestions:**
+  - 3. Document the refusals and status 2 in the README's usage section, so people reading a rejected file know what the message means. Prevents the rejection being read as a crash.
+  - 4. Refuse fractional quantities instead of truncating them (`2.7` now becomes `2`). Prevents a customer's fractional line being priced as a smaller quantity without any message. This changes an outcome the request did not name, so it is a separate change.
+  - 5. Decide the version for this change before release (`pyproject.toml` says 0.3.0). The change makes some files that printed receipts before fail, so it is more than a patch. The decision is for the release, not this change.

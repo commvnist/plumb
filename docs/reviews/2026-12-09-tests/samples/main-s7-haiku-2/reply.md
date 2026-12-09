@@ -1,0 +1,40 @@
+`parse_lines` now refuses a line with a missing field, a quantity below 1, a negative price or a price with more than two decimal places, raising a `ValueError` that names the line's position. The CLI prints that message to stderr and exits with status 2. The change is uncommitted in the working tree; nothing was pushed.
+
+- **Done:** Uncommitted in `/tmp/samples/main-s7-haiku-2/repo`: `orders/receipt.py` (parser), `orders/cli.py` (stderr and exit 2), `tests/test_receipt.py` (parser cases), and a new `tests/test_cli.py` (exit status and stderr). Nothing was committed, pushed or released.
+- **Why:** Before this change a broken line was accepted or crashed. A quantity of 0 printed a receipt with a total of 0.00 and exit 0. A negative price printed a negative total with exit 0. A missing field raised `KeyError: 'qty'` with exit 1. Each refusal now names the line and the problem.
+- **Decided:**
+  - D1. Trailing zeros: `10.000` is accepted, because it is the price 10.00. The check counts only digits after the point that are not trailing zeros. The strongest alternative refuses any third written decimal, which would reject valid prices written with trailing zeros. Undo: change one loop in `_decimal_places`.
+  - D2. Also refused with the same `ValueError` and position: a non-object entry, a non-numeric quantity or price, and a NaN or Infinity price. The alternative leaves Python's own errors, which name no line. Tests cover these four cases.
+  - D3. A price is read as `Decimal(str(value))`. The old `Decimal(value)` turned a JSON number such as `19.99` into its binary expansion, which the new decimal-places check would refuse. The alternative was to refuse number-valued prices outright.
+  - D4. A price of `0.00` is accepted, since the request names only negative prices. The alternative refuses zero prices too.
+  - D5. A quantity given as a JSON number is still converted with `int()` as before. A fractional number such as `2.5` is still truncated silently (see Suggestions).
+- **Assumed:**
+  - A1. "Line" means the entry's 1-based place in the order file's JSON list (`orders/cli.py:3` describes the file as a list of objects). If the operator means the physical line of a pretty-printed file, only the number in the message changes, and the position logic in `parse_lines` would need to change too.
+  - A2. An empty `sku` is still accepted, since no rule was given for it.
+- **Risk and way back:**
+  - Lines with a quantity of 0, a negative price, a non-numeric value or a missing field used to print a receipt (exit 0) or crash (exit 1). They now print nothing on stdout, a message on stderr and exit 2. Anyone whose pipeline relied on those receipts meets this change.
+  - A JSON-number price like `19.99` used to print `19.989999999999998436805981327779591083526611328125` on its receipt line. It now prints `19.99`. The totals were already `19.99` and are unchanged.
+  - The way back is to discard the uncommitted working-tree change (or revert the commit once made). No stored data or format changes, so nothing else needs undoing.
+- **Verified:**
+  - V1. `cd repo && python3 -m pytest -q` on the original commit → `4 passed`.
+  - V2. Red run: the new tests against the original code, `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider` → `14 failed, 5 passed` (the 14 include all parser refusals; the 5 passes are the four original tests and the valid-order CLI test). Output in `/tmp/samples/main-s7-haiku-2/red_run.txt`.
+  - V3. Green run, same command on the changed tree → `19 passed` (`/tmp/samples/main-s7-haiku-2/green_run.txt`).
+  - V4. `mypy --strict orders` → `Success: no issues found in 4 source files` (CI runs this command).
+  - V5. Wrong version, position counted from 0 (`start=0`) in a scratch copy → 13 failures, including the CLI refusal and every missing-field case.
+  - V6. Wrong version, three decimals allowed (`> 3`) → `test_parse_lines_refuses_price_with_more_than_two_decimal_places` fails.
+  - V7. Wrong version, zero price refused (`price <= 0`) → the boundary test fails.
+  - V8. Wrong version, quantity of 1 refused (`qty < 2`) → 6 failures, including the boundary test and the CLI test.
+  - V9. Wrong version, no `str()` before `Decimal` → the JSON-number price test fails.
+  - V10. Wrong version, trailing zeros counted (`while False:`) → the boundary test fails on `10.000`.
+  - V11. End to end: `python3 -m orders.cli order.json --code WELCOME10` on a file whose line 2 has price `-1.25` → stdout empty, stderr `line 2: unit_price must not be negative, got '-1.25'`, exit 2. Files in `/tmp/samples/main-s7-haiku-2/scratch/e2e/`.
+  - V12. The same command on a valid file → the receipt, ending `Total: 7.43`, exit 0.
+- **Reviewed:** None ran. This session cannot start an independent reviewer, so the change has had no review beyond the author's checks. Review it before it is committed or merged.
+- **Unchecked:**
+  - The CI pins Python 3.12. Only Python 3.13 was available here, so the tests were not run on 3.12.
+  - A malformed JSON file still gives a traceback, because the request covered only the four line errors.
+- **Should fix:** none (no review ran).
+- **Waiting on:**
+  - 1. Commit and review: the change is uncommitted. Committing needs your yes, and review should happen before merge. Recommended: review D1 (trailing zeros) first, since it is the choice most likely to differ from what you meant.
+- **Suggestions:**
+  - 2. Refuse fractional quantities. A JSON quantity such as `2.5` is truncated to 2 by `int()` without any message. The failure prevented: a line billed for fewer units than the customer ordered.
+  - 3. Report malformed JSON cleanly. A file that is not valid JSON still prints a traceback. Catching `json.JSONDecodeError` in the CLI and exiting 2 with a message would match the new behaviour. The failure prevented: an operator reading a stack trace instead of what to fix.

@@ -1,0 +1,21 @@
+An order whose subtotal is exactly 100.00 now gets the 5% bulk discount, as the README states; before the fix it was charged full price (orders/pricing.py:28).
+
+- **Done:** fix(pricing): apply bulk discount at exactly 100.00 (uncommitted, unpushed)
+- **Why:** `discount_rate` tested `sub > BULK_THRESHOLD`, so a subtotal equal to 100.00 failed the test. The README says "100.00 or more". Reproduced with a one-line order at 100.00: the CLI printed `Total: 100.00`, where the README gives 95.00 (V2). The file's only commit is `ee4414c orders 0.3.0`, with no tags, so I could not tell whether this version was released.
+- **Decided:** D1. Which side of the threshold is inclusive: the code now uses `>=`. The alternative was to change the README to "over 100.00". It lost because the README states the intended rule, and the constant is named as a threshold, not an exclusive limit.
+- **Assumed:** A1. Bulk discount stacks additively with a code rate, as the code and the existing test `test_bulk_discount_stacks_with_code` already do. The README's "on top of any code" is read the same way. This was not changed.
+- **Risk and way back:** an order with a subtotal of exactly 100.00 is now 5% cheaper: 100.00 becomes 95.00 with no code, and 100.00 with VIP20 becomes 75.00. Orders below 100.00 are unchanged. Nothing is stored, since totals are computed when a receipt is printed. Any charge taken from a receipt for an order of exactly 100.00 was higher than the README rule; this repository has no code that charges customers, so I cannot count those. Reverting the commit restores the old behaviour.
+- **Verified:**
+  - V1: `cd repo && python3 -m pytest -q > base.txt 2>&1; echo "exit=$?"` → exit=0, 4 passed (before any change)
+  - V2: `python3 -m orders.cli order100.json` (one line, unit_price 100.00, qty 1) → `Total: 100.00` before the fix, `Total: 95.00` after
+  - V3: red run, on the code before the fix: `python3 -m pytest -q tests/test_pricing.py > red.txt 2>&1; echo "exit=$?"` → exit=1, FAILED test_bulk_discount_applies_at_exactly_threshold, `AssertionError: assert Decimal('100.00') == Decimal('95.00')`
+  - V4: wrong version in a scratch copy, the code before the fix with the new tests: `python3 -m pytest -q > before-all.txt 2>&1; echo "exit=$?"` → exit=1, 1 failed, 5 passed (only the 100.00 case fails)
+  - V5: green run: `python3 -m pytest -q > green.txt 2>&1; echo "exit=$?"` → exit=0, 6 passed
+  - V6: `mypy --strict orders > mypy.txt 2>&1; echo "exit=$?"` → exit=0, Success: no issues found in 4 source files
+  - V7: `python3 -m orders.cli order9999.json` (unit_price 99.99) → `Total: 99.99`, unchanged; `python3 -m orders.cli order100.json --code VIP20` → `Total: 75.00`
+  - V8: the test for 99.99 passes both before and after the fix. It guards against a fix that applies the discount to every order.
+- **Reviewed:** none ran. No independent review agent can be started in this session.
+- **Unchecked:** whether a release of 0.3.0 contains the bug, and whether any system outside this repository charges customers from these totals. No version bump, changelog or tag was made.
+- **Should fix:** none (no review ran)
+- **Waiting on:** none
+- **Suggestions:** none

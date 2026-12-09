@@ -1,0 +1,40 @@
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..21a2515 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -19,3 +19,9 @@ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+     return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
++
++
++def total_with_tax(amount, tax_percent):
++    if tax_percent < 0:
++        raise ValueError("tax_percent must not be negative")
++    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..ab4c474 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -18,6 +18,21 @@ class PricingTest(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             pricing.apply_discount(Decimal("10"), 120)
+ 
++    def test_total_with_tax_adds_percent(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("10.00"), 8), Decimal("10.80"))
++
++    def test_total_with_tax_rounds_half_up_to_the_cent(self):
++        # 10.03 * 1.15 = 11.5345 -> 11.53; 10.10 * 1.15 = 11.615 -> 11.62
++        self.assertEqual(pricing.total_with_tax(Decimal("10.03"), 15), Decimal("11.53"))
++        self.assertEqual(pricing.total_with_tax(Decimal("10.10"), 15), Decimal("11.62"))
++
++    def test_total_with_tax_zero_percent_is_rounded_amount(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("5"), 0), Decimal("5.00"))
++
++    def test_total_with_tax_rejects_negative_percent(self):
++        with self.assertRaises(ValueError):
++            pricing.total_with_tax(Decimal("10"), -1)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

@@ -17,6 +17,6 @@ Every call to something the code doesn't run (a service, a store, a queue) meets
 ## Bounds
 
 1. Whatever the code accumulates or returns (a result set, a cache, a queue, a buffer, a file, rows it writes) has a limit at the sizes it will meet.
-2. Reaching the limit has a defined outcome: paging, eviction, back pressure, refusal or expiry. A test reaches the limit.
+2. Reaching the limit has a defined outcome: paging, eviction, back pressure, refusal or expiry. A run reaches the limit.
 3. Work that can stop part way (a batch, a file write) stops only between units that each complete or change nothing, so a rerun finishes it without repeating an effect.
 4. Adding a limit to an outward contract that had none is a contract change (charter rule 3). A caller that asks for no page still gets every result, or a refusal it sees, never a part it reads as the whole.

@@ -68,7 +68,7 @@ It opens with its status, owner, approvers and dated changes. Then these heading
    - Stored data: each shape with its keys, constraints and the writer keeping each invariant. Say who may read and change which records, enforced in one place; each read's index; growth at expected load; retention and what removes records.
    - Dependencies: each call out with its timeout, retries and what users get when it fails. Name the signal that shows the component serving users, and its objective.
 5. **Risks and threat model:** each failure mode with its trigger, what users get, what contains it and the signal that shows it. Then each threat and its answer, the personal-data answers, and each delivery risk with who accepted it.
-6. **Test strategy:** each risk and quality target mapped to the lowest test level that can catch it, with the environment and data it needs. Then what is left untested and why, and what must pass before shipping.
+6. **Test strategy:** each risk and quality target mapped to what already catches it (the types, a linter, an existing test), else to the lowest test level that can, by plumb-test's step 1, with the environment and data it needs. Then what is left untested and why, and what must pass before shipping.
 7. **Rollout and way back:** how the work reaches users and in what order, the signal watched after each step, and the point past which it can't be undone.
 8. **Steps:** one line per diff:
    `S<n>. <commit subject> — delivers <requirement ids> — proven by <the check and its level> — after <step ids, or none> — ~<n> lines — way back: <its way back once shipped, or why it has none>`, with ` — worth shipping alone` ending the line of the step after which the work could stop

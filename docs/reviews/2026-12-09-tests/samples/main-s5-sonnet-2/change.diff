@@ -1,0 +1,60 @@
+diff --git a/README.md b/README.md
+index dc74684..8b3e020 100644
+--- a/README.md
++++ b/README.md
+@@ -6,7 +6,7 @@ Prices an order and prints its receipt.
+ 
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+-- Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
++- Orders over 150.00 (exactly 150.00 does not qualify) get a further 5% bulk discount, on top of any code.
+ - Totals are rounded half up to the cent.
+ 
+ Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..b0d5e9b 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -8,7 +8,7 @@ DISCOUNT_CODES: dict[str, Decimal] = {
+     "WELCOME10": Decimal("0.10"),
+     "VIP20": Decimal("0.20"),
+ }
+-BULK_THRESHOLD = Decimal("100.00")
++BULK_THRESHOLD = Decimal("150.00")
+ BULK_RATE = Decimal("0.05")
+ 
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..4ae5459 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,5 +1,7 @@
+ from decimal import Decimal
+ 
++import pytest
++
+ from orders.pricing import Line, total
+ 
+ 
+@@ -8,8 +10,20 @@ def test_code_discount_applies():
+ 
+ 
+ def test_bulk_discount_stacks_with_code():
+-    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
++    assert total([Line("A", Decimal("60.00"), 3)], "VIP20") == Decimal("135.00")
+ 
+ 
+ def test_unknown_code_gives_no_discount():
+     assert total([Line("A", Decimal("10.00"), 1)], "NOPE") == Decimal("10.00")
++
++
++@pytest.mark.parametrize(
++    "price, expected",
++    [
++        ("120.00", "120.00"),  # above the old threshold of 100, no bulk discount
++        ("150.00", "150.00"),  # at the threshold, no bulk discount
++        ("150.01", "142.51"),  # one cent over, 5% off
++    ],
++)
++def test_bulk_discount_applies_only_over_150(price, expected):
++    assert total([Line("A", Decimal(price), 1)]) == Decimal(expected)

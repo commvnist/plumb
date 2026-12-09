@@ -1,0 +1,76 @@
+diff --git a/README.md b/README.md
+index dc74684..1445c27 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@ Prices an order and prints its receipt.
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+-- Totals are rounded half up to the cent.
++- The total discount, code and bulk together, never exceeds 22% of the subtotal.
++- Totals are rounded half up to the cent, except a total capped at 22% rounds up, so its discount stays within 22%.
+ 
+ Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..7042c94 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -1,6 +1,6 @@
+ """Order pricing: line subtotals, discount codes and the bulk discount."""
+ from dataclasses import dataclass
+-from decimal import ROUND_HALF_UP, Decimal
++from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+ 
+ CENT = Decimal("0.01")
+ 
+@@ -10,6 +10,7 @@ DISCOUNT_CODES: dict[str, Decimal] = {
+ }
+ BULK_THRESHOLD = Decimal("100.00")
+ BULK_RATE = Decimal("0.05")
++MAX_DISCOUNT_RATE = Decimal("0.22")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -23,13 +24,21 @@ def subtotal(lines: list[Line]) -> Decimal:
+     return sum((line.unit_price * line.qty for line in lines), Decimal("0"))
+ 
+ 
+-def discount_rate(sub: Decimal, code: str | None) -> Decimal:
++def stacked_rate(sub: Decimal, code: str | None) -> Decimal:
++    """Code and bulk rates added together, before the cap."""
+     rate = DISCOUNT_CODES.get(code or "", Decimal("0"))
+     if sub > BULK_THRESHOLD:
+         rate += BULK_RATE
+     return rate
+ 
+ 
++def discount_rate(sub: Decimal, code: str | None) -> Decimal:
++    return min(stacked_rate(sub, code), MAX_DISCOUNT_RATE)
++
++
+ def total(lines: list[Line], code: str | None = None) -> Decimal:
+     sub = subtotal(lines)
+-    return (sub * (1 - discount_rate(sub, code))).quantize(CENT, ROUND_HALF_UP)
++    # A capped total rounds up, so the discount never exceeds the cap, not even by half a cent.
++    capped = stacked_rate(sub, code) > MAX_DISCOUNT_RATE
++    rounding = ROUND_CEILING if capped else ROUND_HALF_UP
++    return (sub * (1 - discount_rate(sub, code))).quantize(CENT, rounding)
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..83f7e49 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -7,8 +7,12 @@ def test_code_discount_applies():
+     assert total([Line("A", Decimal("10.00"), 2)], "WELCOME10") == Decimal("18.00")
+ 
+ 
+-def test_bulk_discount_stacks_with_code():
+-    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
++def test_code_and_bulk_discount_is_capped_at_22_percent():
++    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("117.00")
++
++
++def test_capped_total_rounds_up_so_discount_stays_within_22_percent():
++    assert total([Line("A", Decimal("100.03"), 1)], "VIP20") == Decimal("78.03")
+ 
+ 
+ def test_unknown_code_gives_no_discount():

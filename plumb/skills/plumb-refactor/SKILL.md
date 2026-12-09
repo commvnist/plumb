@@ -22,7 +22,7 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - 2.1 Where no check does, first add one that expects what the code does now, bugs included. Mark each pinned bug as plumb-test's [data.md](../plumb-test/data.md) says under "Tests ahead of a change". Here today's behaviour is the spec.
    - 2.2 Pin the work done by a bound on work, as "Bound on work" in plumb-test's [failure.md](../plumb-test/failure.md) says.
    - 2.3 Where the code can't be put under test as it stands, make a seam first, as plumb-test's [approaches.md](../plumb-test/approaches.md) says.
-   - 2.4 Land the pins before the first move: as their own `test:` commit where the operator asked for commits (plumb-ship, step 2), else as step 3's first snapshot. Verified's run before the refactor is on that state.
+   - 2.4 Land the pins before the first move: as their own `test:` commit where the operator asked for commits (plumb-ship, step 2), else as step 3's first snapshot. Verified's run before the refactor is on that state. After the last move, remove each pin plumb-test's step 1 wouldn't keep, as its data.md says for tests ahead of a change.
    - 2.5 A change made wholly by a tool (below) needs no new pins where the existing suite passes before and after, and step 1's search found no use the tool can't see.
 
 3. **Move in small steps,** each kept only once the checks are green after it.
@@ -30,7 +30,7 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - 3.2 After each step, run the pins and the tests of the code moved; run the project's CI checks once, on the final state.
    - 3.3 Keep each green state so you can return to it exactly: a commit of the changed paths, made as plumb-ship's step 2 says, where the operator asked for commits, else a snapshot that moves no branch, index or file, made by review.md's review-state.sh given every path changed since the base, not only the step's. Note the commit or patch it prints.
    - 3.4 Undo a step that turns a check red, by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, removing a file that state lacks). Where the script printed a patch, since git can't write there, that patch is the green state: save `git diff --binary HEAD -- <every changed path>` to a file, `git apply -R` it, remove each file HEAD lacks, then `git apply` the green patch. Never edit back or fix forward. Retake it in smaller steps.
-   - 3.5 Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it.
+   - 3.5 Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it; where it pinned only those internals, offer its removal under Suggestions (plumb-test's pruning.md).
 
 4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, as plumb-build's step 7 says.
 

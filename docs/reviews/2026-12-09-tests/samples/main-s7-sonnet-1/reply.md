@@ -1,0 +1,23 @@
+`parse_lines` now refuses a broken line with a `ValueError` that starts `line N: ` (N counts from 1), and the CLI prints that message to stderr and exits with status 2. The change is uncommitted, and no independent review ran because this session cannot start an agent, so the review is my own and not independent.
+
+- **Done:** (uncommitted) `orders/receipt.py` checks each line for a missing field, a quantity below 1, a negative price and a price with more than two decimal places. `orders/cli.py` catches the error, prints it to stderr and returns 2. The README and the CLI usage text say so. Three tests in `tests/test_receipt.py`: a table of 11 broken lines that each must be refused with `line 2: `, the edges that must still pass (quantity 1, price 0, price 0.01, JSON number 19.99), and the CLI's stderr text, empty stdout and exit 2.
+- **Why:** a broken line used to get through (quantity 0 or a negative price printed a receipt) or crash with a traceback that did not say which line.
+- **Decided:** D1. A price is judged as written, so `1.500` is refused (three places) and `1.50` is not; the alternative, judging by value, would accept `1.500` and then print it with three places on the receipt. D2. A price or quantity that is not a number (`"abc"`, `NaN`), a line that is not an object, and a null field are refused in the same way as a missing field, because a broken file produces them and they would otherwise crash with a traceback. They raise `ValueError` now instead of `decimal.InvalidOperation`/`TypeError`. D3. The price is read through `str()`, so a JSON number such as `19.99` counts as 19.99 and not as its binary expansion, which has dozens of places and would be wrongly refused. As a side effect, such prices are now exact where they used to carry the float's error. D4. Only `parse_lines` errors give exit 2; unreadable or invalid JSON still fails as before. A quantity such as `2.5` still truncates to 2 as before (not named in the request).
+- **Assumed:** A1. "Position" means the 1-based place in the list (`line 2`), since the JSON has no line numbers of its own; if you want 0-based or the sku in the message, only the message format changes. A2. An empty-string `sku` is not a missing field and is still accepted.
+- **Risk and way back:** quantity below 1, negative price, price with over two places, and missing or non-numeric fields: printed a receipt or a traceback → `line N: ...` on stderr, exit 2, for anyone calling the CLI or `parse_lines`. Undo by reverting the diff; nothing stored or published changes.
+- **Verified:**
+  - V1. `python3 -m pytest -q; mypy --strict orders` before the change → 4 passed; no issues found in 4 source files.
+  - V2. `python3 -m pytest -q` with the new tests and the old code → 13 failed, 4 passed (broken lines accepted, CLI returned 0).
+  - V3. `python3 -m pytest -q; mypy --strict orders` after the change → 17 passed; no issues found in 4 source files.
+  - V4. Wrong versions made in a scratch copy (removed afterwards), each one edit, `python3 -m pytest -q`:
+    - places limit `< -2` → `< -3`: 2 failed (the `1.001` and `0.125` rows);
+    - `qty < 1` → `qty < 0`: 2 failed (the `qty "0"` row and the CLI test);
+    - `price < 0` → `price <= 0`: 1 failed (the edges test, price 0);
+    - `start=1` → `start=0`: 3 or more failed, including the CLI message;
+    - `return 2` → `return 1`: 1 failed (CLI test);
+    - stderr → stdout: 1 failed (CLI test);
+    - `Decimal(str(...))` → `Decimal(...)`: 1 failed (edges test, 19.99).
+  - V5. `python3 -m orders.cli /tmp/o.json` with a second line priced `1.005` → stderr `line 2: unit_price has more than two decimal places`, `exit=2`.
+- **Reviewed:** none independent; this session can start no agent. I re-read the diff against the request myself, so this is the author's own review.
+- **Unchecked:** CI (Python 3.12) was not run; I ran Python 3.13. Missing-field, non-numeric and null cases are covered by one table row each, not by every field combination.
+- **Suggestions:** 1. README says orders of 100.00 or more get the bulk discount, but `discount_rate` in `orders/pricing.py` uses `>`, so exactly 100.00 gets none; one of the two is wrong and needs your call. 2. `__pycache__` files are tracked in git, so every run shows them as modified; untracking them would keep diffs clean.

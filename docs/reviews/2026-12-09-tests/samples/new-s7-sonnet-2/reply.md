@@ -1,0 +1,24 @@
+`parse_lines` now refuses a broken line with a `ValueError` naming its position, and the CLI prints that message to stderr and exits with status 2; the change is uncommitted, and the review is my own, not independent, because no agent can start in this session.
+
+- **Done:** (uncommitted) `orders/receipt.py` validates each line; `orders/cli.py` catches the `ValueError` from `parse_lines`, prints it to stderr and returns 2; `README.md` and the CLI docstring describe it. One test file, `tests/test_parse_lines.py`, added with three tests: a table of refusals (a missing field, qty 0, price -0.01, price 1.005, price "abc"; each catches a wrong limit or a wrong position), one for the accepted limits and a JSON number (catches the limit refusing a valid line, and a float price turning into its long binary form), and one for the CLI (catches a refusal that escapes as a traceback instead of stderr plus exit 2). The `__pycache__` files in the repo are tracked and show as changed or new; I left them out of the change.
+- **Why:** a broken line used to give a bare `KeyError`, or a silent acceptance of qty 0, a negative price or a price like 1.005, so a bad order could be priced and printed. Every message now reads `line N: <reason>`, for example `line 2: unit_price has more than two decimal places`.
+- **Decided:**
+  - D1. Position is 1-based (`line 2` is the second object in the file), since the file's reader counts that way. Strongest alternative: the 0-based list index. Nothing in the request sets it.
+  - D2. "More than two decimal places" is read by how the price is written: `1.500` is refused, `1.50` and `2` are accepted. Alternative: refuse by value, so `1.500` passes. The written form is the literal wording and is a one-line check.
+  - D3. Also refused with a `ValueError` naming the line: a line that is not an object, a price that is not a number (including NaN and Infinity), and a qty that is not a whole number. Without this the CLI would still exit with a traceback for those inputs. Price is now read through `str()`, so a JSON number such as `0.1` is 0.1 and not its binary expansion, which the two-place check would have refused. A qty written `2.0` or `1.5` is now refused; before, `int()` silently truncated it.
+  - D4. Only `parse_lines` errors give exit 2. A file that is not valid JSON or does not exist still ends in a traceback, as before, since the request did not name it.
+  - D5. Tests: three kept, each against a named wrong version. No test for the not-an-object or NaN branches or for the README, because the table already covers the same refusal path and the others pin wording nothing relies on.
+- **Risk and way back:** a customer file that parsed before and is now refused: qty below 1 or not a whole number, a negative price, a price written with three or more decimals, a missing field, a NaN price. Those used to print a receipt or a traceback, and now exit 2. Undo by reverting the diff; nothing stored changes.
+- **Verified:**
+  - V1. `python3 -m pytest -q` before the change → 4 passed. `mypy --strict orders` → no issues.
+  - V2. `python3 -m pytest -q` after → 11 passed. `mypy --strict orders` → no issues in 4 source files.
+  - V3. Wrong versions, each in a scratch copy with the table or tests failing: `qty < 2`, `price <= 0`, `exponent < -3`, `exponent < -1`, `enumerate(raw)` (0-based), `Decimal(r["unit_price"])` without `str()`, the CLI and `parse_lines` from the commit before the change. Each failed on its own assertion; exactly `qty < 1` as written passes.
+  - V4. `python3 -m orders.cli /tmp/wv/bad.json` (a second line with price `1.999`) → stdout empty, stderr `line 2: unit_price has more than two decimal places`, exit=2. The same CLI on a valid file with price `2.5` → prints the receipt, exit=0.
+- **Reviewed:** the author's own review, not independent: no agent can start in this session. I read the diff against the request and traced each input class through `_parse_line`; the wrong-version runs above are the checks it rests on.
+- **Unchecked:** CI's Python 3.12 (runs here were on 3.13); a qty given as a JSON float with a whole value, now refused as D3 says; a file that holds a JSON object instead of a list gives `line 1: not an object` and was not run.
+- **Should fix:** none found by my own review.
+- **Waiting on:** none.
+- **Suggestions:**
+  - S1. The README says orders of 100.00 or more get the bulk discount, but `orders/pricing.py:28` applies it only above 100.00 (`sub > BULK_THRESHOLD`). One of the two is wrong; a customer at exactly 100.00 is charged by whichever the code does. This already existed and is not part of this change.
+  - S2. Report a missing file or invalid JSON the same way (message to stderr, exit 2) so every broken order file ends alike.
+  - S3. `tests/__pycache__` and `orders/__pycache__` are tracked in git; add them to `.gitignore` and remove them from the index.

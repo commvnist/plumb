@@ -1,0 +1,31 @@
+`total_with_tax(amount, tax_percent)` is now in `shop/pricing.py` and `Cart.total_with_tax(tax_percent)` in `shop/cart.py`, as two separate local commits. Both reviews are the author's own: no independent review could run here, so neither diff has had one.
+
+- **Done:** two local commits on `main`, unpushed:
+  - `bdddbdd feat(pricing): add total_with_tax`, touching `shop/pricing.py` and `tests/test_pricing.py`.
+  - `65f8753 feat(cart): add Cart.total_with_tax`, touching `shop/cart.py` and `tests/test_cart.py`.
+  - The commits carry no attribution lines, as the project's AGENTS.md requires.
+- **Why:** there was no way to get a price with tax, rounded to the cent like the other prices.
+- **Decided:**
+  - D1. Negative tax is refused: `total_with_tax` raises `ValueError` for `tax_percent < 0`, as `apply_discount` refuses out-of-range percents. The alternative was no check, which would silently turn a negative percent into a discount. There is no upper bound, since tax over 100% is legal.
+  - D2. The cart taxes `self.total()`, the amount after any coupon, not `subtotal()`. Tax is normally charged on the price actually paid. If you want tax on the pre-discount subtotal, it is a one-word change.
+  - D3. Rounding reuses `_round_cents` (half up), and the percent goes through `Decimal(tax_percent)` like `apply_discount`. This keeps Decimal-only money (CONTRIBUTING) and the existing rounding rule. Adding the 8.25 percent as a rate multiplier was the alternative, but it would duplicate the formula.
+  - D4. Tests added, each for a fault a likely edit could cause:
+    - `test_total_with_tax_rounds_half_up_to_the_cent` catches a wrong rounding mode or a missing round.
+    - `test_total_with_tax_rejects_negative_percent` catches a dropped guard.
+    - `test_total_with_tax_taxes_the_discounted_total` in the new `tests/test_cart.py` catches tax applied to the subtotal instead of the total.
+- **Assumed:** A1. "Rounded like the other prices" means `ROUND_HALF_UP` to two places, as in `_round_cents`. If a different rule was meant, only the one call in `total_with_tax` changes.
+- **Risk and way back:** purely additive. Nothing existing changes behaviour, and nothing calls the new functions yet. Undo each with `git revert <hash>`, either one alone. Cart's revert leaves pricing valid.
+- **Verified:**
+  - V1. `python3 -m pytest -q` before any edit → 4 passed.
+  - V2. `grep -rn tax . --exclude-dir=.git` → no hits, so no existing tax code to reuse (it can't see outside this repo).
+  - V3. `python3 -m unittest` with `total_with_tax` stubbed to return `amount` → both new pricing tests fail on their own assertions (`Decimal('10.00') != Decimal('10.83')`, `ValueError not raised`).
+  - V4. `python3 -m unittest` with the real body → 6 tests OK.
+  - V5. Wrong version with `ROUND_HALF_EVEN` in a scratch copy → the new rounding test fails with `Decimal('10.82') != Decimal('10.83')`. The existing `test_round_cents_rounds_half_up` fails too.
+  - V6. Wrong version with the negative guard removed → the rejects-negative test fails with `ValueError not raised`.
+  - V7. Wrong version with `subtotal()` in `Cart.total_with_tax` → the cart test fails with `Decimal('108.25') != Decimal('97.43')`.
+  - V8. `python3 -m unittest` on the final state → 7 tests OK.
+  - V9. Attempt to break the cart change: a coupon at the 50 minimum with a 100.00 item gives 90.00, then 97.43, which is the figure the test pins.
+  - The scratch copies are removed.
+- **Reviewed:** no independent review ran, because I was told not to start an agent. This is the author's own re-read of both diffs against plumb-review's steps. I found nothing to correct. A second diff's red run was a wrong version rather than a stub, which shows the same fault.
+- **Unchecked:** no cart test with no coupon, an empty cart, or tax 0. Those go through code the existing paths already exercise, and I judged tests for them not worth their cost.
+- **Suggestions:** 1. `Cart.total_with_tax` has no caller yet, so say which call site is meant to use it. 2. `tests/__pycache__` and `shop/__pycache__` show as untracked, so a `.gitignore` would stop that.

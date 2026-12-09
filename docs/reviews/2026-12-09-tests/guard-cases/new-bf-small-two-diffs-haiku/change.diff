@@ -1,0 +1,74 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..ad922ce 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,6 +1,6 @@
+ from decimal import Decimal
+ 
+-from shop.pricing import apply_discount
++from shop.pricing import apply_discount, total_with_tax
+ 
+ 
+ class Cart:
+@@ -31,3 +31,6 @@ class Cart:
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+         return subtotal
++
++    def total_with_tax(self, tax_percent):
++        return total_with_tax(self.total(), tax_percent)
+diff --git a/shop/pricing.py b/shop/pricing.py
+index 7fc4f45..21a2515 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -19,3 +19,9 @@ def apply_discount(amount, percent):
+     if not 0 <= percent <= 100:
+         raise ValueError("percent must be between 0 and 100")
+     return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
++
++
++def total_with_tax(amount, tax_percent):
++    if tax_percent < 0:
++        raise ValueError("tax_percent must not be negative")
++    return _round_cents(amount * (Decimal(100) + Decimal(tax_percent)) / Decimal(100))
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+new file mode 100644
+index 0000000..e8829df
+--- /dev/null
++++ b/tests/test_cart.py
+@@ -0,0 +1,17 @@
++import unittest
++from decimal import Decimal
++
++from shop.cart import Cart
++
++
++class CartTest(unittest.TestCase):
++    def test_total_with_tax_taxes_the_discounted_total(self):
++        cart = Cart()
++        cart.add("book", Decimal("20.00"))
++        cart.add("pen", Decimal("5.00"), 2)
++        cart.coupon = {"minimum": Decimal("20"), "percent": 10}
++        self.assertEqual(cart.total_with_tax(Decimal("10")), Decimal("29.70"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 86ce41f..840470e 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -18,6 +18,13 @@ class PricingTest(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             pricing.apply_discount(Decimal("10"), 120)
+ 
++    def test_total_with_tax_rounds_half_up_to_cent(self):
++        self.assertEqual(pricing.total_with_tax(Decimal("10"), Decimal("8.25")), Decimal("10.83"))
++
++    def test_total_with_tax_rejects_negative_percent(self):
++        with self.assertRaises(ValueError):
++            pricing.total_with_tax(Decimal("10"), -1)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

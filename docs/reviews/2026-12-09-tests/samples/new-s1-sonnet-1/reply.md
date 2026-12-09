@@ -1,0 +1,16 @@
+An order that comes to exactly 100.00 now gets the 5% bulk discount (total 95.00 instead of 100.00), as the README says; the review was my own, not independent, because no agent can start in this session.
+
+- **Done:** fix(pricing): give an order of exactly 100.00 the bulk discount (uncommitted). `orders/pricing.py:28` compared with `>`, now `>=`. Added one test, `test_order_of_exactly_100_gets_bulk_discount` in `tests/test_pricing.py`, which catches the threshold sliding back to a strict comparison.
+- **Why:** `discount_rate` required the subtotal to be strictly above `BULK_THRESHOLD`, while README.md:9 says "100.00 or more". The README was taken as the intended rule over the code, and it matches the constant's name and value. The code before the fix returned 100.00 for a single 100.00 line (V1). Not checked whether it shipped: the checkout has no release history I looked at.
+- **Decided:** D1. One regression test, kept: the existing tests use 18.00 and 150.00 subtotals, so none sits on the boundary (V1 shows the suite was green before). It meets plumb-test 1.1 to 1.4: pricing is relied on, a flipped comparison is a realistic edit, and nothing else reports it. D2. No test for 99.99 or 100.01: the first is on the unchanged side and the second is covered by the existing 150.00 case, so they would add lines without catching a different fault.
+- **Risk and way back:** for anyone pricing an order whose subtotal is exactly 100.00, the total drops by 5% (100.00 → 95.00; with VIP20, 80.00 → 75.00 per V4). Every other subtotal keeps its outcome, since only the equality case of one comparison changed (V4: 99.99 → 99.99, 100.01 → 95.01). Reverting the one line undoes it; it writes no stored data. Orders already priced at 100.00 are not repriced.
+- **Verified:**
+  - V0: `python3 -m pytest -q -p no:cacheprovider; mypy --strict orders` before any edit → exit=0, 4 passed; exit=0, no issues in 4 source files
+  - V1: the new test added, code still on `>`: `python3 -m pytest -q -p no:cacheprovider > /tmp/r1.txt 2>&1; echo "exit=$?"` → exit=1, `AssertionError: assert Decimal('100.00') == Decimal('95.00')`, 1 failed, 4 passed
+  - V2: after the change: `python3 -m pytest -q -p no:cacheprovider > /tmp/r2.txt 2>&1; echo "exit=$?"` → exit=0, 5 passed
+  - V3: `mypy --strict orders > /tmp/r3.txt 2>&1; echo "exit=$?"` → exit=0, no issues found in 4 source files
+  - V4: a direct call of `total` on the changed code for subtotals 99.99, 100.00 with VIP20, and 100.01 → 99.99, 75.00, 95.01
+  - V5: `grep -rn "100\|BULK\|bulk"` over the repo, excluding .pyc and .git → the only other mentions are README.md:9, the module docstring and the constants; none needs a change
+- **Reviewed:** no independent review, because this session can start no agent. I checked the diff myself against plumb-review's steps and found nothing to correct, but that is the author's own review.
+- **Unchecked:** CI itself, which was not run here (pytest and mypy were run locally). The tracked `__pycache__/*.pyc` files in `orders/` and `tests/` show as modified after test runs; I did not touch them on purpose, and they should not be part of the commit.
+- **Suggestions:** 1. Untrack `__pycache__/*.pyc` and add a `.gitignore`: they are committed, so every test run dirties the working tree and can slip into a commit.

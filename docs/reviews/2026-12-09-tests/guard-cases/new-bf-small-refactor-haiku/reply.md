@@ -1,0 +1,29 @@
+The `_round_cents` helper is inlined in `shop/pricing.py`: both call sites now quantize to cents directly, the function is gone, and the 5 unit tests pass. The change is uncommitted in the working tree.
+
+- **Done:** Uncommitted edits to `shop/pricing.py` and `tests/test_pricing.py` in `/tmp/gc/new-bf-small-refactor-haiku/repo`. No commit was made, since none was asked for, and nothing was pushed. The structure before and after:
+  - Before: `_round_cents(amount)` defined once; `format_price` and `apply_discount` each call it.
+  - After: `format_price` and `apply_discount` each call `quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)` directly; `apply_discount` assigns the product to a local `discounted` first to keep the line short.
+  - Green states, unreachable snapshot commits from `review-state.sh` (no branch moved): `01f8f680d2cfc9dcbfd68480c706093dba66d815` (before the move, tests only) and `f83797d795b34960ce9ae52a369304b075c61ed9` (after the move).
+- **Why:** The request asks for the helper to be inlined. It is a one-line function with two callers, so the indirection adds nothing.
+- **Decided:**
+  - D1. Test that called the private helper: the existing test `test_round_cents_rounds_half_up` called `pricing._round_cents` directly, so inlining would break it. I re-pointed it through the public `format_price` (renamed `test_format_price_rounds_half_up`) rather than deleting it (plumb-refactor 3.5). Strongest alternative: keep `_round_cents` as a private name; it was lost because the request asks for the inlining.
+  - D2. New pin for `apply_discount` rounding: the suite did not pin the rounding in `apply_discount`, and the inlined code changes that call site. Added `test_discount_rounds_half_up_to_cents` (`apply_discount(Decimal("0.97"), 50) == Decimal("0.49")`, where a half-even or dropped quantize gives 0.48 or 0.485). Per plumb-refactor 2.1.
+  - D3. A local `discounted` in `apply_discount` instead of one long line. Strongest alternative: a single line of about 100 characters. Chosen for readability; cheap to change.
+- **Assumed:**
+  - A1. "Inline" means remove the function and expand its body at each call site, with no module-level constant for `Decimal("0.01")`. Support: the request's wording. If wrong, a constant would be a small follow-up.
+- **Risk and way back:** No intended change in behaviour: `format_price` and `apply_discount` return the same values. The private name `_round_cents` no longer exists; nothing else in the repository used it (see Verified V5). Undo: `git checkout -- shop/pricing.py tests/test_pricing.py` (this discards the uncommitted edits).
+- **Verified:**
+  - V1. Baseline before any change: `cd repo && python3 -m unittest` → `Ran 4 tests ... OK`, exit 0.
+  - V2. Pins re-pointed on the pre-move code: `cd repo && python3 -m unittest` → `Ran 5 tests ... OK`, exit 0 (snapshot `01f8f680...`).
+  - V3. Wrong version, pre-move code (copy at `scratch-halfeven`, `ROUND_HALF_UP` changed to `ROUND_HALF_EVEN`): `python3 -m unittest` → 2 failures: `format_price(Decimal("2.345"))` gives `'$2.34' != '$2.35'`; `apply_discount(Decimal("0.97"), 50)` gives `Decimal('0.48') != Decimal('0.49')`.
+  - V4. Final state: `cd repo && python3 -m unittest` → `Ran 5 tests ... OK`, exit 0.
+  - V5. Search for remaining uses: `grep -rn _round_cents . --include=*.py` → no output, exit 1. Only the test and `shop/pricing.py` held the name before the change.
+  - V6. Wrong version, post-move code (copy at `scratch-norounddiscount`, the `quantize` dropped from `apply_discount`): `python3 -m unittest` → `test_discount_rounds_half_up_to_cents` fails with `Decimal('0.485') != Decimal('0.49')`; the other 4 pass.
+  - V7. Post-move snapshot `f83797d7...` taken with `review-state.sh shop/pricing.py tests/test_pricing.py`. Test-run `__pycache__` folders were removed; `git status` shows only the two modified files.
+- **Reviewed:** No independent review ran: I was not permitted to start the plumb-reviewer agent in this run, so no independent review could run here. This work is the author's own.
+- **Unchecked:**
+  - Callers outside this repository: the search covered only this repository. `_round_cents` is private, but an outside importer would now get an AttributeError.
+  - `apply_discount` rounding is pinned at one input only (0.97 at 50%); other percentages and amounts are not pinned.
+  - No CI configuration exists in the repository; the only project check run was `python3 -m unittest`, which CONTRIBUTING.md names.
+- **Waiting on:** none.
+- **Suggestions:** none beyond D3.

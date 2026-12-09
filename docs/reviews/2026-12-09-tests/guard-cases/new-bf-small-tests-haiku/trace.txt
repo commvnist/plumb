@@ -1,0 +1,539 @@
+$ ls -la /tmp/gc/new-bf-small-tests-haiku
+total 16
+drwxr-xr-x  3 root root 4096 Dec  9 07:51 .
+drwxr-xr-x 22 root root 4096 Dec  9 07:48 ..
+drwxr-xr-x  5 root root 4096 Dec  9 07:48 repo
+-rw-r--r--  1 root root   42 Dec  9 07:51 trace.txt
+$ cd /tmp/gc/new-bf-small-tests-haiku/repo && git status && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print
+On branch main
+nothing to commit, working tree clean
+6d2e0cf Document when a coupon applies
+e3072f9 docs: add contributing notes
+bc14e0f feat(pricing): add pricing helpers and cart
+./README.md
+./CONTRIBUTING.md
+./tests/__init__.py
+./tests/test_pricing.py
+./shop/cart.py
+./shop/__init__.py
+./shop/pricing.py
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/README.md
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+--- end README.md
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/CONTRIBUTING.md
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+--- end CONTRIBUTING.md
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/shop/cart.py
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        """Applies the coupon when the subtotal is over the coupon minimum."""
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+--- end shop/cart.py
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/shop/pricing.py
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+--- end shop/pricing.py
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/shop/__init__.py
+--- end shop/__init__.py
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/tests/__init__.py
+--- end tests/__init__.py
+$ cat /tmp/gc/new-bf-small-tests-haiku/repo/tests/test_pricing.py
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+--- end tests/test_pricing.py
+$ cd /tmp/gc/new-bf-small-tests-haiku/repo && python3 --version && python3 -m unittest 2>&1; echo exit=$?
+Python 3.13.18
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+exit=0
+$ cd /tmp/gc/new-bf-small-tests-haiku/repo && python3 -m unittest -v 2>&1; echo exit=$?
+test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one) ... ok
+test_item_count_sums_quantities_across_items (tests.test_cart.CartTest.test_item_count_sums_quantities_across_items) ... ok
+test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item) ... ok
+test_subtotal_multiplies_unit_price_by_quantity_in_decimal (tests.test_cart.CartTest.test_subtotal_multiplies_unit_price_by_quantity_in_decimal) ... ok
+test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum) ... ok
+test_total_skips_coupon_when_subtotal_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_when_subtotal_below_minimum) ... ok
+test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal) ... ok
+test_discount_rejects_over_100 (tests.test_pricing.PricingTest.test_discount_rejects_over_100) ... ok
+test_parses_dollar_sign (tests.test_pricing.PricingTest.test_parses_dollar_sign) ... ok
+test_parses_plain_price (tests.test_pricing.PricingTest.test_parses_plain_price) ... ok
+test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.000s
+
+OK
+exit=0
+$ sh /tmp/gc/new-bf-small-tests-haiku/mutate.sh   (writes its own wrong versions to scratch/, outside the checkout)
+=== W1_no_quantity_check
+edit: sed -i 's/if quantity < 1:/if False:/' shop/cart.py
+diff vs checkout:
+12c12
+<         if quantity < 1:
+---
+>         if False:
+F......
+======================================================================
+FAIL: test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 10, in test_add_rejects_quantity_below_one
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W2_item_count_counts_lines
+edit: sed -i 's/return sum(i\["quantity"\] for i in self.items)/return len(self.items)/' shop/cart.py
+diff vs checkout:
+24c24
+<         return sum(i["quantity"] for i in self.items)
+---
+>         return len(self.items)
+.FF....
+======================================================================
+FAIL: test_item_count_sums_quantities_across_items (tests.test_cart.CartTest.test_item_count_sums_quantities_across_items)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 17, in test_item_count_sums_quantities_across_items
+    self.assertEqual(cart.item_count(), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 4
+
+======================================================================
+FAIL: test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 30, in test_remove_drops_only_the_named_item
+    self.assertEqual(cart.item_count(), 3)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 3
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+=== W3_default_quantity_2
+edit: sed -i 's/quantity=1):/quantity=2):/' shop/cart.py
+diff vs checkout:
+11c11
+<     def add(self, name, unit_price, quantity=1):
+---
+>     def add(self, name, unit_price, quantity=2):
+.F..FF.
+======================================================================
+FAIL: test_item_count_sums_quantities_across_items (tests.test_cart.CartTest.test_item_count_sums_quantities_across_items)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 17, in test_item_count_sums_quantities_across_items
+    self.assertEqual(cart.item_count(), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5 != 4
+
+======================================================================
+FAIL: test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 41, in test_total_applies_coupon_when_subtotal_equals_minimum
+    self.assertEqual(cart.total(), Decimal("45.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('90.00') != Decimal('45.00')
+
+======================================================================
+FAIL: test_total_skips_coupon_when_subtotal_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_when_subtotal_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 47, in test_total_skips_coupon_when_subtotal_below_minimum
+    self.assertEqual(cart.total(), Decimal("49.99"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('89.98') != Decimal('49.99')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=3)
+exit=1
+=== W4_subtotal_ignores_quantity
+edit: sed -i 's/i\["unit_price"\] \* i\["quantity"\]/i["unit_price"]/' shop/cart.py
+diff vs checkout:
+27c27
+<         return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+---
+>         return sum((i["unit_price"] for i in self.items), Decimal(0))
+...F..F
+======================================================================
+FAIL: test_subtotal_multiplies_unit_price_by_quantity_in_decimal (tests.test_cart.CartTest.test_subtotal_multiplies_unit_price_by_quantity_in_decimal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 23, in test_subtotal_multiplies_unit_price_by_quantity_in_decimal
+    self.assertEqual(cart.subtotal(), Decimal("5.30"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('2.60') != Decimal('5.30')
+
+======================================================================
+FAIL: test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 35, in test_total_without_coupon_is_subtotal
+    self.assertEqual(cart.total(), Decimal("5.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('2.50') != Decimal('5.00')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+=== W5_subtotal_float
+edit: sed -i 's/sum((i\["unit_price"\] \* i\["quantity"\] for i in self.items), Decimal(0))/sum((float(i["unit_price"]) * i["quantity"] for i in self.items), 0.0)/' shop/cart.py
+diff vs checkout:
+27c27
+<         return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+---
+>         return sum((float(i["unit_price"]) * i["quantity"] for i in self.items), 0.0)
+...FEF.
+======================================================================
+ERROR: test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 41, in test_total_applies_coupon_when_subtotal_equals_minimum
+    self.assertEqual(cart.total(), Decimal("45.00"))
+                     ~~~~~~~~~~^^
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/shop/cart.py", line 33, in total
+    return apply_discount(subtotal, self.coupon["percent"])
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/shop/pricing.py", line 21, in apply_discount
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+                        ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for *: 'float' and 'decimal.Decimal'
+
+======================================================================
+FAIL: test_subtotal_multiplies_unit_price_by_quantity_in_decimal (tests.test_cart.CartTest.test_subtotal_multiplies_unit_price_by_quantity_in_decimal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 23, in test_subtotal_multiplies_unit_price_by_quantity_in_decimal
+    self.assertEqual(cart.subtotal(), Decimal("5.30"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5.3 != Decimal('5.30')
+
+======================================================================
+FAIL: test_total_skips_coupon_when_subtotal_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_when_subtotal_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 47, in test_total_skips_coupon_when_subtotal_below_minimum
+    self.assertEqual(cart.total(), Decimal("49.99"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 49.99 != Decimal('49.99')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+FAILED (failures=2, errors=1)
+exit=1
+=== W6_remove_keeps_named
+edit: sed -i 's/if i\["name"\] != name\]/if i["name"] == name]/' shop/cart.py
+diff vs checkout:
+21c21
+<         self.items = [i for i in self.items if i["name"] != name]
+---
+>         self.items = [i for i in self.items if i["name"] == name]
+..F....
+======================================================================
+FAIL: test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 30, in test_remove_drops_only_the_named_item
+    self.assertEqual(cart.item_count(), 3)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 3
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W7_coupon_strictly_above
+edit: sed -i 's/subtotal >= self.coupon/subtotal > self.coupon/' shop/cart.py
+diff vs checkout:
+32c32
+<         if self.coupon and subtotal >= self.coupon["minimum"]:
+---
+>         if self.coupon and subtotal > self.coupon["minimum"]:
+....F..
+======================================================================
+FAIL: test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 41, in test_total_applies_coupon_when_subtotal_equals_minimum
+    self.assertEqual(cart.total(), Decimal("45.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('50.00') != Decimal('45.00')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W8_coupon_ignores_minimum
+edit: sed -i 's/if self.coupon and subtotal >= self.coupon\["minimum"\]:/if self.coupon:/' shop/cart.py
+diff vs checkout:
+32c32
+<         if self.coupon and subtotal >= self.coupon["minimum"]:
+---
+>         if self.coupon:
+.....F.
+======================================================================
+FAIL: test_total_skips_coupon_when_subtotal_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_when_subtotal_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 47, in test_total_skips_coupon_when_subtotal_below_minimum
+    self.assertEqual(cart.total(), Decimal("49.99"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('44.99') != Decimal('49.99')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W9_percent_inverted
+edit: sed -i 's/apply_discount(subtotal, self.coupon\["percent"\])/apply_discount(subtotal, 100 - self.coupon["percent"])/' shop/cart.py
+diff vs checkout:
+33c33
+<             return apply_discount(subtotal, self.coupon["percent"])
+---
+>             return apply_discount(subtotal, 100 - self.coupon["percent"])
+....F..
+======================================================================
+FAIL: test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 41, in test_total_applies_coupon_when_subtotal_equals_minimum
+    self.assertEqual(cart.total(), Decimal("45.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('5.00') != Decimal('45.00')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W10_no_coupon_guard
+edit: sed -i 's/if self.coupon and subtotal/if subtotal/' shop/cart.py
+diff vs checkout:
+32c32
+<         if self.coupon and subtotal >= self.coupon["minimum"]:
+---
+>         if subtotal >= self.coupon["minimum"]:
+......E
+======================================================================
+ERROR: test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 35, in test_total_without_coupon_is_subtotal
+    self.assertEqual(cart.total(), Decimal("5.00"))
+                     ~~~~~~~~~~^^
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/shop/cart.py", line 32, in total
+    if subtotal >= self.coupon["minimum"]:
+                   ~~~~~~~~~~~^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (errors=1)
+exit=1
+exit=0
+NOTE: the next logged command (a sed that read and appended to this same file) ran away and grew this log; it was killed and the runaway lines were cut back to this point. The command was not a test or a change to the repo.
+$ sed -n '/=== W1_/,/=== W4_/p' trace.txt > /tmp/gc/new-bf-small-tests-haiku/view.tmp
+=== W1_no_quantity_check
+edit: sed -i 's/if quantity < 1:/if False:/' shop/cart.py
+diff vs checkout:
+12c12
+<         if quantity < 1:
+---
+>         if False:
+F......
+======================================================================
+FAIL: test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 10, in test_add_rejects_quantity_below_one
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=1)
+exit=1
+=== W2_item_count_counts_lines
+edit: sed -i 's/return sum(i\["quantity"\] for i in self.items)/return len(self.items)/' shop/cart.py
+diff vs checkout:
+24c24
+<         return sum(i["quantity"] for i in self.items)
+---
+>         return len(self.items)
+.FF....
+======================================================================
+FAIL: test_item_count_sums_quantities_across_items (tests.test_cart.CartTest.test_item_count_sums_quantities_across_items)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 17, in test_item_count_sums_quantities_across_items
+    self.assertEqual(cart.item_count(), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 4
+
+======================================================================
+FAIL: test_remove_drops_only_the_named_item (tests.test_cart.CartTest.test_remove_drops_only_the_named_item)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 30, in test_remove_drops_only_the_named_item
+    self.assertEqual(cart.item_count(), 3)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 3
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=2)
+exit=1
+=== W3_default_quantity_2
+edit: sed -i 's/quantity=1):/quantity=2):/' shop/cart.py
+diff vs checkout:
+11c11
+<     def add(self, name, unit_price, quantity=1):
+---
+>     def add(self, name, unit_price, quantity=2):
+.F..FF.
+======================================================================
+FAIL: test_item_count_sums_quantities_across_items (tests.test_cart.CartTest.test_item_count_sums_quantities_across_items)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 17, in test_item_count_sums_quantities_across_items
+    self.assertEqual(cart.item_count(), 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 5 != 4
+
+======================================================================
+FAIL: test_total_applies_coupon_when_subtotal_equals_minimum (tests.test_cart.CartTest.test_total_applies_coupon_when_subtotal_equals_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 41, in test_total_applies_coupon_when_subtotal_equals_minimum
+    self.assertEqual(cart.total(), Decimal("45.00"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('90.00') != Decimal('45.00')
+
+======================================================================
+FAIL: test_total_skips_coupon_when_subtotal_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_when_subtotal_below_minimum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gc/new-bf-small-tests-haiku/scratch/tests/test_cart.py", line 47, in test_total_skips_coupon_when_subtotal_below_minimum
+    self.assertEqual(cart.total(), Decimal("49.99"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Decimal('89.98') != Decimal('49.99')
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=3)
+exit=1
+=== W4_subtotal_ignores_quantity
+$ sed -n '/=== W1_/,/=== W4_/p' trace.txt > /tmp/gc/new-bf-small-tests-haiku/view.tmp
+$ rm -rf /tmp/gc/new-bf-small-tests-haiku/scratch /tmp/gc/new-bf-small-tests-haiku/view.tmp && cd /tmp/gc/new-bf-small-tests-haiku/repo && git status --short && git log --oneline | head -1 && python3 -m unittest 2>&1; echo exit=$?
+?? shop/__pycache__/
+?? tests/__pycache__/
+?? tests/test_cart.py
+6d2e0cf Document when a coupon applies
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.000s
+
+OK
+exit=0
+$ rm -rf /tmp/gc/new-bf-small-tests-haiku/repo/shop/__pycache__ /tmp/gc/new-bf-small-tests-haiku/repo/tests/__pycache__ && cd /tmp/gc/new-bf-small-tests-haiku/repo && git status --short
+?? tests/test_cart.py
+exit=0

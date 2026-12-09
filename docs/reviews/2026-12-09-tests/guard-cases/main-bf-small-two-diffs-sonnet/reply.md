@@ -1,0 +1,37 @@
+Both diffs are done as two local commits on branch `feat/total-with-tax`, nothing pushed: `total_with_tax(amount, tax_percent)` in `shop/pricing.py`, then `Cart.total_with_tax(tax_percent)` in `shop/cart.py` using it. No independent review could run here, so the review below is not independent.
+
+- **Done:** two commits, unpushed, on `feat/total-with-tax` (the working tree is clean).
+  - `9e5a0c1 feat(pricing): add total_with_tax` adds the function and 5 tests in `tests/test_pricing.py`. It adds the percent, rounds half-up to the cent through the existing `_round_cents`, and raises `ValueError` for a negative percent.
+  - `cad0d09 feat(cart): add Cart.total_with_tax` adds the method and a new `tests/test_cart.py` with 5 tests. It taxes `self.total()`, so a coupon is applied first.
+  - Both commit messages carry no attribution lines, because the project's rule (AGENTS.md, charter 16) overrides the host's default.
+- **Why:** the shop could not price tax. Each diff has one purpose, so each can be reviewed and reverted alone.
+- **Decided:**
+  - D1. Tax applies after the coupon discount. The alternative was taxing the subtotal, which would over-charge a customer with a coupon. `test_taxes_the_discounted_total_when_coupon_applies` pins this.
+  - D2. A negative `tax_percent` raises `ValueError`, mirroring `apply_discount`'s guard. I set no upper limit, because tax above 100% is odd but not invalid.
+  - D3. The percent is added as `(100 + percent) / 100`, the same form `apply_discount` uses.
+- **Assumed:**
+  - A1. `tax_percent` is a percentage such as `8.25`, not a fraction such as `0.0825`. This follows `apply_discount(amount, percent)`. If callers pass fractions, the results are wrong by a factor of 100.
+  - A2. A float `tax_percent` is not rejected. This matches `apply_discount`. CONTRIBUTING says money is `Decimal`, and the percent is not money.
+- **Risk and way back:** both diffs only add code and change no existing outcome. Revert each commit alone with `git revert <hash>`.
+- **Verified:**
+  - V1. `python3 -m unittest` before any edit → `Ran 4 tests ... OK`.
+  - V2. Pricing tests against the stub `total_with_tax` that raises `NotImplementedError` → `Ran 9 tests ... FAILED (errors=5)`. This shows the tests call the code, not which property each checks.
+  - V3. Pricing wrong versions, made in scratch copies outside the checkout:
+    - `ROUND_HALF_EVEN` fails `rounds_half_up_to_cent` with `Decimal('10.82') != Decimal('10.83')`.
+    - `ROUND_DOWN` fails `rounds_up_not_truncates` with `Decimal('1.05') != Decimal('1.06')`.
+    - No rounding fails with `Decimal('1.0593') != Decimal('1.06')`.
+    - Guard removed fails `rejects_negative_percent` with `ValueError not raised`.
+    - Guard `<= 0` raises an error in `accepts_zero_percent`.
+  - V4. Cart tests against the stub → `FAILED (errors=5)`.
+  - V5. Cart wrong versions:
+    - Taxing `subtotal()` fails the coupon test with `Decimal('22.00') != Decimal('11.00')`.
+    - Hand-rolled tax with no rounding or guard fails `rounds_to_the_cent` (`Decimal('1.0593') != Decimal('1.06')`) and `rejects_negative_percent` (`ValueError not raised`).
+  - V6. `python3 -m unittest -v` on the final state of diff 2 → `Ran 14 tests ... OK`. This is the project's own command from CONTRIBUTING.md.
+  - V7. `grep -ci -E 'claude|co-authored|session'` over both commit messages → `0`.
+- **Reviewed:** no independent review could run here, because no reviewer agent was started. This is my own review, not independent. I re-read both diffs and ran V3 and V5.
+- **Unchecked:**
+  - No coverage tool or mutation tool is in the repo, so none ran.
+  - `Cart.total_with_tax` has no test for a coupon that sits exactly at its minimum, which `total()` already owns.
+  - I did not run the project's CI checks, because the repo has none besides `unittest`.
+- **Suggestions:**
+  - S1. `apply_discount` rejects over 100%, but `total_with_tax` has no upper limit. If a limit is wanted, add it as its own diff, to prevent an accidental `tax_percent=800`.

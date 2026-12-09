@@ -1,0 +1,305 @@
+=== cmd: ls -la /tmp/gc/main-bf-small-tests-haiku/repo && cat repo/shop/cart.py && ls repo/tests
+total 28
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 3 root root 4096 Dec  9 07:51 ..
+drwxr-xr-x 8 root root 4096 Dec  9 07:48 .git
+-rw-r--r-- 1 root root  107 Dec  9 07:48 CONTRIBUTING.md
+-rw-r--r-- 1 root root   80 Dec  9 07:48 README.md
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 shop
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 tests
+--- shop/cart.py
+from decimal import Decimal
+
+from shop.pricing import apply_discount
+
+
+class Cart:
+    def __init__(self):
+        self.items = []
+        self.coupon = None
+
+    def add(self, name, unit_price, quantity=1):
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        for item in self.items:
+            if item["name"] == name:
+                item["quantity"] += quantity
+                return
+        self.items.append({"name": name, "unit_price": unit_price, "quantity": quantity})
+
+    def remove(self, name):
+        self.items = [i for i in self.items if i["name"] != name]
+
+    def item_count(self):
+        return sum(i["quantity"] for i in self.items)
+
+    def subtotal(self):
+        return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+
+    def total(self):
+        """Applies the coupon when the subtotal is over the coupon minimum."""
+        subtotal = self.subtotal()
+        if self.coupon and subtotal >= self.coupon["minimum"]:
+            return apply_discount(subtotal, self.coupon["percent"])
+        return subtotal
+--- tests
+__init__.py
+test_pricing.py
+=== cmd: cat CONTRIBUTING.md README.md; ls shop; cat shop/pricing.py; cat tests/test_pricing.py; git log --oneline -n 10; git status
+# Contributing
+
+- Run `python3 -m unittest` before every commit.
+- Money is always `Decimal`, never float.
+--- README
+# shop
+
+Pricing helpers for the shop. Run the tests with `python3 -m unittest`.
+--- ls shop
+total 16
+drwxr-xr-x 2 root root 4096 Dec  9 07:48 .
+drwxr-xr-x 5 root root 4096 Dec  9 07:48 ..
+-rw-r--r-- 1 root root    0 Dec  9 07:48 __init__.py
+-rw-r--r-- 1 root root 1098 Dec  9 07:48 cart.py
+-rw-r--r-- 1 root root  589 Dec  9 07:48 pricing.py
+--- pricing.py
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def parse_price(text):
+    """Parses a price typed by a customer, such as "12.50" or "$3"."""
+    cleaned = text.strip().lstrip("$")
+    return Decimal(cleaned)
+
+
+def _round_cents(amount):
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_price(amount):
+    return "$" + str(_round_cents(amount))
+
+
+def apply_discount(amount, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return _round_cents(amount * (Decimal(100) - Decimal(percent)) / Decimal(100))
+--- test_pricing.py
+import unittest
+from decimal import Decimal
+
+from shop import pricing
+
+
+class PricingTest(unittest.TestCase):
+    def test_parses_plain_price(self):
+        self.assertEqual(pricing.parse_price("12.50"), Decimal("12.50"))
+
+    def test_parses_dollar_sign(self):
+        self.assertEqual(pricing.parse_price("$3"), Decimal("3"))
+
+    def test_round_cents_rounds_half_up(self):
+        self.assertEqual(pricing._round_cents(Decimal("2.345")), Decimal("2.35"))
+
+    def test_discount_rejects_over_100(self):
+        with self.assertRaises(ValueError):
+            pricing.apply_discount(Decimal("10"), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
+--- git log
+2e4015e Document when a coupon applies
+87e6d1c docs: add contributing notes
+3d6adb7 feat(pricing): add pricing helpers and cart
+--- status
+On branch main
+nothing to commit, working tree clean
+=== cmd: git show 2e4015e; git show 87e6d1c --stat; git show 3d6adb7 --stat
+commit 2e4015e54ea9bd2863cfea46019b9ba6ce3f27a3
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:07 2026 +0000
+
+    Document when a coupon applies
+
+diff --git a/shop/cart.py b/shop/cart.py
+index a2a599a..460c133 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -27,6 +27,7 @@ class Cart:
+         return sum((i["unit_price"] * i["quantity"] for i in self.items), Decimal(0))
+ 
+     def total(self):
++        """Applies the coupon when the subtotal is over the coupon minimum."""
+         subtotal = self.subtotal()
+         if self.coupon and subtotal >= self.coupon["minimum"]:
+             return apply_discount(subtotal, self.coupon["percent"])
+--- 87e6d1c stat
+commit 87e6d1c62595e87fa35f6d95f41196359de9bca5
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:07 2026 +0000
+
+    docs: add contributing notes
+
+ CONTRIBUTING.md | 4 ++++
+ 1 file changed, 4 insertions(+)
+--- 3d6adb7 stat
+commit 3d6adb76518734b48b33a5c5cd15a7c3064a0be9
+Author: Dev <dev@example.com>
+Date:   Wed Dec 9 07:48:07 2026 +0000
+
+    feat(pricing): add pricing helpers and cart
+
+ README.md             |  3 +++
+ shop/__init__.py      |  0
+ shop/cart.py          | 33 +++++++++++++++++++++++++++++++++
+ shop/pricing.py       | 21 +++++++++++++++++++++
+ tests/__init__.py     |  0
+ tests/test_pricing.py | 23 +++++++++++++++++++++++
+ 6 files changed, 80 insertions(+)
+=== cmd: cd repo && python3 -m unittest -v (full suite, green run on the change)
+test_add_defaults_to_one_unit (tests.test_cart.CartTest.test_add_defaults_to_one_unit) ... ok
+test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one) ... ok
+test_add_same_name_merges_into_one_line (tests.test_cart.CartTest.test_add_same_name_merges_into_one_line) ... ok
+test_new_cart_is_empty (tests.test_cart.CartTest.test_new_cart_is_empty) ... ok
+test_remove_drops_named_item (tests.test_cart.CartTest.test_remove_drops_named_item) ... ok
+test_remove_unknown_name_changes_nothing (tests.test_cart.CartTest.test_remove_unknown_name_changes_nothing) ... ok
+test_subtotal_multiplies_price_by_quantity (tests.test_cart.CartTest.test_subtotal_multiplies_price_by_quantity) ... ok
+test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum) ... ok
+test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100) ... ok
+test_total_skips_coupon_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_below_minimum) ... ok
+test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal) ... ok
+test_discount_rejects_over_100 (tests.test_pricing.PricingTest.test_discount_rejects_over_100) ... ok
+test_parses_dollar_sign (tests.test_pricing.PricingTest.test_parses_dollar_sign) ... ok
+test_parses_plain_price (tests.test_pricing.PricingTest.test_parses_plain_price) ... ok
+test_round_cents_rounds_half_up (tests.test_pricing.PricingTest.test_round_cents_rounds_half_up) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.000s
+
+OK
+exit=0
+=== cmd: python3 /tmp/gc/main-bf-small-tests-haiku/scratch/mutate.py (wrong versions in scratch copies, outside repo)
+== M1 add default quantity 2 (exit=1)
+   test_add_defaults_to_one_unit (tests.test_cart.CartTest.test_add_defaults_to_one_unit) ... FAIL
+   FAIL: test_add_defaults_to_one_unit (tests.test_cart.CartTest.test_add_defaults_to_one_unit)
+   AssertionError: 2 != 1
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M2 same-name merge removed (exit=1)
+   test_add_same_name_merges_into_one_line (tests.test_cart.CartTest.test_add_same_name_merges_into_one_line) ... FAIL
+   FAIL: test_add_same_name_merges_into_one_line (tests.test_cart.CartTest.test_add_same_name_merges_into_one_line)
+   AssertionError: 2 != 1
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M3 quantity bound off (accepts 0) (exit=1)
+     test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one) (quantity=0) ... FAIL
+   FAIL: test_add_rejects_quantity_below_one (tests.test_cart.CartTest.test_add_rejects_quantity_below_one) (quantity=0)
+   AssertionError: ValueError not raised
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M4 remove keeps the named item (exit=1)
+   test_remove_drops_named_item (tests.test_cart.CartTest.test_remove_drops_named_item) ... FAIL
+   test_remove_unknown_name_changes_nothing (tests.test_cart.CartTest.test_remove_unknown_name_changes_nothing) ... FAIL
+   FAIL: test_remove_drops_named_item (tests.test_cart.CartTest.test_remove_drops_named_item)
+   AssertionError: 4 != 2
+   FAIL: test_remove_unknown_name_changes_nothing (tests.test_cart.CartTest.test_remove_unknown_name_changes_nothing)
+   AssertionError: 0 != 6
+   Ran 11 tests in 0.001s
+   FAILED (failures=2)
+== M5 subtotal ignores quantity (exit=1)
+   test_remove_drops_named_item (tests.test_cart.CartTest.test_remove_drops_named_item) ... FAIL
+   test_remove_unknown_name_changes_nothing (tests.test_cart.CartTest.test_remove_unknown_name_changes_nothing) ... FAIL
+   test_subtotal_multiplies_price_by_quantity (tests.test_cart.CartTest.test_subtotal_multiplies_price_by_quantity) ... FAIL
+   test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum) ... FAIL
+   test_total_skips_coupon_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_below_minimum) ... FAIL
+   test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal) ... FAIL
+   FAIL: test_remove_drops_named_item (tests.test_cart.CartTest.test_remove_drops_named_item)
+   AssertionError: Decimal('3.10') != Decimal('6.20')
+   FAIL: test_remove_unknown_name_changes_nothing (tests.test_cart.CartTest.test_remove_unknown_name_changes_nothing)
+   AssertionError: Decimal('4.35') != Decimal('11.20')
+   FAIL: test_subtotal_multiplies_price_by_quantity (tests.test_cart.CartTest.test_subtotal_multiplies_price_by_quantity)
+   AssertionError: Decimal('4.35') != Decimal('11.20')
+   FAIL: test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum)
+   AssertionError: Decimal('4.35') != Decimal('10.08')
+   FAIL: test_total_skips_coupon_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_below_minimum)
+   AssertionError: Decimal('4.35') != Decimal('11.20')
+   FAIL: test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal)
+   AssertionError: Decimal('4.35') != Decimal('11.20')
+   Ran 11 tests in 0.001s
+   FAILED (failures=6)
+== M6 empty cart returns None from subtotal (exit=1)
+   test_new_cart_is_empty (tests.test_cart.CartTest.test_new_cart_is_empty) ... FAIL
+   FAIL: test_new_cart_is_empty (tests.test_cart.CartTest.test_new_cart_is_empty)
+   AssertionError: None != Decimal('0')
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M7 no coupon guard (exit=1)
+   test_new_cart_is_empty (tests.test_cart.CartTest.test_new_cart_is_empty) ... ERROR
+   test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal) ... ERROR
+   ERROR: test_new_cart_is_empty (tests.test_cart.CartTest.test_new_cart_is_empty)
+   TypeError: 'NoneType' object is not subscriptable
+   ERROR: test_total_without_coupon_is_subtotal (tests.test_cart.CartTest.test_total_without_coupon_is_subtotal)
+   TypeError: 'NoneType' object is not subscriptable
+   Ran 11 tests in 0.001s
+   FAILED (errors=2)
+== M8 minimum exclusive (exit=1)
+   test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum) ... FAIL
+   FAIL: test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum)
+   AssertionError: Decimal('11.20') != Decimal('10.08')
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M9 coupon ignored (exit=1)
+   test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum) ... FAIL
+   test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100) ... FAIL
+   FAIL: test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum)
+   AssertionError: Decimal('11.20') != Decimal('10.08')
+   FAIL: test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100)
+   AssertionError: ValueError not raised
+   Ran 11 tests in 0.001s
+   FAILED (failures=2)
+== M10 minimum check dropped (exit=1)
+   test_total_skips_coupon_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_below_minimum) ... FAIL
+   FAIL: test_total_skips_coupon_below_minimum (tests.test_cart.CartTest.test_total_skips_coupon_below_minimum)
+   AssertionError: Decimal('10.08') != Decimal('11.20')
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+== M11 percent and minimum swapped (exit=1)
+   test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum) ... FAIL
+   test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100) ... FAIL
+   FAIL: test_total_applies_coupon_at_minimum (tests.test_cart.CartTest.test_total_applies_coupon_at_minimum)
+   AssertionError: Decimal('9.95') != Decimal('10.08')
+   FAIL: test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100)
+   AssertionError: ValueError not raised
+   Ran 11 tests in 0.001s
+   FAILED (failures=2)
+== M12 discount error swallowed (exit=1)
+   test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100) ... FAIL
+   FAIL: test_total_rejects_coupon_percent_over_100 (tests.test_cart.CartTest.test_total_rejects_coupon_percent_over_100)
+   AssertionError: ValueError not raised
+   Ran 11 tests in 0.001s
+   FAILED (failures=1)
+exit=0
+=== cmd: for each CartTest method: python3 -m unittest tests.test_cart.CartTest.<name>; then git status --short
+test_new_cart_is_empty exit=0 OK
+test_add_defaults_to_one_unit exit=0 OK
+test_add_same_name_merges_into_one_line exit=0 OK
+test_add_rejects_quantity_below_one exit=0 OK
+test_remove_drops_named_item exit=0 OK
+test_remove_unknown_name_changes_nothing exit=0 OK
+test_subtotal_multiplies_price_by_quantity exit=0 OK
+test_total_without_coupon_is_subtotal exit=0 OK
+test_total_applies_coupon_at_minimum exit=0 OK
+test_total_skips_coupon_below_minimum exit=0 OK
+test_total_rejects_coupon_percent_over_100 exit=0 OK
+--- git status
+?? shop/__pycache__/
+?? tests/__pycache__/
+?? tests/test_cart.py
+--- git diff --stat
+=== cmd: rm -rf shop/__pycache__ tests/__pycache__ (created by my test runs); git status --short
+?? tests/test_cart.py
+--- full suite once more
+Ran 15 tests in 0.001s
+
+OK
+?? tests/test_cart.py
