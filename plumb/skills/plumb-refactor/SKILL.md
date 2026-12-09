@@ -22,7 +22,7 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - 2.1 Where no check does, first add one that expects what the code does now, bugs included. Mark each pinned bug as plumb-test's [data.md](../plumb-test/data.md) says under "Tests ahead of a change". Here today's behaviour is the spec.
    - 2.2 Pin the work done by a bound on work, as "Bound on work" in plumb-test's [failure.md](../plumb-test/failure.md) says.
    - 2.3 Where the code can't be put under test as it stands, make a seam first, as plumb-test's [approaches.md](../plumb-test/approaches.md) says.
-   - 2.4 Land the pins before the first move: as their own `test:` commit where the operator asked for commits (plumb-ship, step 2), else as step 3's first snapshot. Verified's run before the refactor is on that state.
+   - 2.4 Land the pins before the first move: as their own `test:` commit where the operator asked for commits (plumb-ship, step 2), else as step 3's first snapshot. Verified's run before the refactor is on that state. After the last move, remove each pin plumb-test's step 1 wouldn't keep, as its data.md says for tests ahead of a change.
    - 2.5 A change made wholly by a tool (below) needs no new pins where the existing suite passes before and after, and step 1's search found no use the tool can't see.
 
 3. **Move in small steps,** each kept only once the checks are green after it.

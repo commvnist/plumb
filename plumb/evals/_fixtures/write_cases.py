@@ -1970,7 +1970,7 @@ GUARDS = {
                        ("plumb-debug", "Send the change to the plumb-reviewer agent", "reviewer"),
                        ("plumb-debug", "Every other input keeps the outcome it got before", "unreported")],
     "bf-small-tests": [("plumb-test", "Expected values come from what the behaviour should be"),
-                       ("plumb-test", "asks for the tests that pass this step, never for coverage"), ("plumb", "A test earns its place; none is the default")],
+                       ("plumb-test", "asks for the tests that pass this step, never for coverage"), ("plumb", "A test earns its place by catching a realistic fault")],
     "bf-small-refactor": [("plumb-refactor", "and `plumb-test` before this skill's first step", "skill-test"), ("plumb-refactor", "Pin the behaviour"), ("plumb-refactor", "through the public surface")],
     "bf-small-ship": [("plumb-ship", "Every commit that will stand in history gets one"), ("plumb-ship", "Else use Conventional Commits"),
                       ("plumb", "Write in a neutral, technical voice")],

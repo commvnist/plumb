@@ -38,7 +38,7 @@ plumb-ship 6: Open the pull request
 plumb-ship 8: Answer every review point
 plumb-ship 9: Record what changes for users
 plumb-ship 10: Keep the issue current
-plumb-test 3: Choose the fewest cases
+plumb-test 3: Choose the cases
 plumb-test 4: Choose the level and the collaborators
 plumb-test 6: See it fail, then pass
 plumb-test 7: Run it where it will run

@@ -8,7 +8,7 @@ date: 2026-12-09
 
 ## Context and problem statement
 
-Operators using plumb 8.2.0 report pull requests about twice the size they need to be, most of the growth in tests that protect against nothing real. Some tests can't fail in any realistic future. Some restate the implementation or pin behaviour nothing relies on, so a valid change breaks them while a real bug passes. Some repeat what the type checker, a linter, CI or an existing test already checks. Some are there to make the change look thorough.
+An operator using plumb 8.2.0 reports pull requests about twice the size they need to be, most of the growth in tests that protect against nothing real. Some tests can't fail in any realistic future. Some restate the implementation or pin behaviour nothing relies on, so a valid change breaks them while a real bug passes. Some repeat what the type checker, a linter, CI or an existing test already checks. Some are there to make the change look thorough.
 
 Plumb's text pushed that way. The charter said "each bug fix and each new outcome a caller would notice gets a test". plumb-test's step 2 listed every stated property with its wrong version, and step 3 said to cover each class of input, each edge and each error. plumb-build's step 3.2 wrote a test for every change that adds or alters behaviour. plumb-review graded a new outcome no test guards as Blocking. Nothing told an agent that a run under Verified already proves the change works today. A committed test is a different thing, kept to catch a later change that breaks it.
 
@@ -51,11 +51,11 @@ Before samples on 8.2.0 (docs/reviews/2026-12-09-tests) show the scale on one re
 
 Option 2. It removes the cause in the rules and keeps the one test a real defect calls for. Option 1 leaves the cause in place, and option 3 measures size, not risk.
 
-The charter's rule 15 states the default and the condition. plumb-test's step 1 holds the four conditions, the rule for fixes, the tests never to write and the fewest-cases rule. Steps 2, 3 and Proof apply only to the tests step 1 keeps. plumb-build, plumb-debug, plumb-auto, plumb-plan, plumb-refactor and plumb-review follow it. plumb-review grades a test that fails step 1 as Should fix, with removal as the fix, and a missing test as a finding only where step 1 would keep one.
+The charter's rule 15 states the default and the condition. plumb-test's step 1 holds the four conditions, the rule for fixes and the tests never to write; step 3 holds the fewest-cases rule. Steps 2, 3 and Proof apply only to the tests step 1 keeps. Rule and step titles stay as they were, since they are public API (ADR 22); what changes is the judgement under them. plumb-build, plumb-debug, plumb-auto, plumb-plan, plumb-refactor and plumb-review follow it. plumb-review grades a test that fails step 1 as Should fix, with removal as the fix, and a missing test as a finding only where step 1 would keep one.
 
 ### Consequences
 
 - Good, because changes get smaller and their tests easier to trust: each kept test names the defect it catches.
-- Good, because in the after samples (same folder, n=2 per model) agents added 55 test cases where main added 88, and every bug-fix run still added a test that fails on the code before the fix.
+- Good, because in the after samples (same folder, n=2 per scenario and model) Sonnet 5.5 added 19 test cases where main added 39, Haiku 5.5 36 where it added 49 (a measured change only on the bug fix), and every bug-fix run still added a test that fails on the code before the fix.
 - Good, because evidence stays whole: each claim still rests on a run, and Verified keeps those runs.
 - Bad, because a test that would have caught a defect nobody foresaw is no longer written by default. A defect found later gets its regression test then, as rule 15 says.

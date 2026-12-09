@@ -14,7 +14,7 @@
     "12": "Claims need evidence",
     "13": "Verify before relying",
     "14": "Use the project's own checks",
-    "15": "A test earns its place; none is the default",
+    "15": "A test earns its place by catching a realistic fault",
     "16": "Write in a neutral, technical voice",
     "17": "Keep private things private",
     "18": "Stop when the ground moves",
@@ -122,9 +122,9 @@
       "10": "Keep the issue current"
     },
     "plumb-test": {
-      "1": "Decide whether a test should exist; by default none does",
+      "1": "Decide whether a test should exist",
       "2": "Settle the behaviour before the code",
-      "3": "Choose the fewest cases",
+      "3": "Choose the cases",
       "4": "Choose the level and the collaborators",
       "5": "Write it so it controls its outcome",
       "6": "See it fail, then pass",

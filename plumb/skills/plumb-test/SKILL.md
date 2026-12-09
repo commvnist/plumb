@@ -19,7 +19,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 ## Steps
 
-1. **Decide whether a test should exist; by default none does.** A committed test is code the project keeps paying for: read, run on every push, and edited with the code it pins. It pays back only on the day a later change breaks something someone relies on and this test is what reports it. Showing that this change works is a different job: runs under Verified (the suite, a command by hand, a wrong version), which stay out of the suite. Write a test only where all four hold:
+1. **Decide whether a test should exist.** By default none does. A committed test is code the project keeps paying for: read, run on every push, and edited with the code it pins. It pays back only on the day a later change breaks something someone relies on and this test is what reports it. Showing that this change works is a different job: runs under Verified (the suite, a command by hand, a wrong version), which stay out of the suite. Write a test only where all four hold:
    - 1.1 **Relied on:** a caller, a user, stored data or a stated contract depends on the behaviour. Wording, order, layout and internals that nothing reads are not relied on.
    - 1.2 **Breakable:** a realistic later edit would break it; name that edit, the wrong version. A constant, a value passed through, a guarantee of the language or a framework, or a line that decides nothing has none.
    - 1.3 **Otherwise unseen:** nothing already in place would report that edit first: the type checker or compiler, a linter, a schema, a failure on every run or at start, or an existing test. Run the wrong version against the suite; a failing test there settles it.
@@ -35,7 +35,7 @@ Read a file beside this one whole as soon as the work is known to need it:
    - 2.3 Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output, except in a characterization test (data.md).
    - 2.4 Where the code and its stated behaviour disagree, say so. Change the statement only by a choice under Decided or a yes.
 
-3. **Choose the fewest cases** for each test step 1 keeps. A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
+3. **Choose the cases:** the fewest, for each test step 1 keeps. A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
    - 3.1 Draw candidates from the classes and their edges (none, one, the limit, one past it, the largest the code will meet) and the errors the contract names. Keep a case only where some realistic wrong version fails it and every other case, the existing suite's included, passes that version. A table's rows each earn their place the same way.
    - 3.2 Where a property holds for every input (a round trip, a parser that never crashes) and the project has a property-based or fuzz tool, state it with that tool. Explore apart from the gating suite, reporting budget and seed. The gating suite replays fixed seeds plus each failing input found, reduced to a named case.
 
