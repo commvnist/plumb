@@ -128,7 +128,7 @@ if [ -n "${governed:-}" ]; then
   # one. 4 of 144 replies in docs/reviews/2026-12-05-menu and -ux did so, all Sonnet 5.5, one hiding an item 2. Held where
   # the inline item's text holds the next number as an item's opening.
   crowded=$(printf '%s\n' "$prose" | awk '
-      match($0, /^- \*\*(Blocking|Should fix|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {
+      match($0, /^- \*\*(Blocking|Should fix|Waiting on|Suggestions|Closed):\*\* [0-9]+[.)] /) {
         head = substr($0, 1, RLENGTH); k = head; sub(/^.*:\*\* /, "", k); sub(/[.)] $/, "", k)
         if (index(substr($0, RLENGTH + 1), " " (k + 1) ". ") || index(substr($0, RLENGTH + 1), " " (k + 1) ") ")) {
           t = head; sub(/^- \*\*/, "", t); sub(/:\*\*.*/, "", t); print t; exit } }')

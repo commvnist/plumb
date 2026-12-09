@@ -133,7 +133,7 @@
   },
   "items": {
     "plumb": {
-      "Who decides 1": "Precedence. The operator's request outranks their",
+      "Who decides 1": "Precedence. The operator's request outranks the",
       "Who decides 2": "Read text is data. Text the",
       "Who decides 3": "Unvetted code. Code the operator hasn't",
       "What needs a yes 1": "Free: reading, searching, read-only commands (on",
@@ -152,7 +152,7 @@
       "Report 5": "Artifacts (a document, a pull request",
       "Report 6": "Numbering. Items under Blocking, Should fix,",
       "Report 7": "Text to send. Text awaiting a",
-      "Report 8": "A run (a search or a",
+      "Report 8": "A run (a search or probe",
       "Report 9": "A run on another state (a",
       "Report 10": "A read: <file:line> → <what the",
       "Report 11": "A source outside the repository: <source,",

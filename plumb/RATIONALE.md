@@ -119,7 +119,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 |---|---|---|---|---|
 | A defect in what this work wrote is part of done | A known defect in new code passed off as a suggestion. | ER "The Standard of Code Review" (no change that worsens code health). | — | Accept it under Waiting on as a known defect. |
 | Code in any phase meets plumb-build's standards, reviewed independently | Spike or debug code skipping the bar and the review. | ER; ABA (evaluator–optimizer). | 3 | `plumb agents: off` makes the review the author's own, said in the first sentence. |
-| A choice expensive to reverse goes through plumb-plan and a record | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | — | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
+| A choice expensive to reverse goes through plumb-plan and a record (the session map, plumb-build 2.1) | Stored data, callers or others' work coming to rest on an unrecorded choice. | Nygard; MADR; Bezos. | — | `- plumb: decision records go in <place>` or decline the folder; the record then goes in the commit body. |
 | Asking | Questions a read could answer; guesses where a wrong one is costly. | plumb's own judgement: every question costs you a round, every costly guess costs rework. | 25 (asks only at the push) | Say "ask before every assumption". Work stops more often. |
 | When challenged | Folding to pushback without checking, or defending an error. | Agans ("Quit thinking and look"); Zeller. | — | Insist after the evidence is shown; it is redone as yours, under Decided. |
 

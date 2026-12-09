@@ -196,7 +196,7 @@ ev_judge() {
         if (ex[last] != "-" && ex[last] != v) { printf "result\t%s\n", id; continue } }
       m = split(res, seg, /[,;()]|→|\\u2192| and | but /); miss = 0; long = 0; found = 0
       for (q = 1; q <= m; q++) { g = norm(seg[q]); gsub(/ exit (code |status )?[0-9]+ /, " ", g)
-        if (g ~ /(^| )(no|none|nothing|empty|zero|0 (match|matches|results?|lines?|files?|errors?))( |$)/) { found = 1; continue }
+        if (g ~ /(^| )(no|none|nothing|empty|zero|0 (match|matches|results?|lines?|files?|errors?))( |$)/) continue
         if (length(g) < 10) continue
         long = 1
         if (index(out, g)) found = 1

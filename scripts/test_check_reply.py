@@ -141,6 +141,8 @@ class CheckReply(unittest.TestCase):
             ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 41 passed, in 0.12s", "V1"),
             # A result that states an absence quotes nothing.
             ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0, no warnings", None),
+            # An absence beside a paraphrase quotes nothing, so the paraphrase is still held.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → every test passes, no warnings", "V1"),
             # A note of words beside a quoted part is the line's own, not a result: holding it cost a whole resend.
             ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 40 passed in 0.12s, in a copy of the tree", None),
             # A count in the note is still a result, and is held where the run never printed it.

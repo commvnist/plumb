@@ -1,6 +1,6 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2820,
+  "skills/plumb/SKILL.md": 2818,
   "skills/plumb/record.md": 845,
   "skills/plumb-audit/SKILL.md": 1294,
   "skills/plumb-auto/SKILL.md": 1450,
@@ -19,9 +19,9 @@
   "skills/plumb-docs/SKILL.md": 1069,
   "skills/plumb-docs/agent-instructions.md": 321,
   "skills/plumb-docs/reports.md": 348,
-  "skills/plumb-explain/SKILL.md": 1348,
+  "skills/plumb-explain/SKILL.md": 1345,
   "skills/plumb-jira/SKILL.md": 1742,
-  "skills/plumb-operate/SKILL.md": 1804,
+  "skills/plumb-operate/SKILL.md": 1831,
   "skills/plumb-operate/alerts.md": 473,
   "skills/plumb-operate/backups.md": 369,
   "skills/plumb-operate/retiring.md": 324,
@@ -36,7 +36,7 @@
   "skills/plumb-ship/SKILL.md": 2904,
   "skills/plumb-ship/history.md": 710,
   "skills/plumb-ship/releases.md": 1053,
-  "skills/plumb-test/SKILL.md": 1747,
+  "skills/plumb-test/SKILL.md": 1784,
   "skills/plumb-test/approaches.md": 179,
   "skills/plumb-test/data.md": 244,
   "skills/plumb-test/failure.md": 240,
@@ -44,23 +44,23 @@
   "agents/plumb-auditor.md": 289,
   "agents/plumb-reviewer.md": 419,
   "agents/plumb-scout.md": 241,
-  "hooks/session-start.md": 327,
+  "hooks/session-start.md": 346,
   "hooks/user-prompt.md": 42,
-  "always loaded": 1542,
-  "load plumb-audit": 4018,
-  "load plumb-auto": 5865,
-  "load plumb-build": 6263,
-  "load plumb-debug": 8525,
-  "load plumb-docs": 3772,
-  "load plumb-explain": 4021,
-  "load plumb-jira": 4451,
-  "load plumb-operate": 4493,
-  "load plumb-plan": 4714,
-  "load plumb-refactor": 5518,
-  "load plumb-review": 7090,
-  "load plumb-ship": 5620,
-  "load plumb-test": 4478,
-  "load reviewer round": 11715
+  "always loaded": 1561,
+  "load plumb-audit": 4016,
+  "load plumb-auto": 5900,
+  "load plumb-build": 6298,
+  "load plumb-debug": 8560,
+  "load plumb-docs": 3770,
+  "load plumb-explain": 4016,
+  "load plumb-jira": 4449,
+  "load plumb-operate": 4518,
+  "load plumb-plan": 4712,
+  "load plumb-refactor": 5553,
+  "load plumb-review": 7125,
+  "load plumb-ship": 5618,
+  "load plumb-test": 4513,
+  "load reviewer round": 11750
  },
  "repeats": {
   "- **assumed ** a1 <title> <a reading taken without asking": [
@@ -236,8 +236,7 @@
    "skills/plumb-operate/SKILL.md",
    "skills/plumb-plan/SKILL.md",
    "skills/plumb-ship/SKILL.md",
-   "skills/plumb-test/SKILL.md",
-   "skills/plumb/SKILL.md"
+   "skills/plumb-test/SKILL.md"
   ],
   "name a secret or personal data by where it lives never by its value": [
    "agents/plumb-scout.md",
@@ -257,6 +256,10 @@
    "skills/plumb-operate/SKILL.md",
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
+  ],
+  "only bound its rate below 1 in n": [
+   "skills/plumb-operate/SKILL.md",
+   "skills/plumb-test/SKILL.md"
   ],
   "or none - **suggestions ** <next n> <title>": [
    "skills/plumb-auto/SKILL.md",
@@ -307,8 +310,7 @@
    "skills/plumb-debug/SKILL.md",
    "skills/plumb-docs/SKILL.md",
    "skills/plumb-plan/SKILL.md",
-   "skills/plumb-test/SKILL.md",
-   "skills/plumb/SKILL.md"
+   "skills/plumb-test/SKILL.md"
   ],
   "runs where no one watches it a setting": [
    "skills/plumb-build/SKILL.md",
@@ -334,14 +336,6 @@
   "who may do what or reads other people's data": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-build/access.md"
-  ],
-  "whole as soon as the work is known to": [
-   "skills/plumb-build/SKILL.md",
-   "skills/plumb-debug/SKILL.md",
-   "skills/plumb-docs/SKILL.md",
-   "skills/plumb-plan/SKILL.md",
-   "skills/plumb-test/SKILL.md",
-   "skills/plumb/SKILL.md"
   ],
   "why decided assumed risk and way back verified": [
    "skills/plumb-ship/SKILL.md",

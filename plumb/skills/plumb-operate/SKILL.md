@@ -41,7 +41,7 @@ A live system is anything users or other systems rely on now, and the stores it 
    - 3.1 Keep it from coming back: revert it on the shared branch by plumb-ship, on a yes asked with the rollback. Else hold what deploys from that branch at the returned version, under Risk and way back.
    - 3.2 A watch longer than the session needs a holder that outlives it: the platform's automated analysis set to roll back at these thresholds, else a person named under Waiting on with the queries and the way back. Until then the change stays at its current share.
 
-4. **Confirm and record.** The change is done when the version serving is the one intended, the changed path has run where it is deployed, and every signal held through the last share. The change is recorded where the project keeps what shipped, named by its commit; a rollback is recorded with its time and the signal that triggered it.
+4. **Confirm and record.** The change is done when the version serving is the one intended, the changed path has run where it is deployed, and every signal held through the last share. A failure seen once in n events is never called gone after it: 3n clean events only bound its rate below 1 in n (plumb-test 7.1). The change is recorded where the project keeps what shipped, named by its commit; a rollback is recorded with its time and the signal that triggered it.
 
 ## Signals and thresholds
 

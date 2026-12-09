@@ -26,7 +26,7 @@ The charter's report ([ADR 29](0029-thirteen-report-labels.md)) was written for 
 ## Considered options
 
 1. Keep one report form for every reply.
-2. A reply that changes nothing and asks no yes is the answer in plain sentences, then only the Verified, Unchecked and menu lines with content; menu items close under a fourteenth label, Closed.
+2. A reply that changes nothing and asks no yes, where its skill gives no template, is the answer in plain sentences, then only the Assumed, Verified, Unchecked and menu lines with content; menu items close under a fourteenth label, Closed.
 3. Option 2 with a cap on the open items a reply lists (the field suggestion of about five, the rest folded away).
 
 ## Pros and cons of the options
@@ -38,10 +38,10 @@ The charter's report ([ADR 29](0029-thirteen-report-labels.md)) was written for 
 
 ### 2. Answer form and Closed
 
-- Good, because the answer leads and its evidence stays: Verified keeps every run it rests on, Unchecked what none reached.
+- Good, because the answer leads and its evidence stays: Assumed keeps each reading the operator may overturn, Verified every run it rests on, Unchecked what none reached. A skill with its own template (a review, an audit, an explanation) keeps it.
 - Good, because a closed item leaves the menu and the per-request line, while its number stays used, so ADR 28's guarantee holds.
 - Good, because a reply relists an open item only where it changed or the reply rests on it, which ends the backlog without hiding an open item for good: the per-request line still names it.
-- Bad, because a fourteenth label is an addition to public API, and the charter needed cuts to stay under its cap: two sentences that other texts already hold (the failure-rate bound, in plumb-test 7.1 and plumb-debug's kinds.md; routing an expensive-to-reverse choice to plumb-plan, in plumb-build 2.1 and the session map) and one duplicated clause of the Should fix template.
+- Bad, because a fourteenth label is an addition to public API, and the charter needed cuts to stay under its cap. Two rules moved: the failure-rate bound to plumb-test 7.1 and plumb-operate's step 4; routing a choice expensive to reverse to plumb-plan, to the session map (plumb-build 2.1 already held it). Three were removed as held elsewhere: the Should fix template's clause on a standing Blocking finding (plumb-build's review.md, When to stop 1); the words "never through a pipe" (the run form `> <file> 2>&1; echo "exit=$?"` still shows the status apart); and the sentence citing a run elsewhere by its link or id (replaced by the remote-run form). The rest are rewordings.
 
 ### 3. A fixed cap
 

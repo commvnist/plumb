@@ -27,7 +27,7 @@ An explanation changes nothing, the working tree included. A read needs no guard
 
 ## Report
 
-The reply takes the charter's form for a reply that changes nothing: the opening sentence answers the question, then a body only where the question needs one, then the labelled lines. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
+The reply opens with the answer as the charter's opening sentence, then a body only where the question needs one, then the labelled lines below, those it has. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
 
 The body is the explanation's why, so the reply has no Why line. It ends with these lines, those it has, in this order:
 

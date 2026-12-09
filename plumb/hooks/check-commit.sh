@@ -359,7 +359,7 @@ if printf '%s\n' "$author" | grep -Eiq '(\[bot\] <|<(noreply@(anthropic|openai)\
 fi
 # plumb-ship has each body paragraph open with a plain sentence, never a report label; a one-word label
 # (Why:, Decided:) also reads as a footer to git's trailer parser.
-if printf '%s\n' "$body" | grep -Eq '^(Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions):'; then
+if printf '%s\n' "$body" | grep -Eq '^(Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions|Closed):'; then
   note="$note A body paragraph opens with a label (Why:, Decided:); open each with a plain sentence about the change, as plumb-ship says."
 fi
 # A merge commit on a working branch has no subject convention of its own; it needs a reason only where the
