@@ -1,0 +1,74 @@
+diff --git a/README.md b/README.md
+index dc74684..3fe36bf 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,8 @@ Prices an order and prints its receipt.
+ 
+     python -m orders.cli order.json --code WELCOME10
+ 
++Add `--json` to print `{"subtotal": "...", "total": "...", "code": "WELCOME10" or null}` instead of the receipt.
++
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+diff --git a/orders/cli.py b/orders/cli.py
+index c317a65..fe882a7 100644
+--- a/orders/cli.py
++++ b/orders/cli.py
+@@ -1,11 +1,15 @@
+-"""Usage: python -m orders.cli ORDER.json [--code CODE]
++"""Usage: python -m orders.cli ORDER.json [--code CODE] [--json]
+ 
+ ORDER.json holds a list of {"sku", "unit_price", "qty"} objects.
++
++With --json, prints {"subtotal": str, "total": str, "code": str or null} instead of
++the text receipt. A missing or empty code is null.
+ """
+ import argparse
+ import json
+ import sys
+ 
++from orders.pricing import subtotal, total
+ from orders.receipt import format_receipt, parse_lines
+ 
+ 
+@@ -13,10 +17,15 @@ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(prog="orders")
+     parser.add_argument("order")
+     parser.add_argument("--code")
++    parser.add_argument("--json", action="store_true", help="print the order as JSON")
+     args = parser.parse_args(argv)
+     with open(args.order, encoding="utf-8") as f:
+         lines = parse_lines(json.load(f))
+-    print(format_receipt(lines, args.code))
++    if args.json:
++        order = {"subtotal": str(subtotal(lines)), "total": str(total(lines, args.code)), "code": args.code or None}
++        print(json.dumps(order))
++    else:
++        print(format_receipt(lines, args.code))
+     return 0
+ 
+ 
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+new file mode 100644
+index 0000000..5923eb4
+--- /dev/null
++++ b/tests/test_cli.py
+@@ -0,0 +1,17 @@
++import json
++
++import pytest
++
++from orders.cli import main
++
++
++@pytest.mark.parametrize(
++    "args, code",
++    [(["--code", "WELCOME10"], "WELCOME10"), ([], None)],
++)
++def test_json_output_has_subtotal_total_and_code(tmp_path, capsys, args, code):
++    order = tmp_path / "order.json"
++    order.write_text(json.dumps([{"sku": "A", "unit_price": "10.00", "qty": "2"}]))
++    assert main([str(order), "--json", *args]) == 0
++    expected = {"subtotal": "20.00", "total": "18.00" if code else "20.00", "code": code}
++    assert json.loads(capsys.readouterr().out) == expected

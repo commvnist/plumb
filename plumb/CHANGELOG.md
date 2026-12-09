@@ -2,6 +2,12 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Changed
+- No new test is the default. A test is written only where the behaviour is relied on, a realistic later edit would break it, nothing in place (types, linters, existing tests) would report that edit first, and the defect's harm outweighs the test's upkeep; zero tests is a normal outcome, stated in one line with the reason. Proof that a change works is a run under Verified, not a test kept in the suite. A fixed bug still gets its regression test unless the fix makes the defect impossible to write again or an existing test already fails on the code before it, and each test keeps only the cases that catch a wrong version no other case does (ADR 36). (Haiku 5.5 and Sonnet 5.5, 7 scenarios, n=2 each, without hooks: 88 → 55 test cases added, runs adding none 8 → 12 of 28; every bug-fix run still added a failing-first regression test, 8 of 8; docs/reviews/2026-12-09-tests)
+- A review grades a test that can't fail, restates the code, pins what nothing reads or repeats another check as Should fix, to be removed, and a missing test as a finding only where a test would be kept. (unmeasured)
+
 ## 8.2.0 - 2026-12-09
 
 [Changes since v8.1.0](https://github.com/commvnist/plumb/compare/v8.1.0...v8.2.0)

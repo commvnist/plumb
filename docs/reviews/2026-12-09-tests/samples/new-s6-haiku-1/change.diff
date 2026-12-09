@@ -1,0 +1,35 @@
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+new file mode 100644
+index 0000000..2538f60
+--- /dev/null
++++ b/.pre-commit-config.yaml
+@@ -0,0 +1,19 @@
++# Runs the same two checks as CI before every commit. The tools must be
++# installed in the environment that commits (see the README Development line).
++repos:
++  - repo: local
++    hooks:
++      - id: pytest
++        name: pytest -q
++        # PYTHONDONTWRITEBYTECODE stops the run from rewriting the tracked
++        # .pyc files, which would count as a change made by this hook.
++        entry: env PYTHONDONTWRITEBYTECODE=1 pytest -q
++        language: system
++        pass_filenames: false
++        always_run: true
++      - id: mypy-strict
++        name: mypy --strict orders
++        entry: mypy --strict orders
++        language: system
++        pass_filenames: false
++        always_run: true
+diff --git a/README.md b/README.md
+index dc74684..284257c 100644
+--- a/README.md
++++ b/README.md
+@@ -9,4 +9,4 @@ Pricing rules:
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+ - Totals are rounded half up to the cent.
+ 
+-Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
++Development: `pip install pytest mypy pre-commit`, then `pre-commit install` once per clone; every commit runs `pytest -q` and `mypy --strict orders` (see `.pre-commit-config.yaml`). CI runs both on every push.

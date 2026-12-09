@@ -6,7 +6,7 @@ description: |
 
 # Plumb: test
 
-This skill produces tests that each catch a realistic fault, and the runs that show they do.
+This skill decides whether a change needs a new test, usually not, and writes only the fewest that would fail on a defect someone would otherwise ship.
 
 Load `plumb`, the charter, before the first step if it isn't loaded.
 
@@ -19,18 +19,24 @@ Read a file beside this one whole as soon as the work is known to need it:
 
 ## Steps
 
-1. **Decide whether a test should exist.** Write one where someone relies on the behaviour, a realistic fault in it can be named, and nothing else would catch that fault. "Add tests" asks for those tests, not for coverage, so say in one line what you left untested and why.
-   - 1.1 Where the project has a coverage tool, run it on the changed lines. Test each changed branch no test executes, or list it under Unchecked.
-   - 1.2 A coverage figure is never the goal, nor evidence that a test is good.
+1. **Decide whether a test should exist; by default none does.** A committed test is code the project keeps paying for: read, run on every push, and edited with the code it pins. It pays back only on the day a later change breaks something someone relies on and this test is what reports it. Showing that this change works is a different job: runs under Verified (the suite, a command by hand, a wrong version), which stay out of the suite. Write a test only where all four hold:
+   - 1.1 **Relied on:** a caller, a user, stored data or a stated contract depends on the behaviour. Wording, order, layout and internals that nothing reads are not relied on.
+   - 1.2 **Breakable:** a realistic later edit would break it; name that edit, the wrong version. A constant, a value passed through, a guarantee of the language or a framework, or a line that decides nothing has none.
+   - 1.3 **Otherwise unseen:** nothing already in place would report that edit first: the type checker or compiler, a linter, a schema, a failure on every run or at start, or an existing test. Run the wrong version against the suite; a failing test there settles it.
+   - 1.4 **Worth its cost:** the harm of that defect reaching people outweighs the test's lines, its run time and the valid changes it would make someone edit.
+   - 1.5 A fixed defect meets 1.2 and 1.3 by having happened, so a fix gets one regression test, unless the fix makes the defect impossible to write again (a type, a constraint, the path removed) or an existing test already fails on the code before the fix.
+   - 1.6 Never write a test that can't fail (on a constant, a mock's own return value, that a name, file or key exists), that restates the code (its formula recomputed, the calls it makes, its private structure), that pins what nothing relies on, that repeats what the types, a linter, a schema, a dependency or another test already checks, or that exists to raise coverage or look thorough.
+   - 1.7 Name each test added with the defect it catches. Where none is added, say under Decided which of 1.1 to 1.4 failed, in one line: zero is a normal outcome. "Add tests" asks for the tests that pass this step, never for coverage.
+   - 1.8 A coverage figure is never the goal, nor evidence that a test is good; an uncovered line is no reason for a test.
 
-2. **Settle the behaviour before the code.** Write the expected outcome for each class of input the code treats differently. Include the classes the domain's rules make, and each property the request, docs or contract state (a rounding mode, which side of a limit is inclusive, a refusal), each listed with the wrong version that lacks only it.
+2. **Settle the behaviour before the code.** Write the expected outcome for each class of input the code treats differently. Include the classes the domain's rules make, and each property the request, docs or contract state (a rounding mode, which side of a limit is inclusive, a refusal). This settles what the code must do; step 1 decides which of these a test keeps.
    - 2.1 Take the domain's classes from the rule that governs it (a skipped local hour, a locale's plural forms, a currency's minor unit), not from an example.
    - 2.2 Settle each class those leave open (an empty list, a value at a limit) now. Existing code keeps its current outcome, error type included, unless the request changes it. In new code, record the choice under Decided or Assumed.
    - 2.3 Expected values come from what the behaviour should be (a spec, a doc, a case worked by hand), never from the code's output, except in a characterization test (data.md).
    - 2.4 Where the code and its stated behaviour disagree, say so. Change the statement only by a choice under Decided or a yes.
 
-3. **Choose the cases.** A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
-   - 3.1 Cover each class and the edges between them: none, one, the limit, one past it, the largest the code will meet. Cover each error the contract names.
+3. **Choose the fewest cases** for each test step 1 keeps. A wrong version is the code with one realistic fault: a boundary off by one, a condition dropped, inverted or made too broad, another rounding mode. Pick inputs where the intended behaviour and its nearest wrong versions differ; replace a case they all pass.
+   - 3.1 Draw candidates from the classes and their edges (none, one, the limit, one past it, the largest the code will meet) and the errors the contract names. Keep a case only where some realistic wrong version fails it and every other case, the existing suite's included, passes that version. A table's rows each earn their place the same way.
    - 3.2 Where a property holds for every input (a round trip, a parser that never crashes) and the project has a property-based or fuzz tool, state it with that tool. Explore apart from the gating suite, reporting budget and seed. The gating suite replays fixed seeds plus each failing input found, reduced to a named case.
 
 4. **Choose the level and the collaborators.** Test through the public surface, at the lowest level that can show the fault.
@@ -60,7 +66,7 @@ Read a file beside this one whole as soon as the work is known to need it:
 2. For new behaviour, run the test against the final signature with a stub body, or against the code before the change. A red run on a stub shows only that the test calls the code, never which property it checks.
 3. The failure must be the fault: an assertion showing expected and actual values, or the fault's own error raised by the call under test. An import error or a broken fixture shows only that the test calls the code.
 
-**Make one wrong version by hand for each property step 2 lists** that the red run can't tell apart from the right one:
+**Make one wrong version by hand for each property a kept test is said to cover** that the red run can't tell apart from the right one:
 4. the red run was on a stub, which lacks every property at once;
 5. the code before the change already passes (a guard against a fix too broad, a refusal kept, behaviour pinned before a refactor);
 6. the test is said to cover a property the red run didn't break (the inclusive side of a limit, an order);
@@ -76,12 +82,12 @@ Make every wrong version in a scratch copy outside the checkout, because restori
 
 A reply whose main work is tests ends with these lines, in this order:
 
-- **Done:** <the commit subject, or (uncommitted) as plumb-build's Beyond the diff says>; each test added or changed, by name, with the fault it catches
-- **Decided:** D1. <title>: <each outcome chosen where nothing set it, each expected value changed, each surviving mutant left, with the strongest alternative>
+- **Done:** <the commit subject, or (uncommitted) as plumb-build's Beyond the diff says>; each test added, changed or removed, by name, with the fault it catches, or that none was added
+- **Decided:** D1. <title>: <each test not written and which of step 1's conditions it failed; each outcome chosen where nothing set it, each expected value changed, each surviving mutant left, with the strongest alternative>
 - **Assumed:** A1. <title>: <each reading of intended behaviour taken without asking, its support, and what changes if it is wrong>
 - **Verified:** <each red run with its wrong version, then each green run, lettered V1, V2, …>
 - **Reviewed:** <the independent review, else why none ran>
 - **Unchecked:** <what the change touches that no test runs, and why it was left>
 - **Should fix:** <next n>. <title>: <each Should fix finding of the reviewer's left unfixed, and why; a Blocking finding still standing goes under Waiting on> (or none, where a review ran)
 - **Waiting on:** <next n>. <title>: <a question about intended behaviour that a wrong guess would ship> (or none)
-- **Suggestions:** <next n>. <title>: <tests worth adding beyond the request, each with the fault it would catch>
+- **Suggestions:** <next n>. <title>: <tests in the suite that fail step 1, to remove, and any a real defect beyond the request still needs, each with the fault it would catch>

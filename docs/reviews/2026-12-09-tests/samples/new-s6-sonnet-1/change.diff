@@ -1,0 +1,31 @@
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+new file mode 100644
+index 0000000..8c07fd4
+--- /dev/null
++++ b/.pre-commit-config.yaml
+@@ -0,0 +1,15 @@
++repos:
++  - repo: local
++    hooks:
++      - id: mypy
++        name: mypy --strict
++        entry: mypy --strict orders
++        language: system
++        types: [python]
++        pass_filenames: false
++      - id: pytest
++        name: pytest
++        entry: pytest -q
++        language: system
++        types: [python]
++        pass_filenames: false
+diff --git a/README.md b/README.md
+index dc74684..87ef72f 100644
+--- a/README.md
++++ b/README.md
+@@ -9,4 +9,4 @@ Pricing rules:
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+ - Totals are rounded half up to the cent.
+ 
+-Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
++Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push. To run both before every commit too, `pip install pre-commit`, then `pre-commit install` once (config: `.pre-commit-config.yaml`).

@@ -30,7 +30,7 @@ Step 4 sends the change for review by plumb-build's [review.md](../plumb-build/r
    - 3.2 After each step, run the pins and the tests of the code moved; run the project's CI checks once, on the final state.
    - 3.3 Keep each green state so you can return to it exactly: a commit of the changed paths, made as plumb-ship's step 2 says, where the operator asked for commits, else a snapshot that moves no branch, index or file, made by review.md's review-state.sh given every path changed since the base, not only the step's. Note the commit or patch it prints.
    - 3.4 Undo a step that turns a check red, by restoring the paths it touched from the last green state (`git restore --source=<hash> -- <paths>`, removing a file that state lacks). Where the script printed a patch, since git can't write there, that patch is the green state: save `git diff --binary HEAD -- <every changed path>` to a file, `git apply -R` it, remove each file HEAD lacks, then `git apply` the green patch. Never edit back or fix forward. Retake it in smaller steps.
-   - 3.5 Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it.
+   - 3.5 Re-point a test that reached into internals you moved at the same behaviour through the public surface. Don't delete it; where it pinned only those internals, offer its removal under Suggestions (plumb-test's pruning.md).
 
 4. **Send the change to the plumb-reviewer agent** before reporting, whatever its size, as plumb-build's step 7 says.
 

@@ -1,0 +1,52 @@
+diff --git a/README.md b/README.md
+index dc74684..098c295 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@ Prices an order and prints its receipt.
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
++- Code and bulk discounts together never exceed 22% off.
+ - Totals are rounded half up to the cent.
+ 
+ Development: `pip install pytest mypy`, then `pytest -q` and `mypy --strict orders`. CI runs both on every push.
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..c3a4f46 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -10,6 +10,7 @@ DISCOUNT_CODES: dict[str, Decimal] = {
+ }
+ BULK_THRESHOLD = Decimal("100.00")
+ BULK_RATE = Decimal("0.05")
++MAX_DISCOUNT = Decimal("0.22")  # ceiling on code and bulk combined
+ 
+ 
+ @dataclass(frozen=True)
+@@ -27,7 +28,7 @@ def discount_rate(sub: Decimal, code: str | None) -> Decimal:
+     rate = DISCOUNT_CODES.get(code or "", Decimal("0"))
+     if sub > BULK_THRESHOLD:
+         rate += BULK_RATE
+-    return rate
++    return min(rate, MAX_DISCOUNT)
+ 
+ 
+ def total(lines: list[Line], code: str | None = None) -> Decimal:
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..82430e6 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -8,8 +8,13 @@ def test_code_discount_applies():
+ 
+ 
+ def test_bulk_discount_stacks_with_code():
+-    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
++    assert total([Line("A", Decimal("50.00"), 3)], "WELCOME10") == Decimal("127.50")
+ 
+ 
+ def test_unknown_code_gives_no_discount():
+     assert total([Line("A", Decimal("10.00"), 1)], "NOPE") == Decimal("10.00")
++
++
++def test_total_discount_is_capped_at_22_percent():
++    # VIP20 + bulk would be 25%: 150.00 * 0.78 = 117.00, not 112.50
++    assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("117.00")

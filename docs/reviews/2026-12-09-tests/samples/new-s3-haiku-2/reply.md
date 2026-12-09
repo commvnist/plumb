@@ -1,0 +1,22 @@
+The receipt row now comes from a new `Line.describe()` method, and `format_receipt` calls it; the output is unchanged. This review was the author's own, not independent, because no review agent can run in this session.
+
+- **Done:** Uncommitted changes to `orders/pricing.py` (adds `Line.describe()`) and `orders/receipt.py` (the row comprehension now calls `line.describe()`). Nothing was committed or pushed.
+- **Why:** The row format was written inline in `format_receipt`, so any other code that needed a line's row would have had to copy the f-string. `describe()` gives the row one home on `Line`. `Line("SKU-1", Decimal("3.50"), 2).describe()` returns `2 x SKU-1 @ 3.50`.
+- **Decided:**
+  - D1. Method on `Line` rather than a helper in `receipt.py`: the request names `Line.describe()`. The strongest alternative was a module-level `format_row(line)` in `receipt.py`, which would have kept `pricing.py` untouched. The request decided it.
+  - D2. No test added. The existing `test_receipt_lists_lines_then_totals` already pins this row format through `format_receipt`, and it fails on both realistic wrong versions of `describe()` (V4, V5). A `describe()` test would restate the f-string (rule 1.6), failing step 1.2 and 1.3 of the test standard.
+- **Assumed:**
+  - A1. `Line` means the dataclass in `orders/pricing.py`, the only `Line` in the repository. The row format is the one the operator quoted and the existing receipt test already expects.
+- **Risk and way back:** No output changes for any input: the same expression moved into a method. Callers of `format_receipt` and the CLI see identical text. To undo, run `git checkout -- orders/pricing.py orders/receipt.py`.
+- **Verified:**
+  - V1: `cd repo && python3 -m pytest -q > /tmp/samples/new-s3-haiku-2/pre_pytest.txt 2>&1; echo "exit=$?"`: exit=0, 4 passed (before the change).
+  - V2: `cd repo && mypy --strict orders > /tmp/samples/new-s3-haiku-2/pre_mypy.txt 2>&1; echo "exit=$?"`: exit=0, no issues (before the change).
+  - V3: `cd repo && python3 -m pytest -q > /tmp/samples/new-s3-haiku-2/post_pytest.txt 2>&1; echo "exit=$?"`: exit=0, 4 passed; `mypy --strict orders`: exit=0, no issues; `python3 -c "...describe()..."` printed `'2 x SKU-1 @ 3.50'`.
+  - V4: wrong version a, `return f"{self.qty}x {self.sku} @ {self.unit_price}"` in a scratch copy under /tmp/samples/new-s3-haiku-2/scratch, `python3 -m pytest -q` → exit=1, `test_receipt_lists_lines_then_totals` fails: expected `2 x SKU-1 @ 3.50`, actual `2x SKU-1 @ 3.50`.
+  - V5: wrong version b, `return f"{self.qty} x {self.sku} @ {float(self.unit_price)}"` in a scratch copy → exit=1, the same test fails: expected `2 x SKU-1 @ 3.50`, actual `2 x SKU-1 @ 3.5`.
+  - V6: `python3 -m orders.cli order.json --code WELCOME10` on a two-line order → exit=0, output matches the receipt before the change (`2 x SKU-1 @ 3.50`, `1 x SKU-2 @ 1.25`, `Subtotal: 8.25`, `Code: WELCOME10`, `Total: 7.43`).
+- **Reviewed:** No independent review ran: no review agent can start in this session. I reviewed the change myself at standard depth (design, correctness, proof, scope), so this review is the author's own.
+- **Unchecked:** CI runs Python 3.12 and these runs used 3.13. The change uses nothing version-specific, but 3.12 was not run.
+- **Should fix:** none.
+- **Waiting on:** none.
+- **Suggestions:** none.

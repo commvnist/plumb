@@ -35,10 +35,10 @@ Read a file beside this one whole as soon as the work is known to need it:
    - 2.1 Load plumb-plan first when the work is too big for one diff reviewed in one sitting, or makes a choice expensive to reverse.
    - 2.2 A diff may add a trust boundary, a privilege, a kind of personal data stored, or a new place such data is copied to (a cache, a log, another party). Answer plumb-plan's step 3 for what it adds, under Decided and Risk and way back. Then build; wait for a yes only where an answer is a choice expensive to reverse.
 
-3. **Define done:** write down what the change must do for each class of input (plumb-test, step 2), and the check that will prove it.
-   - 3.1 The check is the project's own test command, at the lowest level that can show the fault. For a step of an accepted plan, it is the check, flag and watch signal the plan names.
-   - 3.2 Where the change adds or alters behaviour, write its test first. See it fail on its own assertion for the reason the request names, on the code before the change or against the final signature with the body stubbed. That run is Verified's first red; then make the wrong versions plumb-test's Proof asks for.
-   - 3.3 A change that alters no behaviour (docs, a comment, a tool-made change) needs no new test. Its check is the existing suite.
+3. **Define done:** write down what the change must do for each class of input (plumb-test, step 2), and the runs that will show it.
+   - 3.1 Decide by plumb-test's step 1 which behaviours, if any, get a new test; by default none does. For a step of an accepted plan, the check, flag and watch signal the plan names come first.
+   - 3.2 Write each test step 1 keeps first, at the lowest level that can show the fault. See it fail on its own assertion for the reason the request names, on the code before the change or against the final signature with the body stubbed. That run is Verified's first red; then make the wrong versions plumb-test's Proof asks for.
+   - 3.3 Show the rest done by runs under Verified that stay out of the suite: the existing suite, the change run by hand, a wrong version run against the suite. Decided says in one line why no test was added.
 
 4. **Climb the ladder** (charter rule 4) and make the change. Make wrong use hard to write, with types and constructors that can't express an invalid state where the language has them.
    - 4.1 At each unit others call, state the contract its signature hides: units, ranges, what it raises.

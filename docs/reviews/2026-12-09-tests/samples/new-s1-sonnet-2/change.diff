@@ -1,0 +1,27 @@
+diff --git a/orders/pricing.py b/orders/pricing.py
+index ea6d3f9..4ad456e 100644
+--- a/orders/pricing.py
++++ b/orders/pricing.py
+@@ -25,7 +25,7 @@ def subtotal(lines: list[Line]) -> Decimal:
+ 
+ def discount_rate(sub: Decimal, code: str | None) -> Decimal:
+     rate = DISCOUNT_CODES.get(code or "", Decimal("0"))
+-    if sub > BULK_THRESHOLD:
++    if sub >= BULK_THRESHOLD:
+         rate += BULK_RATE
+     return rate
+ 
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index a4c6d4e..9d6371c 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -11,5 +11,9 @@ def test_bulk_discount_stacks_with_code():
+     assert total([Line("A", Decimal("50.00"), 3)], "VIP20") == Decimal("112.50")
+ 
+ 
++def test_order_of_exactly_the_threshold_gets_bulk_discount():
++    assert total([Line("A", Decimal("50.00"), 2)]) == Decimal("95.00")
++
++
+ def test_unknown_code_gives_no_discount():
+     assert total([Line("A", Decimal("10.00"), 1)], "NOPE") == Decimal("10.00")

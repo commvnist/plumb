@@ -9,7 +9,7 @@ Part of plumb-build, read whole when the code runs where no one watches it, a se
    - Scheduled work also records the time of its last success, so a stopped run shows.
 2. A metric's labels take a bounded set of values, never an identifier.
 3. The event or log line for each unit of work carries what tells one occurrence from another: its request or run id, the record's key, the version serving. It names personal data only by reference (charter rule 10).
-4. A test shows the signal moving on the failure it reports.
+4. A run shows the signal moving on the failure it reports.
 5. Where the project has no instrumentation, say so under Suggestions; don't build it for this change.
 
 ## Configuration

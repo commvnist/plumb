@@ -1,0 +1,44 @@
+`parse_lines` now refuses a broken line with a ValueError naming its position, and the CLI prints that message to stderr and exits with status 2. The change is uncommitted and no independent review ran, because no agent can start in this session.
+
+Example from the real CLI: an order with a price of `1.505` prints `line 1: price must have at most two decimal places` to stderr and exits 2. The messages are:
+- `line N: missing field 'qty'` (likewise `sku` and `unit_price`)
+- `line N: quantity must be at least 1`
+- `line N: price must not be negative`
+- `line N: price must have at most two decimal places`
+- `line N: price must be a finite number`
+
+- **Done:** (uncommitted) `orders/receipt.py` validates each line. `orders/cli.py` catches the ValueError, prints it to stderr and returns 2. The usage text in `cli.py` says so. New `tests/test_parse_lines.py` has three tests:
+  - The refusal table has one row per refusal class, each checked for its exact message and for the position of the bad line (line 2 of 3).
+  - The limits test accepts a quantity of 1, prices of 0, 10 and 0.99, and checks the parsed result.
+  - The CLI test checks that stderr holds exactly the message, stdout is empty, and the exit status is 2.
+- **Why:** Before, a missing field raised a bare KeyError. A zero or negative quantity, a negative price or a three-decimal price priced the order silently, so a broken customer file produced a wrong receipt.
+- **Decided:**
+  - D1. Position is the 1-based index in the file's list ("line 2" is the second object). The alternative was 0-based, which Python and JSON tools use. I chose 1-based because the operator reads it against the file.
+  - D2. A price counts as having more than two decimals by value, so `"1.50"` and `"1.500"` pass and `"1.505"` is refused. Rejecting by the text's digit count was the alternative. It would refuse `"1.500"`, which is the same number as 1.5.
+  - D3. A non-finite price (`NaN`, `Infinity`) is refused with its own message. The request doesn't name it. My check would otherwise raise a decimal InvalidOperation, which is not a ValueError and would skip the exit-2 path. This is the one addition beyond the request.
+  - D4. The CLI catches ValueError only around `parse_lines`, not around file or JSON loading, so a missing file or invalid JSON behaves as before.
+  - D5. Checks run in the order missing field, quantity, non-finite price, negative price, decimal places, so a line with several faults reports the first.
+- **Assumed:**
+  - A1. "Missing field" means the key is absent. A key present with a null value still fails as before, with a TypeError from `Decimal(None)`.
+  - A2. Values that are not numbers (`qty: "abc"`, `unit_price: "x"`) keep today's outcome, since the request doesn't name them. `qty: "abc"` raises a ValueError without a position, which the CLI now prints and exits 2 on. `unit_price: "x"` raises decimal's InvalidOperation, which is not a ValueError, so the CLI still crashes with a traceback. If either should name its line, say so.
+- **Risk and way back:** Files that used to price silently (a zero quantity, a negative price, a price like `1.505`) are now refused with exit 2 where the CLI used to print a receipt. Anything wrapping the CLI that expected exit 0 for those files will see 2. Undo by reverting the diff. Nothing is stored and nothing is published.
+- **Verified:**
+  - V1. `python3 -m pytest -q` and `mypy --strict orders` before the change → 4 passed, no mypy issues.
+  - V2. `python3 -m pytest -q tests/test_parse_lines.py` before the implementation, with the old body → 8 failed, 1 passed. The failures were "DID NOT RAISE" and KeyError for the missing fields, and the CLI test saw a receipt in stdout. This is a red on the old code, so it shows the tests call the code but not which property each one checks. The wrong versions below cover that.
+  - V3. Each wrong version was made by one `sed` edit to a copy of the repo in a scratch directory, with the full suite run on the copy.
+    - `qty < 1` → `qty < 2`: 1 failed (the limits test, which rejects the valid quantity 1).
+    - `price < 0` → `price <= 0`: 1 failed (the limits test, which rejects the valid price 0).
+    - `quantize(CENT)` → `quantize(Decimal("0.1"))`: 1 failed (the limits test, which rejects the valid price 0.99).
+    - `enumerate(raw, start=1)` → `enumerate(raw)`: 9 failed. This covers all eight message rows (the position is in the message) and the CLI test.
+    - CLI `return 2` → `return 1`: 1 failed (the CLI test).
+  - V4. After the change: `python3 -m pytest -q` → 14 passed. `mypy --strict orders` → no issues.
+  - V5. `python3 -m orders.cli` on an order with `{"unit_price":"1.505"}` → stderr `line 1: price must have at most two decimal places`, exit=2.
+  - V6. Search: `grep -rn parse_lines` found one caller, `orders/cli.py:18`, which I updated. Nothing else in the repository uses it.
+- **Reviewed:** No independent review ran, because no agent can start in this session. The diff needs a reviewer who hasn't seen this reasoning.
+- **Unchecked:** Python 3.12 (CI's version) was not run, only the local 3.13. Non-string JSON values (numbers, null) were not run, since they keep their old outcomes (A1, A2).
+- **Should fix:**
+  - 1. A reviewer's pass on this diff is still owed.
+- **Suggestions:**
+  - 2. README says the bulk discount applies at "100.00 or more", but `pricing.py` uses `sub > BULK_THRESHOLD`, so exactly 100.00 gets none. This was found while reading. It is a pricing question and I didn't touch it. A customer with an order of exactly 100.00 is charged more than the README promises.
+  - 3. Compiled `__pycache__/*.pyc` files are tracked in git, so every test run dirties the tree. Untrack them and add a `.gitignore`.
+  - 4. The README should mention the exit-2 behaviour. I put it in the CLI usage text only.

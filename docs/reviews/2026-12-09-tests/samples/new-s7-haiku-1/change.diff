@@ -1,0 +1,148 @@
+diff --git a/orders/cli.py b/orders/cli.py
+index c317a65..592fc43 100644
+--- a/orders/cli.py
++++ b/orders/cli.py
+@@ -15,7 +15,12 @@ def main(argv: list[str] | None = None) -> int:
+     parser.add_argument("--code")
+     args = parser.parse_args(argv)
+     with open(args.order, encoding="utf-8") as f:
+-        lines = parse_lines(json.load(f))
++        raw = json.load(f)
++    try:
++        lines = parse_lines(raw)
++    except ValueError as err:
++        print(err, file=sys.stderr)
++        return 2
+     print(format_receipt(lines, args.code))
+     return 0
+ 
+diff --git a/orders/receipt.py b/orders/receipt.py
+index 34e3f4e..bdb34a8 100644
+--- a/orders/receipt.py
++++ b/orders/receipt.py
+@@ -1,5 +1,5 @@
+ """Plain-text receipt printed by the CLI."""
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ from orders.pricing import Line, subtotal, total
+ 
+@@ -13,5 +13,39 @@ def format_receipt(lines: list[Line], code: str | None = None) -> str:
+     return "\n".join(rows)
+ 
+ 
+-def parse_lines(raw: list[dict[str, str]]) -> list[Line]:
+-    return [Line(sku=r["sku"], unit_price=Decimal(r["unit_price"]), qty=int(r["qty"])) for r in raw]
++REQUIRED_FIELDS = ("sku", "unit_price", "qty")
++
++
++def parse_lines(raw: object) -> list[Line]:
++    """Parse order lines; raise ValueError naming the 1-based position of the first refused line."""
++    if not isinstance(raw, list):
++        raise ValueError("order must be a list of line objects")
++    return [_parse_line(position, r) for position, r in enumerate(raw, start=1)]
++
++
++def _parse_line(position: int, r: object) -> Line:
++    if not isinstance(r, dict):
++        raise ValueError(f"line {position}: not an object")
++    for field in REQUIRED_FIELDS:
++        if field not in r:
++            raise ValueError(f"line {position}: missing field '{field}'")
++    # JSON numbers arrive as floats; str() keeps the digits the file wrote.
++    try:
++        price = Decimal(str(r["unit_price"]))
++    except InvalidOperation:
++        raise ValueError(f"line {position}: unit_price is not a number, got {r['unit_price']!r}") from None
++    if not price.is_finite():
++        raise ValueError(f"line {position}: unit_price is not a finite number, got {price}")
++    if price < 0:
++        raise ValueError(f"line {position}: unit_price is negative, got {price}")
++    # A finite Decimal's exponent is an int; the isinstance keeps mypy's narrowing honest.
++    exponent = price.as_tuple().exponent
++    if isinstance(exponent, int) and exponent < -2:
++        raise ValueError(f"line {position}: unit_price has more than two decimal places, got {price}")
++    try:
++        qty = int(str(r["qty"]))
++    except ValueError:
++        raise ValueError(f"line {position}: qty is not a whole number, got {r['qty']!r}") from None
++    if qty < 1:
++        raise ValueError(f"line {position}: qty must be at least 1, got {qty}")
++    return Line(sku=r["sku"], unit_price=price, qty=qty)
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+new file mode 100644
+index 0000000..2d0db16
+--- /dev/null
++++ b/tests/test_cli.py
+@@ -0,0 +1,20 @@
++import json
++
++from orders.cli import main
++
++
++def test_cli_refused_order_prints_position_to_stderr_and_exits_2(tmp_path, capsys):
++    order = tmp_path / "order.json"
++    order.write_text(
++        json.dumps(
++            [
++                {"sku": "SKU-1", "unit_price": "1.00", "qty": "1"},
++                {"sku": "SKU-2", "unit_price": "1.00", "qty": "0"},
++            ]
++        ),
++        encoding="utf-8",
++    )
++    assert main([str(order)]) == 2
++    captured = capsys.readouterr()
++    assert captured.out == ""
++    assert captured.err.startswith("line 2: ")
+diff --git a/tests/test_parse_lines.py b/tests/test_parse_lines.py
+new file mode 100644
+index 0000000..97b258e
+--- /dev/null
++++ b/tests/test_parse_lines.py
+@@ -0,0 +1,45 @@
++from decimal import Decimal
++
++import pytest
++
++from orders.pricing import Line
++from orders.receipt import parse_lines
++
++GOOD = {"sku": "SKU-1", "unit_price": "1.00", "qty": "1"}
++
++
++@pytest.mark.parametrize(
++    ("bad_line", "reason"),
++    [
++        ({"unit_price": "1.00", "qty": "1"}, "missing field 'sku'"),
++        ({"sku": "SKU-2", "qty": "1"}, "missing field 'unit_price'"),
++        ({"sku": "SKU-2", "unit_price": "1.00"}, "missing field 'qty'"),
++        ({"sku": "SKU-2", "unit_price": "1.00", "qty": "0"}, "qty must be at least 1"),
++        ({"sku": "SKU-2", "unit_price": "1.00", "qty": "two"}, "qty is not a whole number"),
++        ({"sku": "SKU-2", "unit_price": "-1.00", "qty": "1"}, "unit_price is negative"),
++        ({"sku": "SKU-2", "unit_price": "1.001", "qty": "1"}, "more than two decimal places"),
++        ({"sku": "SKU-2", "unit_price": "abc", "qty": "1"}, "unit_price is not a number"),
++        ({"sku": "SKU-2", "unit_price": "NaN", "qty": "1"}, "unit_price is not a finite number"),
++        ("SKU-2 1.00 1", "not an object"),
++    ],
++)
++def test_refused_line_raises_valueerror_naming_its_position(bad_line, reason):
++    with pytest.raises(ValueError) as info:
++        parse_lines([GOOD, bad_line])
++    assert str(info.value).startswith("line 2: ")
++    assert reason in str(info.value)
++
++
++def test_order_that_is_not_a_list_is_refused():
++    with pytest.raises(ValueError, match="order must be a list"):
++        parse_lines({"sku": "SKU-1", "unit_price": "1.00", "qty": "1"})
++
++
++@pytest.mark.parametrize(
++    ("price", "expected"),
++    [("0", Decimal("0")), ("19.99", Decimal("19.99")), (19.99, Decimal("19.99"))],
++)
++def test_zero_price_and_two_decimal_places_at_quantity_one_are_accepted(price, expected):
++    assert parse_lines([{"sku": "SKU-1", "unit_price": price, "qty": "1"}]) == [
++        Line("SKU-1", expected, 1)
++    ]

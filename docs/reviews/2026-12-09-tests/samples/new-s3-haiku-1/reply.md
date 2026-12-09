@@ -1,0 +1,26 @@
+`Line` now has a `describe()` method that returns its receipt row, and `format_receipt` uses it in place of the inline f-string. The receipt output is unchanged, and no new test was added.
+
+- **Done:** Uncommitted working-tree changes to `orders/pricing.py` (new `Line.describe()`) and `orders/receipt.py` (`format_receipt` calls `line.describe()`). No commit, push or other step left the local repository.
+- **Why:** The row format was built inline in `format_receipt`, so any other place that needs a line's receipt text had to copy the f-string. The method gives that text one home on `Line`.
+- **Decided:**
+  - D1. Test: none added. Condition 1.3 (otherwise unseen) failed: `tests/test_receipt.py::test_receipt_lists_lines_then_totals` already asserts the exact row text, and a wrong `describe()` fails it first (V6). A direct unit test of `describe()` would repeat that check, so it was left out.
+  - D2. Placement: `describe()` sits on `Line` in `orders/pricing.py`, as the request asked. The alternative was a module-level helper in `orders/receipt.py`. It lost because the request names `Line`, and the row describes a `Line`.
+- **Assumed:**
+  - A1. Row format: the output must stay exactly `"{qty} x {sku} @ {unit_price}"`, as `tests/test_receipt.py` pins it. `unit_price` keeps its `Decimal` string form, as before. If the request meant a different format, the test would fail and the format would need a yes.
+- **Risk and way back:** `format_receipt` output does not change (V5). The only new surface is the public method `Line.describe()`. Undo: `git checkout -- orders/pricing.py orders/receipt.py`. Nothing is written outside the working tree.
+- **Verified:**
+  - V1. `cd repo && python3 -m pytest -q` before the change → `4 passed`.
+  - V2. `cd repo && mypy --strict orders` before the change → `Success: no issues found in 4 source files`.
+  - V3. `cd repo && python3 -m pytest -q` after the change → `4 passed`.
+  - V4. `cd repo && mypy --strict orders` after the change → `Success: no issues found in 4 source files`.
+  - V5. CLI on a three-line order with `--code VIP20`, run on the pre-change commit (`git archive HEAD` into a scratch directory) and on the working tree → the two outputs are byte-identical (`2 x SKU-1 @ 3.50`, `1 x SKU-2 @ 1.25`, `2 x BIG @ 60.00`, `Subtotal: 128.25`, `Code: VIP20`, `Total: 96.19`).
+  - V6. Wrong version in a scratch copy outside the checkout: `@` changed to `at` in `describe()`; `python3 -m pytest -q` → `1 failed, 3 passed`. `test_receipt_lists_lines_then_totals` fails with expected `'2 x SKU-1 @ 3.50'` and actual `'2 x SKU-1 at 3.50'`.
+- **Reviewed:** No independent review ran: this session cannot start a reviewer.
+- **Unchecked:**
+  - The CI Python version (3.12) was not run. Local runs used the 3.13 interpreter.
+  - No other platform was run.
+- **Should fix:** none.
+- **Waiting on:** none.
+- **Suggestions:**
+  - 1. Untrack the bytecode files. `orders/__pycache__/*.pyc` and `tests/__pycache__/*.pyc` are committed in git, so every local pytest or CLI run changes them and adds noise to a diff. Failure it prevents: unrelated binary changes in pull requests, which makes them larger than the change. Fix: add a `.gitignore` with `__pycache__/` and run `git rm -r --cached orders/__pycache__ tests/__pycache__`. This is its own change.
+  - 2. Remove the unused `from decimal import Decimal` in `orders/receipt.py`. It was already unused before this change and is not caused by it. It is a separate, trivial cleanup.

@@ -53,6 +53,7 @@ A fault has shipped once the faulty code is in a released version (a published r
    - 5.2 Reset between the test's repeats all state a process keeps (caches, the hash seed, globals). Where that can't be done, measure p over repeats made inside one process, as the test makes them. The bound holds only under one of the two.
    - 5.3 Give under Verified the failures and runs p rests on, p, k, the miss rate (1−p)^k on the code before the fix, and the test's run time.
    - 5.4 A test that can fail on the fixed code is no lock.
+   - 5.5 Add none where plumb-test's step 1.5 excuses the fix from a test (the test that reported the failure is one such existing test). Say which under Decided, with the run that shows it.
 
 6. **Fix at the origin,** never by suppressing the symptom. The origin is the defect that lets the failure happen, not the input that showed it, so the fix closes it for every input that reaches it.
    - 6.1 Every other input keeps the outcome it got before, its error type included. A better outcome for those is a Suggestion, as its own diff.

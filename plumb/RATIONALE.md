@@ -66,6 +66,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | [33](../docs/adr/0033-every-item-has-a-number.md) | Every rule, step and list item of the charter and skills has a number | Proposed |
 | [34](../docs/adr/0034-plumb-checks-each-transition-on-real-hosts.md) | Plumb checks the work at each transition, and proves its hooks on the real hosts | Proposed |
 | [35](../docs/adr/0035-an-answer-is-the-answer-and-menu-items-close.md) | A reply that changes nothing is the answer, and a menu item can close | Proposed |
+| [36](../docs/adr/0036-a-test-earns-its-place-none-is-the-default.md) | A test earns its place; none is the default | Proposed |
 
 ## Charter: Who decides
 
@@ -107,7 +108,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | 12. Claims need evidence | "Fixed" or "no regression" claimed on a run that couldn't have shown otherwise; "everything else as before" claimed for inputs no run or argument reached, which 38 sampled replies did with no marker (docs/reviews/2026-12-06-rebuild/r8-agent.md, M1). | Zeller (scientific debugging); HL (rule of three, 3/n bound). | — | Not advised; ask for a claim to be taken on trust, and it is marked as such. |
 | 13. Verify before relying | Building on a false premise, an invented API or package, or a guessed date. | Agans ("Quit thinking and look"); Pkg; LLM LLM09 Misinformation. | — | Tell it which premises to take as given. You carry them being wrong. |
 | 14. Use the project's own checks | Blaming the change for a failure that was already there, or missing one it caused. | SWEG "Continuous Integration". | — | Name the checks to skip. Their failures go unseen. |
-| 15. A test earns its place by catching a realistic fault | Tests that pass on broken code, fail on harmless changes, or are flaky. | Beck (red, green); DLS (mutation, coupling effect); SWEG "Unit Testing" (brittle tests); Meszaros. | — | Ask for the tests you want by name; you get them. Coverage-only tests then sit in your suite. |
+| 15. A test earns its place; none is the default | Suites that grow faster than the risk they cover: tests that can't fail, restate the code, pin what nothing reads or repeat what a type or another test checks, so a valid change breaks them while a real bug passes. Also tests that pass on broken code, fail on harmless changes, or are flaky. | BeckSO (test as little as gives the confidence needed); BeckTD (behavioural, structure-insensitive); TotT (change-detector tests: rewrite or delete). Khorikov (tests are liabilities, kept only where their value exceeds their upkeep). Beck (red, green); DLS (mutation, coupling effect); SWEG "Unit Testing" (brittle tests); Meszaros. | 36 | Ask for the tests you want by name; you get them, and keep paying their upkeep. |
 | 16. Write in a neutral, technical voice | First-person or tool-credit text in commits and posts the operator answers for; an artifact pointing its readers at item letters, scratch files or plumb's rule names they can't see. | plumb's own judgement: the operator's decision (ADRs 9, 13, 31); GDS "Voice and tone" for docs addressing the reader. | 9, 13, 25, 31 | Ask for your voice on one text. Keep credit lines with `- plumb attribution: keep` on the default branch or in your user-level file. |
 | 17. Keep private things private | Secrets on command lines or in logs; project data sent to unapproved services; early disclosure of a vulnerability. | OCS Secrets Management; CWE-214; LLM LLM02 Sensitive Information Disclosure; CVD. | — | Approve a service in your instruction file. Can't be waived for others' secrets or an undisclosed vulnerability. |
 | 18. Stop when the ground moves | Pressing on after a premise proved false, or retrying one failing approach. | ABA (pause at blockers); Agans ("If you didn't fix it, it ain't fixed"). | — | Confirm the request after the stop; it is then followed. |
@@ -168,9 +169,9 @@ One row per step or section. Where a step cites a charter rule, its authority is
 
 | Step | Prevents | Authority | ADR | To overturn |
 |---|---|---|---|---|
-| 1. Decide whether a test should exist | Tests written for coverage that catch nothing. | SWEG "Testing Overview". | — | Name the tests you want. |
+| 1. Decide whether a test should exist | Tests written for coverage or to look thorough that catch nothing the types, a linter or another test doesn't; a working change shown by a committed test where a run would do. | BeckSO; Khorikov; TotT; SWEG "Testing Overview". | 36 | Name the tests you want. |
 | 2. Settle the behaviour before the code | Expected values copied from the code's own output. | Beck; Adzic (key examples). | — | Not advised. |
-| 3. Choose the cases | Cases every plausible wrong version also passes. | DLS; QC (property-based tests). | — | Not advised. |
+| 3. Choose the cases | Cases every plausible wrong version also passes, and cases that catch no wrong version another case misses. | DLS; QC (property-based tests). | 36 | Not advised. |
 | 4. Choose the level and the collaborators | Mocks of code you don't own that pass while the real thing fails. | SWEG "Test Doubles"; Meszaros; Fowler "Mocks Aren't Stubs". | — | Ask for mocks by name. |
 | 5. Write it so it controls its outcome | Tests that depend on order, time or shared state. | Meszaros (erratic tests); Fowler "Eradicating Non-Determinism in Tests". | — | Not advised. |
 | 6. See it fail, then pass | A test that never failed and so may test nothing. | Beck; DLS (mutation). | — | Not advised. |
@@ -357,6 +358,8 @@ These rest on plumb's own judgement, each with its reason in its row:
 | ASVS | OWASP Application Security Verification Standard 5.0, <https://owasp.org/www-project-application-security-verification-standard/> |
 | Beams | Chris Beams, "How to Write a Git Commit Message", <https://cbea.ms/git-commit/> |
 | Beck | Kent Beck, *Test-Driven Development: By Example* (2002) |
+| BeckSO | Kent Beck, answer to "How deep are your unit tests?", Stack Overflow, 2008, <https://stackoverflow.com/a/153565> |
+| BeckTD | Kent Beck, "Test Desiderata" (2019), <https://medium.com/@kentbeck_7670/test-desiderata-94150638a4b3> |
 | Bezos | Amazon.com 2015 letter to shareholders (Type 1 and Type 2 decisions) |
 | BLUF | US Army Regulation 25-50, *Preparing and Managing Correspondence* (bottom line up front) |
 | Bugz | Mozilla, "Bug Writing Guidelines", <https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html> |
@@ -383,6 +386,7 @@ These rest on plumb's own judgement, each with its reason in its row:
 | ISO/IEC 27001:2022 | Annex A control 5.3, segregation of duties |
 | ITIL 4 | Axelos, ITIL 4 (2019): incident, problem and change practices |
 | Kernel | Linux kernel, "Submitting patches", <https://docs.kernel.org/process/submitting-patches.html> |
+| Khorikov | Vladimir Khorikov, *Unit Testing Principles, Practices, and Patterns* (2020), chapter 1, <https://enterprisecraftsmanship.com/files/Unit-Testing-Chapter-1-Excerpt.pdf> |
 | LLM | OWASP Top 10 for LLM Applications 2025, <https://genai.owasp.org/llm-top-10/> |
 | MADR | Markdown Architectural Decision Records 4.0, <https://adr.github.io/madr/> |
 | Meszaros | Gerard Meszaros, *xUnit Test Patterns* (2007), <http://xunitpatterns.com/> |
@@ -415,6 +419,7 @@ These rest on plumb's own judgement, each with its reason in its row:
 | SV | Semantic Versioning 2.0.0, <https://semver.org/spec/v2.0.0.html> |
 | SWEG | Winters, Manshreck and Wright, *Software Engineering at Google* (2020), <https://abseil.io/resources/swe-book> |
 | TK | Amos Tversky and Daniel Kahneman, "Judgment under Uncertainty: Heuristics and Biases", *Science* 185(4157), 1974 (anchoring) |
+| TotT | Google Testing Blog, "Testing on the Toilet: Change-Detector Tests Considered Harmful" (2015), <https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html> |
 | Tornhill | Adam Tornhill, *Your Code as a Crime Scene* (2015) |
 | Twelve-Factor | The Twelve-Factor App, <https://12factor.net/> |
 | WCAG 2.2 | <https://www.w3.org/TR/WCAG22/> |

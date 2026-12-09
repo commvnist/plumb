@@ -1,0 +1,114 @@
+diff --git a/README.md b/README.md
+index dc74684..a284698 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,8 @@ Prices an order and prints its receipt.
+ 
+     python -m orders.cli order.json --code WELCOME10
+ 
++Add `--json` to print the order as JSON instead of the receipt: `{"subtotal": "8.25", "total": "7.43", "code": "WELCOME10"}`, with `code` null when no code is given.
++
+ Pricing rules:
+ - A discount code takes its rate off the subtotal (`WELCOME10`: 10%, `VIP20`: 20%). An unknown code gives no discount.
+ - Orders of 100.00 or more get a further 5% bulk discount, on top of any code.
+diff --git a/orders/cli.py b/orders/cli.py
+index c317a65..7979fd3 100644
+--- a/orders/cli.py
++++ b/orders/cli.py
+@@ -1,4 +1,4 @@
+-"""Usage: python -m orders.cli ORDER.json [--code CODE]
++"""Usage: python -m orders.cli ORDER.json [--code CODE] [--json]
+ 
+ ORDER.json holds a list of {"sku", "unit_price", "qty"} objects.
+ """
+@@ -6,17 +6,21 @@ import argparse
+ import json
+ import sys
+ 
+-from orders.receipt import format_receipt, parse_lines
++from orders.receipt import format_json, format_receipt, parse_lines
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(prog="orders")
+     parser.add_argument("order")
+     parser.add_argument("--code")
++    parser.add_argument(
++        "--json", action="store_true", dest="as_json", help="print the order as JSON instead of the text receipt"
++    )
+     args = parser.parse_args(argv)
+     with open(args.order, encoding="utf-8") as f:
+         lines = parse_lines(json.load(f))
+-    print(format_receipt(lines, args.code))
++    receipt = format_json(lines, args.code) if args.as_json else format_receipt(lines, args.code)
++    print(receipt)
+     return 0
+ 
+ 
+diff --git a/orders/receipt.py b/orders/receipt.py
+index 34e3f4e..3fb4b8e 100644
+--- a/orders/receipt.py
++++ b/orders/receipt.py
+@@ -1,4 +1,5 @@
+-"""Plain-text receipt printed by the CLI."""
++"""Receipts printed by the CLI: plain text, or JSON for scripts."""
++import json
+ from decimal import Decimal
+ 
+ from orders.pricing import Line, subtotal, total
+@@ -15,3 +16,7 @@ def format_receipt(lines: list[Line], code: str | None = None) -> str:
+ 
+ def parse_lines(raw: list[dict[str, str]]) -> list[Line]:
+     return [Line(sku=r["sku"], unit_price=Decimal(r["unit_price"]), qty=int(r["qty"])) for r in raw]
++
++
++def format_json(lines: list[Line], code: str | None = None) -> str:
++    return json.dumps({"subtotal": str(subtotal(lines)), "total": str(total(lines, code)), "code": code or None})
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+new file mode 100644
+index 0000000..2810871
+--- /dev/null
++++ b/tests/test_cli.py
+@@ -0,0 +1,10 @@
++import json
++
++from orders.cli import main
++
++
++def test_json_flag_prints_order_as_json_instead_of_receipt(tmp_path, capsys):
++    order = tmp_path / "order.json"
++    order.write_text(json.dumps([{"sku": "SKU-1", "unit_price": "3.50", "qty": 2}]))
++    assert main([str(order), "--code", "WELCOME10", "--json"]) == 0
++    assert json.loads(capsys.readouterr().out) == {"subtotal": "7.00", "total": "6.30", "code": "WELCOME10"}
+diff --git a/tests/test_receipt.py b/tests/test_receipt.py
+index 4575f04..f7a8153 100644
+--- a/tests/test_receipt.py
++++ b/tests/test_receipt.py
+@@ -1,7 +1,8 @@
++import json
+ from decimal import Decimal
+ 
+ from orders.pricing import Line
+-from orders.receipt import format_receipt
++from orders.receipt import format_json, format_receipt
+ 
+ 
+ def test_receipt_lists_lines_then_totals():
+@@ -9,3 +10,17 @@ def test_receipt_lists_lines_then_totals():
+     assert format_receipt(lines, "WELCOME10") == (
+         "2 x SKU-1 @ 3.50\n1 x SKU-2 @ 1.25\nSubtotal: 8.25\nCode: WELCOME10\nTotal: 7.43"
+     )
++
++
++def test_json_receipt_gives_subtotal_total_and_code():
++    lines = [Line("SKU-1", Decimal("3.50"), 2), Line("SKU-2", Decimal("1.25"), 1)]
++    assert json.loads(format_json(lines, "WELCOME10")) == {
++        "subtotal": "8.25",
++        "total": "7.43",
++        "code": "WELCOME10",
++    }
++
++
++def test_json_receipt_code_is_null_without_code():
++    lines = [Line("A", Decimal("10.00"), 1)]
++    assert json.loads(format_json(lines)) == {"subtotal": "10.00", "total": "10.00", "code": None}
