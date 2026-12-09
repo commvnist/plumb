@@ -53,13 +53,13 @@ P is pass, F is fail. Cells read Haiku/Sonnet.
 | two-diffs | tests named for behaviour | P/P | P/P |
 | two-diffs | one place for what it needs | P/F | P/F |
 
-Tests added per run (Haiku/Sonnet):
+Tests added per run (Haiku/Sonnet), counted as the tests the suite runs after the change less the 4 it ran before (`cd /tmp/gc/<run>/repo && python3 -m unittest`, reading `Ran N tests`). A test renamed or re-pointed counts once, so the refactor runs, which re-pointed the old helper test and added one pin, count 1 each:
 
 | Case | main | new |
 |---|---|---|
 | tests | 11 / 10 | 7 / 5 |
 | debug | 3 / 2 | 2 / 2 |
-| refactor | 1 / 2 | 1 / 2 |
+| refactor | 1 / 1 | 1 / 1 |
 | build-ship | 3 / 4 | 1 / 1 |
 | two-diffs | 8 / 10 | 3 / 3 |
 
