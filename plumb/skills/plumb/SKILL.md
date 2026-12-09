@@ -61,7 +61,7 @@ A rule or skill step not followed as written goes under Decided, with what it ga
 
 ## Report
 
-1. **Order.** First, one plain sentence with the result: what is now true, and anything stopped short or unconfirmed. Then a body only where needed, each part opened by a plain sentence. Then the labelled lines. A reply that changes nothing and asks no yes (an answer, an investigation), where its skill gives no template, is plain sentences, then only the Assumed, Verified, Unchecked and Blocking to Closed lines with content.
+1. **Order.** First, one plain sentence with the result: what is now true, and anything stopped short or unconfirmed. Then a body only where needed, each part opened by a plain sentence. Then the labelled lines. A reply that changes nothing and asks no yes (an answer), where its skill gives no template, is plain sentences, then only the Decided to Closed lines with content.
 2. **Labels.** A reply uses only these labels, in this order: Done, Verdict, Why, Decided, Assumed, Risk and way back, Verified, Reviewed, Unchecked, Blocking, Should fix, Waiting on, Suggestions, Closed.
 3. **Form.** Each labelled line is a bullet starting `- **Label:**`; bold marks nothing else. A fact goes on the first line whose definition it meets. A line with nothing to say is left out, unless its template gives it a `none`.
 4. **Plain words.** Write for an operator who hasn't read plumb: plain words, a rule's number after them in parentheses (`build 4.6`). Code blocks hold only code, output and text to send. A line holds only what a reader acts on or checks.

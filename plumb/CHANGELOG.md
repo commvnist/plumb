@@ -5,7 +5,7 @@ What changes for people using plumb. Versions follow semantic versioning; to pic
 ## Unreleased
 
 ### Added
-- A reply that changes nothing and asks you for no yes (an answer, an explanation, an investigation, a status) is the answer in plain sentences, then only the Assumed, Verified, Unchecked and menu lines that have something in them, where its skill gives no template of its own; the full report stays for a reply that reports a change or asks a yes (ADR 35). (unmeasured: the samples' question was already short on 8.1.0)
+- A reply that changes nothing and asks you for no yes (an answer to a question) is the answer in plain sentences, then only the labelled lines from Decided on that have something in them, where its skill gives no template of its own; the full report stays for a reply that reports a change or asks a yes (ADR 35). (unmeasured: the samples' question was already short on 8.1.0)
 - Menu items close: one done, dropped by you ("drop 25") or no longer applying is listed once under a new last label, Closed, and its number is never given again. A reply lists an open item again only where it changed or the reply rests on it, and the per-request line names only open items, with their titles as written and a count of those closed (ADR 35). (Haiku 5.5 and Sonnet 5.5: 0 of 2 → 2 of 2 replies named the items they closed, n=1 each, without hooks)
 - Evidence for a run on another machine (a remote job, a CI step): its job id and step, then the command as it ran there, with its script and log kept; the reviewer judges such a run from the saved log, and an outside source from a saved copy beside its link, since it still sends nothing over the network. (2 of 2 branch samples led with the job and step, 1 of 2 on 8.1.0; n=1 each, without hooks)
 - plumb-explain covers read-only investigations (who calls what, what a grant needs), of this project or another team's system. A fetch counts as a read, and the before-and-after comparison of your tree is needed only where a test, script or build ran.
@@ -17,11 +17,12 @@ What changes for people using plumb. Versions follow semantic versioning; to pic
 - A pull request description names a check CI runs on every push rather than quoting it with a commit hash, so the description stays true as the branch moves. (unmeasured)
 - A Jira or GitHub issue's closing comment reruns the issue's reproduction only where it gives one a run can check; otherwise it names what shows the issue resolved. (unmeasured)
 
+- The charter's rule on a failure seen once in n runs (never called gone; 3n clean runs bound its rate below 1 in n) moved to plumb-test 7.1 and plumb-operate's step 4, and the routing of a choice expensive to reverse to plumb-plan moved to the session map, to keep the charter under the size a host gives back after a compaction.
+
 ### Fixed
 - After a compaction in Claude Code, skills the host gives back whole (its invoked-skills entry) count as loaded. The compaction note plumb writes after that entry was read as a second compaction, so every edit was held for a reload of text already in context. (reproduced on Claude Code 2.1.340 against a scripted model; fixed there)
 - The end-of-turn check no longer sends a reply back for words beside a quoted result ("in a copy of the tree"): a part of the result holding a digit must still be in the run's output, and one long part at least. It no longer sends a reply back for text after its labelled lines either.
 - After a compaction, the summary is told to keep which menu items closed, so none comes back as open. (unrun on a real model)
-- The charter's rule on a failure seen once in n runs (never called gone; 3n clean runs bound its rate below 1 in n) moved to plumb-test 7.1 and plumb-operate's step 4, and the routing of a choice expensive to reverse to plumb-plan moved to the session map, to keep the charter under the size a host gives back after a compaction.
 - The per-request menu line gives titles in the case they were written; it lowercased them, and an agent copying them changed titles you had read.
 - Hook scripts changed in this release, which Codex asks you to trust again: `loaded.sh`, `charter-gate.sh`, `check-reply.sh`, `evidence.sh`, `menu.sh`, `user-prompt.sh`, `session-start.sh`, `pre-compact.sh`, `check-commit.sh`.
 

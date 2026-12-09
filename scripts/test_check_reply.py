@@ -554,7 +554,7 @@ class CheckReply(unittest.TestCase):
             with self.subTest(where=where):
                 self.assertIsNone(stop(example, earlier=()))
                 self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Verdict|Blocking|Should fix|"
-                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
+                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions|Closed):\*\*)")
 
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):

@@ -6,7 +6,7 @@ Three field sessions on plumb 8.1.0 reported the costs ADR 35 and this change ad
 
 Each sample is one reply written by a fresh agent that read one arm's charter whole and one scenario, and wrote its reply to a file. The agents ran without plumb's hooks, so these samples claim nothing about hooks, agents or compaction (CONTRIBUTING.md, How a change lands).
 
-- Arms: main is `plumb/skills/plumb/SKILL.md` at 056a0bf5b964 (v8.1.0); new is the same file on this pull request's branch.
+- Arms: main is `plumb/skills/plumb/SKILL.md` at 056a0bf5b964 (v8.1.0); new is that file as sampled, saved here as [charter-sampled.md](charter-sampled.md). Review later reworded Report 1 (the answer form keeps the lines from Decided on, and applies only where a skill gives no template) and trimmed words elsewhere; Report 6 (Closed) and Evidence 8 (remote runs) kept their meaning. The question samples were not run again on the final wording.
 - Models: Haiku 5.5 and Sonnet 5.5, one reply per arm, scenario and model (n=1): each shows that an output can occur, never that the wording fixed it.
 - Scenarios: [scenario-question.md](scenario-question.md), a question answered by a remote job's earlier run; [scenario-close.md](scenario-close.md), an operator who pushed the change themselves and drops a suggestion.
 
