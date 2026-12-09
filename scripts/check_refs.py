@@ -360,7 +360,7 @@ def main(update, raise_owed=False):
                           "scripts/refs.lock: re-read every reference to it, then run with --update")
 
     # The README's key to the report lists the labels in the charter's order, so it can't drift from it.
-    labels = re.search(r"\*\*Labels[:.]\*\*.*?in this order: .*?(Why.*?Suggestions)\.", texts["plumb"])
+    labels = re.search(r"\*\*Labels[:.]\*\*.*?in this order: .*?(Why.*?Closed)\.", texts["plumb"])
     if labels:
         order = [re.sub(r" \(.*", "", x).strip() for x in re.split(r", (?![^()]*\))", labels.group(1))]
         # A review's and an audit's menu lines are named in one plain bullet of the key, as the head lines are.

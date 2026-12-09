@@ -152,7 +152,7 @@
       "Report 5": "Artifacts (a document, a pull request",
       "Report 6": "Numbering. Items under Blocking, Should fix,",
       "Report 7": "Text to send. Text awaiting a",
-      "Report 8": "A run (a search or a",
+      "Report 8": "A run (a search or probe",
       "Report 9": "A run on another state (a",
       "Report 10": "A read: <file:line> → <what the",
       "Report 11": "A source outside the repository: <source,",
@@ -456,7 +456,8 @@
     "plumb-explain": {
       "1.1": "\"How does this work\" or \"why\":",
       "1.2": "\"How do I run this\" or",
-      "1.3": "A diff: give every changed file"
+      "1.3": "A diff: give every changed file",
+      "1.4": "A question about a system (\"who"
     },
     "plumb-jira": {
       "1.1": "A yes for a set shows",
@@ -786,6 +787,7 @@
       "Pull requests 7": "Write the Part line only for",
       "Pull requests 8": "Write Where to start only where",
       "Pull requests 9": "Every other part reads true in",
+      "Pull requests 10": "Under Verified, a check the project's",
       "Changelog and version 1": "The bump comes from the scheme's",
       "Changelog and version 2": "Under Semantic Versioning, major is a",
       "Changelog and version 3": "Below 1.0.0, follow the project's rule,",

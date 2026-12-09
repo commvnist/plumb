@@ -67,7 +67,7 @@ A grade says what merging the commit judged would do. A style choice the project
 `<next n>. <title>: <file:line, every place>: <what fails, in a case the system can produce, and who meets it> (<the V-letter of the run that shows it, or the file:line trace from where the input enters>) — <the fix: the smallest change that removes the failure>`
 
 1. A file:line is the line as numbered at the commit judged: read it in that commit's worktree, or by `git grep -n <pattern> <commit>`. Never count it from a diff hunk or from another checkout.
-2. A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it without a round.
+2. A fix that changes only prose (a message, a comment, a doc line) gives the new wording whole and ends `(text fix)`; the author applies it and sends the lines as applied back for one look, not a full round.
 3. A finding that a test misses a fault (a weakened, removed or missing assertion) is shown by a run of a wrong version that the suite now passes.
 4. A proof finding fixed by one test gives the test whole and the wrong version it fails on, both run by the review, and ends `(test fix)`.
 5. Answer each drafted claim sent with the brief under Verified by its letter: repeated, contradicted or untraced, with the run or the reason. A contradicted or untraced claim the verdict rests on is also Blocking.

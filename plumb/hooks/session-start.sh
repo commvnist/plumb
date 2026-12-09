@@ -57,7 +57,7 @@ if printf '%s' "$input" | grep -Eq '"source" *: *"compact"'; then
   fi
   reminder="$reminder
 
-The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record, where it keeps one (the newest file under $where, on any branch, that opens with this conversation's request), then load again each plumb skill, and each file beside one, that it names and whose full text isn't in context now, and the charter last, so it is the newest and the last a host drops. A run counts as evidence now only as that record gives it, on the tree the report will name; any other, the summary's account included, is run again or goes under Unchecked."
+The conversation was just compact""ed, so plumb skills loaded before it may be cut short or gone: before anything else, read this work's record, where it keeps one (the newest file under $where, on any branch, that opens with this conversation's request), then load again the charter, unless its full text is in context now (a host may give skills back whole after a compaction), and, as each next step begins, only the plumb skills and files beside them that step's phase needs and whose full text isn't in context: not every skill the work used before. A run counts as evidence now only as that record gives it, on the tree the report will name; any other, the summary's account included, is run again or goes under Unchecked."
 fi
 # A record's branch may be gone, or live in a repository elsewhere that the work changes (charter Report, Record),
 # so a missing branch is reported as missing here, never as the work having ended.

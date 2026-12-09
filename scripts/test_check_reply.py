@@ -141,6 +141,12 @@ class CheckReply(unittest.TestCase):
             ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 41 passed, in 0.12s", "V1"),
             # A result that states an absence quotes nothing.
             ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → exit=0, no warnings", None),
+            # An absence beside a paraphrase quotes nothing, so the paraphrase is still held.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → every test passes, no warnings", "V1"),
+            # A note of words beside a quoted part is the line's own, not a result: holding it cost a whole resend.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 40 passed in 0.12s, in a copy of the tree", None),
+            # A count in the note is still a result, and is held where the run never printed it.
+            ("  - V1. `python3 -m pytest tests -q > /tmp/t.txt 2>&1; echo \"exit=$?\"` → 40 passed in 0.12s, across 12 modules", "V1"),
         ]
         for line, flag in cases:
             with self.subTest(line=line[-30:]):
@@ -505,7 +511,7 @@ class CheckReply(unittest.TestCase):
 
     def test_judges_every_label_the_charter_lists(self):
         with open(os.path.join(os.path.dirname(HOOK), "..", "skills", "plumb", "SKILL.md")) as f:
-            line = re.search(r"(?:- |\d+\. )\*\*Labels[.:]\*\*.*?in this order: (.*?Suggestions)\.", f.read()).group(1)
+            line = re.search(r"(?:- |\d+\. )\*\*Labels[.:]\*\*.*?in this order: (.*?Closed)\.", f.read()).group(1)
         charter = set(line.split(", "))
         with open(HOOK) as f:
             hook = set(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"))
@@ -515,14 +521,14 @@ class CheckReply(unittest.TestCase):
             self.assertEqual(re.search(r"^LABELS='([^']*)'", f.read(), re.M).group(1).split("|"), order)
         self.assertEqual(stop("Plan below.\n\n**Why:** checkout errors", earlier=())["decision"], "block")
 
-    def test_holds_text_after_the_labelled_lines(self):
-        # The shapes of 6 of 64 replies at e055c92 and 1d16e98: a recap or an offer after the last line.
+    def test_passes_text_after_the_labelled_lines(self):
+        # A recap or an offer after the last line was held until 8.1.0 (6 of 64 replies at e055c92 and 1d16e98).
+        # It changes no fact a reader checks, and each hold cost a whole resend; field sessions on 2026-12-09
+        # named it among the form-only holds that cost a round each. The charter's Order still asks for it.
         for reply in ["Approve.\n\n- **Verdict:** approve\n- **Suggestions:** none.\n\nI changed no code. The worktree was removed.",
                       "Fixed.\n\n- **Done:** fix: parse commas (uncommitted)\n- **Verified:** V1\n\nSay if you want it committed."]:
             with self.subTest(reply=reply[-30:]):
-                answer = stop(reply, earlier=())
-                self.assertEqual(answer["decision"], "block")
-                self.assertIn("goes on after its labelled lines", answer["reason"])
+                self.assertIsNone(stop(reply, earlier=()))
         for reply in [
             # Nested items, a lazy continuation, an indented paragraph and quoted text all belong to their line.
             "Fixed.\n\n- **Verified:** V1: `make test` → exit 0\nthe 12 tests\n- **Waiting on:**\n  1. Push: yes to push?\n\n"
@@ -548,7 +554,7 @@ class CheckReply(unittest.TestCase):
             with self.subTest(where=where):
                 self.assertIsNone(stop(example, earlier=()))
                 self.assertNotRegex(example, r"(?m)^\s*([-*]|\d+\.) \*\*(?!(Done|Verdict|Blocking|Should fix|"
-                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions):\*\*)")
+                                             r"Waiting on|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Suggestions|Closed):\*\*)")
 
     def test_matches_credit_as_the_commit_check_does(self):
         def credit(path):

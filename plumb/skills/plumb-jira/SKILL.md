@@ -79,7 +79,7 @@ For readers outside engineering, say what changed for the people they answer for
 4. On closing, set the resolution (on GitHub, the close reason). The closing comment gives:
    - the change that resolved it, by pull request or full commit hash on the shared branch;
    - where that change can be had now: the first release or environment carrying it, or that none does yet;
-   - the issue's own reproduction or acceptance criteria run again on that change, quoted with its commit.
+   - where the issue gives a reproduction or acceptance criteria a run can check, that run made again on that change, quoted with its commit; else what shows it resolved (a status read, the reporter's confirmation), named for what it is.
 5. Close without a change only with its reason: won't fix, with whose decision and why; cannot reproduce, with the steps followed, where they ran and what would reopen it; a duplicate, linking the original.
 
 ## Links and evidence

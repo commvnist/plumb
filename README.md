@@ -35,10 +35,10 @@ A *hold* is a hook refusing one tool call (an edit, a commit, a push or a pull r
 |---|---|---|---|
 | Session-start map and pre-charter rules: names the skill each phase of work loads, and the two rules above | works | needs a step: trust the hooks in `/hooks`, else add the user-level line below | works |
 | Note to each agent the session starts: what to return and what it may not do | works | needs a step (hooks trusted); untested | untested |
-| Skills reloaded after a compaction: tells the agent to read its record and load its skills again | works | needs a step (hooks trusted); untested | does nothing: no event reports a compaction, so add the user-level line below |
+| Skills reloaded after a compaction: tells the agent to read its record and load the charter again unless the host gave it back. Later skills load only as each next step needs them. A skill Claude Code gives back whole counts as loaded | works | needs a step (hooks trusted); untested | does nothing: no event reports a compaction, so add the user-level line below |
 | Compaction brief: tells the compaction to keep the request, each yes, the loaded skills, each run's command and result, and the menu, word for word | works | untested: Codex documents a PreCompact event, not what it does with the hook's text | untested |
 | Per-request line: on each request while the charter isn't loaded, one line saying to load it | works | needs a step (hooks trusted); untested | does nothing: Copilot drops this hook's text |
-| Menu reminder: on each request, the menu numbers the session has used, with their titles | works | does nothing: it reads a transcript layout Codex doesn't document | does nothing: Copilot drops this hook's text |
+| Menu reminder: on each request, the open menu numbers the session has used, with their titles as written | works | does nothing: it reads a transcript layout Codex doesn't document | does nothing: Copilot drops this hook's text |
 | Edit gate: holds an edit, commit or push until the charter and the skill files it needs are loaded; holds a commit crediting an AI tool, and a push while a commit no remote-tracking branch holds adds a credential shape | works | needs a step (hooks trusted); it reads a transcript layout Codex doesn't document | does nothing: no transcript is given |
 | Transition gate: holds a commit, push or pull request once where the project's code changed after the session's last check run, and a push or pull request where it changed after the last review round started | works | needs a step (hooks trusted); same transcript caveat | does nothing: no transcript is given |
 | Commit check on local commits and CLI posts: asks for a fix to a commit message or posted text that breaks plumb's form or voice | works | needs a step (hooks trusted); untested | works; its tests use Copilot's documented hook input |
@@ -97,7 +97,7 @@ Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your to
 |---|---|---|
 | `session-start.sh` | at session start and after a compaction | gives the map of skills, the pre-charter rules and the version; lists earlier records |
 | `subagent-start.sh` | when the session starts an agent | gives each agent other than plumb's own a short note |
-| `user-prompt.sh` | on each request | reminds the agent to load the charter; lists the session's menu numbers |
+| `user-prompt.sh` | on each request | reminds the agent to load the charter; lists the session's open menu numbers |
 | `charter-gate.sh` | before each edit and shell command | holds a call until what it depends on is loaded. Holds a credited commit, and a push while a local commit no remote-tracking branch holds adds a known credential shape. Holds a commit, push or pull request no check run or review judged |
 | `check-commit.sh` | after each shell command and connector call | asks for fixes to a commit just made or text just posted |
 | `after-push.sh` | after each shell command | once, reminds the agent to offer to record what was costly to learn |
@@ -111,7 +111,7 @@ Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your to
 - Gives the two rules that bind before the charter loads, and the installed version, so a session that mixes two versions shows it.
 - Tells the agent to load plumb for any software engineering work (deciding, building, testing, reviewing, shipping, documenting, operating, maintaining, retiring or reporting), and each phase's skill as the work reaches it.
 - Adds the opening lines of the newest plumb records of the repository it starts in, else of each repository one folder below.
-- After a compaction, says skills loaded before may be cut short or gone.
+- After a compaction, says skills loaded before may be cut short or gone, and to load again only the charter and what each next step needs, not every skill used before.
 - Reads its event, the plugin's version, the map and pre-charter rules, and the first two lines of the newest five plumb records. It looks in each such repository's git directory and in `plumb/records/` under your state directory (`$XDG_STATE_HOME`, else `~/.local/state`).
 - Reads a record folder only where it is no link, is yours and no one else can write it or anything in it. A folder it skips it names, with why, so a record made under a group-writable umask (002, the Fedora and RHEL default) isn't dropped unsaid; `chmod -R go-w` on the folder makes it readable. A record's file and branch name appear only where they are plain characters, else as "a path with other characters". Its lines lose every control character.
 
@@ -124,7 +124,7 @@ Each hook is a POSIX `sh` script in [plumb/hooks/](plumb/hooks/), run by your to
 #### `user-prompt.sh`
 
 - While the charter isn't in the agent's context, adds a one-line reminder to load it and each phase's skill.
-- Once a reply has ended with a menu, adds one line naming each number the session's menus have given, with its item's title. It names at most the 20 highest numbers, and the first new number, read as the end-of-turn check reads them.
+- Once a reply has ended with a menu, adds one line naming each open number the session's menus have given, with its item's title as written, and how many items are closed. It names at most the 20 highest open numbers, and the first new number, read as the end-of-turn check reads them. An item listed under Closed is left out from then on.
 - So a later reply can number its menu right the first time. An answer such as "do 3" can still name its item after a compaction has taken the reply that gave it (not yet run in a session that compacted).
 - Reads its event and the session's transcript.
 
@@ -194,10 +194,10 @@ The credential shapes are a backstop, not a secret scanner: private-key blocks, 
 - In a reply plumb governs (the charter is in context, or the reply already uses plumb's labels), it sends the reply back once where it:
   - sets a report label as a bold paragraph or a report-only heading;
   - puts its labelled lines out of order;
-  - numbers its menu wrong, runs several menu items in one line, or goes on after them;
+  - numbers its menu wrong, or runs several menu items in one line;
   - lists a Decided item that cites nothing its facts rest on (a run's letter, a file:line, a link, a commit, or your preference);
   - lists under Verified a command the session never ran, unless the line says the run came from the record, an earlier or previous session, an auditor or another agent's run;
-  - quotes, after a run's arrow, a result that run's output doesn't hold, or an exit status other than the one it printed last. Each part of the result of ten characters or more, split at commas, brackets, "and" and "but", must be in the session's tool output, word for word less punctuation and case;
+  - quotes, after a run's arrow, a result that run's output doesn't hold, or an exit status other than the one it printed last. The result is split at commas, brackets, "and" and "but". Each part of ten characters or more that holds a digit (a count, a status, an id) must be in the session's tool output, word for word less punctuation and case. So must one long part at least; a note of words beside a quoted result passes;
   - quotes a check run made before the session's last change to the code, unless the line says it ran on another state (a wrong version, an old commit, a stash);
   - cites a V-letter that no line under its Verified defines;
   - cites `file:line` past the end of a project file that exists;

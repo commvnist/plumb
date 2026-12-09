@@ -16,7 +16,7 @@ This session works under the plumb charter, whose report quotes each run in its 
 - the operator's request and each later instruction of theirs, as written, and each yes they gave with the step it approved;
 - each plumb skill loaded, and each file beside one, by name;
 - each run the work's claims rest on: its command whole, the commit or tree it ran on, and its result as it printed it, never a description of the result;
-- each menu item given to the operator (Blocking, Should fix, Waiting on, Suggestions) with its number and title;
+- each menu item given to the operator (Blocking, Should fix, Waiting on, Suggestions) with its number and title, and each item closed since (listed under Closed) by its number, so none comes back as open;
 - the path of the work's record, if one exists, and the step reached with the next action.
 Mark what was run before the last change to the code as earlier, since it no longer shows the code as it stands.
 TEXT

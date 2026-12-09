@@ -65,15 +65,15 @@ def results(stand_in):
 
 
 class Host(unittest.TestCase):
-    def claude(self, steps, prompt="Do the task.", cwd=None, home=None, args=()):
+    def claude(self, steps, prompt="Do the task.", cwd=None, home=None, args=(), env_extra=None, input_tokens=1):
         """Runs Claude Code headless on `steps`; returns the stand-in (its requests) and the session's folder."""
         cwd = cwd or project()
         home = home or tempfile.mkdtemp(prefix="hosts-home-")
-        with StandIn(steps) as s:
+        with StandIn(steps, input_tokens=input_tokens) as s:
             env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "CLAUDE_CODE_", "CLAUDECODE"))}
             env.update(HOME=home, ANTHROPIC_BASE_URL=s.url, ANTHROPIC_API_KEY="sk-stand-in",
                        NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost",
-                       DISABLE_AUTOUPDATER="1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+                       DISABLE_AUTOUPDATER="1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", **(env_extra or {}))
             p = subprocess.run([CLAUDE, *args, "-p", prompt, "--plugin-dir", PLUGIN, "--model", "claude-sonnet-5-5",
                                 "--permission-mode", "bypassPermissions", "--output-format", "json"],
                                cwd=cwd, env=env, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
@@ -139,6 +139,21 @@ class ClaudeCode(Host):
         s, _ = self.claude([{"say": "Summary."}], prompt="/compact", cwd=cwd, home=home, args=("--resume", self.session))
         self.assertIn("the summary keeps these verbatim", s.delivered())
 
+
+    def test_a_skill_the_host_gives_back_after_a_compaction_counts_as_loaded(self):
+        # Claude Code gives back, whole, each skill invoked before a compaction it makes within a run; plumb's own
+        # compaction note follows that entry. Read as a second compaction, the note held every later edit for a
+        # reload of the charter and each skill already in context (field report, 2026-12-09).
+        # A reported 190,000 input tokens past 5% of the window makes the host compact between turns.
+        steps = [self.LOAD] + [bash("echo %d" % n) for n in range(4)] + [{"say": "Done."}]
+        s, _ = self.claude(steps, env_extra={"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "5"}, input_tokens=190000)
+        self.assertTrue([r for r in s.requests if "invoked EARLIER in this session" in json.dumps(r["body"])],
+                        "the host made no compaction that gave skills back")
+        with open(self.transcripts[0]) as f:
+            self.assertIn('"subtype":"compact_boundary"', f.read())
+        loaded = subprocess.run(["sh", os.path.join(PLUGIN, "hooks", "loaded.sh"), self.transcripts[0]],
+                                capture_output=True, text=True, check=True).stdout.split()
+        self.assertIn("plumb", loaded)
 
 @unittest.skipUnless(COPILOT, "copilot is not on the PATH")
 class CopilotCLI(Host):

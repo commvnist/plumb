@@ -12,6 +12,8 @@ body it was sent, in order, so a test reads what the host delivered to the model
 host's title or summary call) is answered "ok" and takes no step. Past the script's end every turn says "done".
 
 Usage, from a test: `with StandIn(steps) as s:` then point the host at `s.url`; `s.requests` holds each body.
+`StandIn(steps, input_tokens=n)` reports n input tokens on each Messages answer, so a host that compacts past a
+share of its window (Claude Code's CLAUDE_AUTOCOMPACT_PCT_OVERRIDE) compacts within one run.
 """
 import json
 import threading
@@ -20,8 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class StandIn:
-    def __init__(self, steps):
+    def __init__(self, steps, input_tokens=1):
         self.steps = list(steps)
+        self.input_tokens = input_tokens
         self.requests = []
         self.taken = 0
         self.lock = threading.Lock()
@@ -82,7 +85,7 @@ class StandIn:
                 else:
                     block = {"type": "text", "text": step["say"]}
                     stop = "end_turn"
-                usage = {"input_tokens": 1, "output_tokens": 1}
+                usage = {"input_tokens": stand_in.input_tokens, "output_tokens": 1}
                 if not body.get("stream"):
                     self._json({"id": "msg_" + uuid.uuid4().hex[:20], "type": "message", "role": "assistant",
                                 "model": model, "content": [block], "stop_reason": stop, "stop_sequence": None,

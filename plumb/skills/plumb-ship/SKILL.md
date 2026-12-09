@@ -148,6 +148,7 @@ Part <k> of <n> of [<plan title>](<plan link>). Merge <pull requests> first. Lea
 7. Write the Part line only for one step of a plan that spans several pull requests, stating what it leaves undone as a fact, never a promise. A single pull request links the issue or design doc it implements, and no plan.
 8. Write Where to start only where a reviewer meets more than one part to read separately.
 9. Every other part reads true in history after the merge, since a squash may take the description as its body. A Verified line's branch commit stays true there, since the host keeps the pull request's commits.
+10. Under Verified, a check the project's CI runs on every push is named, never quoted with a hash: the host shows its result on the head of each push, so the line stays true as the branch moves. A run CI doesn't make names the commit it ran on, and is made again only when a push changes what it covered.
 
 ## Changelog and version
 

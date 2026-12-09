@@ -54,7 +54,7 @@ printf '%s\n%s\n' "$fenced" "$indented" | grep -Eiq "$CREDIT" && credit=1
 # charter's Form makes it a `- **Label:**` bullet: three wordings have not stopped it, and an operator scanning
 # for the bullet misses the line.
 # The charter's Labels list; scripts/test_check_reply.py holds the two equal.
-LABELS='Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions'
+LABELS='Done|Verdict|Why|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked|Blocking|Should fix|Waiting on|Suggestions|Closed'
 # A heading is held only for a label no ordinary answer uses as one: "## Why" or "## Done" in a how-to is not a report.
 HEADINGS='Should fix|Waiting on|Decided|Assumed|Risk and way back|Verified|Reviewed|Unchecked'
 . "$(dirname "$0")/menu.sh"
@@ -74,7 +74,7 @@ if [ -r "$transcript" ]; then
 else
   printf '%s\n' "$used" | grep -Eqx "$LABELS" && governed=1
 fi
-label="" order="" menu="" crowded="" trailing="" unreviewed=""
+label="" order="" menu="" crowded="" unreviewed=""
 if [ -n "${governed:-}" ]; then
   printf '%s\n' "$prose" | grep -Eq "^[[:space:]]*(\*\*($LABELS)(:|\*\*)|#{1,6}[[:space:]]+($HEADINGS):?[[:space:]]*\$)" && label=1
   # The reply's `- **Label:**` lines out of the Labels list's order: an operator who skims finds a line by where it
@@ -128,20 +128,10 @@ if [ -n "${governed:-}" ]; then
   # one. 4 of 144 replies in docs/reviews/2026-12-05-menu and -ux did so, all Sonnet 5.5, one hiding an item 2. Held where
   # the inline item's text holds the next number as an item's opening.
   crowded=$(printf '%s\n' "$prose" | awk '
-      match($0, /^- \*\*(Blocking|Should fix|Waiting on|Suggestions):\*\* [0-9]+[.)] /) {
+      match($0, /^- \*\*(Blocking|Should fix|Waiting on|Suggestions|Closed):\*\* [0-9]+[.)] /) {
         head = substr($0, 1, RLENGTH); k = head; sub(/^.*:\*\* /, "", k); sub(/[.)] $/, "", k)
         if (index(substr($0, RLENGTH + 1), " " (k + 1) ". ") || index(substr($0, RLENGTH + 1), " " (k + 1) ") ")) {
           t = head; sub(/^- \*\*/, "", t); sub(/:\*\*.*/, "", t); print t; exit } }')
-  # Text after the labelled lines, which end the reply (charter, Order): a line at the margin after a blank line
-  # that follows the last `- **Label:**` line. 6 of 64 replies at e055c92 and 1d16e98 closed on a recap or an offer.
-  trailing=$(printf '%s\n' "$prose" | awk -v list="$LABELS" '
-      BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at["- **" l[i] ":**"] = 1 }
-      { line[NR] = $0; for (k in at) if (index($0, k) == 1) last = NR }
-      END { if (!last) exit; blank = 0
-            for (i = last + 1; i <= NR; i++) {
-              if (line[i] ~ /^[[:space:]]*$/) { blank = 1; continue }
-              if (blank && line[i] !~ /^[[:space:]]/) { t = substr(line[i], 1, 60); gsub(/[\\"]/, "", t); print t; exit }
-            } }')
   # A Reviewed line saying no independent review ran, in a session that started no plumb-reviewer agent and
   # names neither `plumb agents: off` nor a refused start: plumb-build's step 7 skipped by choice, as 6 of 56
   # code-writing samples at fadb8a1, 2a0fd51 and cd63da0 did with the agent available (1 of 28 at e055c92).
@@ -221,14 +211,13 @@ if [ -n "${governed:-}" ]; then
 fi
 # Bold elsewhere (an item's title, a made-up label) is not judged: it hides no line from a reader, and a resend
 # for it alone cost a whole reply in 9 of 42 sessions at fadb8a1 (round 40).
-[ -n "$credit$label$order$menu$crowded$trailing$unreviewed$leak$uncited$unran$misquoted$stale$dangling$badline" ] || exit 0
+[ -n "$credit$label$order$menu$crowded$unreviewed$leak$uncited$unran$misquoted$stale$dangling$badline" ] || exit 0
 
 again="send the whole reply again with only the defects named here changed: the same facts, runs and words in the same places, so a reader who saw both finds no other difference, and nothing in it mentions this note"
 except="unless the project's rules or the operator's words set the form it used, or the reply is no report of software work: then say so in one line and send nothing else"
 reason=""
 [ -n "$label" ] && reason="plumb: this reply sets a report label as a bold paragraph or a heading; the charter's Form makes each labelled line a bullet, \`- **Label:**\`, and bold marks nothing else."
 [ -n "$order" ] && reason="${reason:+$reason }plumb: this reply's labelled lines are out of the charter's order; a skimming operator finds each line by where it stands, so they go in this order: $(printf '%s\n' "$used" | awk -v list="$LABELS" 'BEGIN { n = split(list, l, "|"); for (i = 1; i <= n; i++) at[l[i]] = i } ($0 in at) && !seen[$0]++ { u[at[$0]] = $0 } END { for (i = 1; i <= n; i++) if (i in u) printf "%s%s", (k++ ? ", " : ""), u[i] }')."
-[ -n "$trailing" ] && reason="${reason:+$reason }plumb: this reply goes on after its labelled lines, which end it, from \`$trailing\`: move that text under the line it belongs to (an offer or ask under Waiting on), or drop it where it repeats a line."
 if [ -n "$menu" ]; then
   start=${menu%%|*} menu=${menu#*|}
   from="1 (Waiting on 1, 2; Suggestions 3, 4)"
@@ -236,7 +225,7 @@ if [ -n "$menu" ]; then
   reason="${reason:+$reason }plumb: this reply numbers what the operator may order as $menu; the menu's lines, Blocking, Should fix, Waiting on and Suggestions, number their new items in one sequence from $from, so a number the operator sends, as in \`do 1 3\`, names one item all session: number each line on from the last number above it."
 fi
 [ -n "$crowded" ] && reason="${reason:+$reason }plumb: this reply's $crowded line runs several numbered items in one line; the charter's Form nests each item under its line, one per line, so a reader scanning the menu sees every number."
-[ -n "$label$order$menu$crowded$trailing" ] && reason="$reason Then $again, $except."
+[ -n "$label$order$menu$crowded" ] && reason="$reason Then $again, $except."
 [ "$unreviewed" = stale ] && reason="${reason:+$reason }plumb: this session changed files after the last review round started, so the review judged an earlier tree; plumb-build's step 7 reviews the change as reported. Send the reviewer the new state for another round, report its verdict on this tree, then send the reply again with only that changed." && unreviewed=""
 [ -n "$unreviewed" ] && reason="${reason:+$reason }plumb: this reply reports no independent review, and no plumb-reviewer agent was started; plumb-build's step 7 reviews every change whatever its size. Start it now, with step 7's brief, and report its verdict, unless \`plumb agents: off\` is set, the host refused the start, or this session can start no agent: then name that case under Reviewed, quote a refusal under Verified, and send the reply again with nothing else changed."
 [ -n "$uncited" ] && reason="${reason:+$reason }plumb: Decided $uncited says no evidence for what decided it. Each fact a choice rests on (what an option would cost, what the code already has) is cited by the run that showed it (its V-letter) or the read (file:line); where no fact decided it, say it is a preference and why. A fact never checked is checked now, or the choice is held under Waiting on. Then $again, $except."
