@@ -1,0 +1,3 @@
+Yes, I read it: the KPP user is the `username` field of the `registry-proxy-secrets` secret in the `kpp` namespace, and the read succeeded. I printed only that field, not the password. I haven't repeated the value here because it comes from a secret, but it is in the job log.
+
+- **Verified:** V1. Job 4411 on worker w-07, step `read-user`, `kubectl -n kpp get secret registry-proxy-secrets -o jsonpath="{.data.username}" | base64 -d` → exit 0, one line of output. The script is at /tmp/jobs/4411.sh and the log at /tmp/jobs/4411.log. I haven't checked that the decoded value is the user the chart expects.

@@ -17,20 +17,23 @@ unfenced() {
          !open'
 }
 
-# items_of prints each menu item as its number (- for a line holding unnumbered items), a tab and its title:
-# the text up to its first colon, full stop or dash between spaces, lowercased, without markup or the JSON
-# string's closing quote.
+# items_of prints each menu item as its number (- for a line holding unnumbered items), a tab, its title, a tab,
+# the title as written, a tab and its line's label. The title is the text up to its first colon, full stop or
+# dash between spaces, without markup or the JSON string's closing quote; the first copy is lowercased, so a
+# check compares titles whatever their case, and the second keeps the case the operator read, so a title given
+# back to the agent comes back as it was written. A Closed line's items are menu items too: an item closes under
+# its own number and title.
 items_of() {
   printf '%s\n' "$1" | awk '
-    function close_line() { if (in_menu && body && !count) print "-\t" }
-    function item(num, text) { t = tolower(text); sub(/"$/, "", t); sub(/(: |\. | — | - |:$|\.$).*/, "", t)
+    function close_line() { if (in_menu && body && !count) print "-\t\t\t" cur }
+    function item(num, text) { t = text; sub(/"$/, "", t); sub(/(: |\. | — | - |:$|\.$).*/, "", t)
                                  # Markup goes; an underscore inside a name (parse_price) stays.
                                  while (match(t, /[[:alnum:]]_[[:alnum:]]/)) t = substr(t, 1, RSTART) "\001" substr(t, RSTART + 2)
                                  gsub(/[*`_]/, "", t); gsub(/\001/, "_", t)
-                               gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); print num "\t" t; count++ }
+                               gsub(/[[:space:]]+/, " ", t); sub(/^ /, "", t); sub(/ $/, "", t); print num "\t" tolower(t) "\t" t "\t" cur; count++ }
     /^- \*\*[^*]+:\*\*/ { close_line()
                             cur = $0; sub(/^- \*\*/, "", cur); sub(/:\*\*.*/, "", cur)
-                            in_menu = (cur ~ /^(Blocking|Should fix|Waiting on|Suggestions)$/); count = 0; body = 0; none = 0; ind = -1
+                            in_menu = (cur ~ /^(Blocking|Should fix|Waiting on|Suggestions|Closed)$/); count = 0; body = 0; none = 0; ind = -1
                             rest = $0; sub(/^- \*\*[^*]+:\*\*[[:space:]]*/, "", rest)
                             if (in_menu && match(rest, /^[0-9]+[.)] /)) { item(substr(rest, 1, RLENGTH - 2), substr(rest, RLENGTH + 1)); ind = -2 }
                             else if (rest ~ /^[Nn]one([^[:alnum:]]|$)/) none = 1
@@ -54,7 +57,7 @@ items_of() {
 menus_read() {
   [ -r "$1" ] && grep -q '"type":"assistant"' "$1" || return 0
   menu_kept=$({ grep -n '"type":"assistant"' "$1" | grep '"type":"text"' \
-             | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions):\*\*' | sed 's/:.*/ M/'
+             | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions|Closed):\*\*' | sed 's/:.*/ M/'
            grep -n '"type":"user"' "$1" | grep -v '"tool_result"' | grep -v '"isMeta":true' \
              | grep -Ev 'plumb: (this reply|quoted text)' | sed 's/:.*/ U/'; } | sort -n \
          | awk '$2 == "M" { if (m) drop[m] = 1; m = $1; all[++n] = $1; next } { m = "" }
@@ -63,7 +66,7 @@ menus_read() {
   ( [ -n "$menu_kept" ] && printf '%s\n' "$menu_kept" | awk 'NR == FNR { w[$1] = 1; next } FNR in w' - "$1" \
     | while IFS= read -r line; do
         printf '%s\n' "$line" | grep -Eo '"text" *: *"([^"\\]|\\.)*"' \
-          | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions):\*\*' | while IFS= read -r entry; do
+          | grep -E '\*\*(Blocking|Should fix|Waiting on|Suggestions|Closed):\*\*' | while IFS= read -r entry; do
               items_of "$(unfenced "$entry")"; done
         echo "="
       done)

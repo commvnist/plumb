@@ -2,6 +2,27 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
+## Unreleased
+
+### Added
+- A reply that changes nothing and asks you for no yes (an answer, an explanation, an investigation, a status) is the answer in plain sentences, then only the Verified, Unchecked and menu lines that have something in them; the full report stays for a reply that reports a change or asks a yes (ADR 35).
+- Menu items close: one done, dropped by you ("drop 25") or no longer applying is listed once under a new last label, Closed, and its number is never given again. A reply lists an open item again only where it changed or the reply rests on it, and the per-request line names only open items, with their titles as written and a count of those closed (ADR 35).
+- Evidence for a run on another machine (a remote job, a CI step): its job id and step, then the command as it ran there, with its script and log kept; the reviewer judges such a run from the saved log, and an outside source from a saved copy beside its link.
+- plumb-explain covers read-only investigations (who calls what, what a grant needs), of this project or another team's system. A fetch counts as a read, and the before-and-after comparison of your tree is needed only where a test, script or build ran.
+
+### Changed
+- Your own instruction files and skills rank with the project's rules over plumb, so where one governs what a plumb skill does (a Jira skill of yours), it wins.
+- After a compaction, the agent loads the charter again only if the host didn't give it back, and other skills only as each next step needs them, not every skill used before.
+- A finding the reviewer marks as a text or test fix goes back to the reviewer for one look at the lines as applied before the report.
+- A pull request description names a check CI runs on every push rather than quoting it with a commit hash, so the description stays true as the branch moves.
+- A Jira or GitHub issue's closing comment reruns the issue's reproduction only where it gives one a run can check; otherwise it names what shows the issue resolved.
+
+### Fixed
+- After a compaction in Claude Code, skills the host gives back whole (its invoked-skills entry) count as loaded. The compaction note plumb writes after that entry was read as a second compaction, so every edit was held for a reload of text already in context. (reproduced on Claude Code 2.1.340 against a scripted model; fixed there)
+- The end-of-turn check no longer sends a reply back for words beside a quoted result ("in a copy of the tree"): a part of the result holding a digit must still be in the run's output, and one long part at least. It no longer sends a reply back for text after its labelled lines either.
+- The per-request menu line gives titles in the case they were written; it lowercased them, and an agent copying them changed titles you had read.
+- Hook scripts changed in this release, which Codex asks you to trust again: `loaded.sh`, `charter-gate.sh`, `check-reply.sh`, `evidence.sh`, `menu.sh`, `user-prompt.sh`, `session-start.sh`.
+
 ## 8.1.0 - 2026-12-08
 
 [Changes since v8.0.0](https://github.com/commvnist/plumb/compare/v8.0.0...v8.1.0)

@@ -182,18 +182,26 @@ ev_judge() {
       last = 0; for (j = 1; j <= n; j++) if (index(ky[j], key)) last = j
       if (!last) { printf "unran\t%s\n", id; continue }
       # The result: what follows the arrow, cut at a comma, semicolon, bracket, "and" or "but" into segments.
-      # Each segment of 10 characters or more must be in the session output word for word, so a true part beside
-      # a made-up count is still held; a line whose only result is its exit status is judged by that status
-      # alone, and a segment that states an absence (no output, nothing found) quotes nothing.
+      # A segment of 10 characters or more that holds a digit (a count, a status, an id, a time: the parts a
+      # memory gets wrong) must be in the session output word for word, so a true part beside a made-up count is
+      # still held. One long segment at least must be, so a result paraphrased whole is held too. A segment of
+      # words alone beside a quoted one is a note on the result ("in a copy of the tree"), which a resend
+      # for it cost a whole reply in the field (2026-12-09). A line whose only result is its exit status is
+      # judged by that status alone, and a segment that states an absence (no output, nothing found) quotes
+      # nothing.
       res = after; k = index(res, "→"); if (!k) k = index(res, "\\u2192"); if (!k) k = index(res, "->"); if (!k) continue
       res = substr(res, k); sub(/^(→|\\u2192|->)/, "", res)
       st = norm(res)
       if (match(st, / exit (code |status )?[0-9]+ /)) { v = substr(st, RSTART, RLENGTH); sub(/ $/, "", v); sub(/.* /, "", v)
         if (ex[last] != "-" && ex[last] != v) { printf "result\t%s\n", id; continue } }
-      m = split(res, seg, /[,;()]|→|\\u2192| and | but /); miss = 0
+      m = split(res, seg, /[,;()]|→|\\u2192| and | but /); miss = 0; long = 0; found = 0
       for (q = 1; q <= m; q++) { g = norm(seg[q]); gsub(/ exit (code |status )?[0-9]+ /, " ", g)
-        if (g ~ /(^| )(no|none|nothing|empty|zero|0 (match|matches|results?|lines?|files?|errors?))( |$)/) continue
-        if (length(g) >= 10 && !index(out, g)) { miss = 1; break } }
+        if (g ~ /(^| )(no|none|nothing|empty|zero|0 (match|matches|results?|lines?|files?|errors?))( |$)/) { found = 1; continue }
+        if (length(g) < 10) continue
+        long = 1
+        if (index(out, g)) found = 1
+        else if (g ~ /[0-9]/) { miss = 1; break } }
+      if (long && !found) miss = 1
       if (miss) { printf "result\t%s\n", id; continue }
       if (kd[last] == "check" && seq[last] < lastw \
           && t !~ /wrong version|before (the|this) (fix|change)|without the (fix|change)|unfixed|revert|stash|checkout|worktree|mutant|mutat|on main|at [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]|earlier commit|old(er)? commit|(^|[^[:alnum:]])base(line)?([^[:alnum:]]|$)/) \

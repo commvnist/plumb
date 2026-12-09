@@ -10,7 +10,7 @@ Part of plumb-build, read whole before step 7 sends a change to the plumb-review
     - A commit: `sh <its path>`, with no paths.
     - A file that also holds the operator's own edits: leave it out of the paths. Write only your hunks of it, against HEAD, to a patch file outside the repository, and add `--hunks <that file>` before the paths.
     - A plan: the plan's file is the state judged. A plan kept only in the reply is first written to a scratch file outside the repository.
-3. Write into the claims file, for the reviewer to repeat, each Verified run and each claim under Why, Decided, Assumed and Risk and way back.
+3. Write into the claims file, for the reviewer to repeat, each Verified run and each claim under Why, Decided, Assumed and Risk and way back. A run on another machine (a remote job, a CI step) goes with the path of its saved log and script, since the reviewer may not reach that machine; a claim resting on an outside source goes with its link and a saved copy of what was read, since the reviewer sends nothing over the network.
 4. Where the request includes the commit, plumb-ship writes it first, and the reviewer judges that commit with its message.
 
 ## The brief
@@ -34,11 +34,11 @@ Followed: <each plumb skill, and each file beside one, the work followed>
 4. Fix each Should fix finding in the same diff, or answer it with a checkable reason. Where its fix would widen the diff's purpose, leave it for the reply's Should fix line.
 5. Report each Suggestion and apply none, even one marked as a text or test fix.
 6. Where the work is committed, make each fix a new commit (`git commit --fixup`), folded into the commit it fixes once the review stands. A squash that leaves the tree unchanged (`git rev-parse <old>^{tree} <new>^{tree}` equal) keeps the verdict, and Reviewed names both hashes.
-7. Apply a finding marked `(text fix)` or `(test fix)` as given, with no further round. A test fix's case is shown under Verified passing, and failing on its wrong version. Any other edit beside it goes back as a round.
+7. Apply a finding marked `(text fix)` or `(test fix)` as given, then send the lines as applied to the same reviewer for one look before the report, since its wording can be wrong where it lands. A test fix's case is shown under Verified passing, and failing on its wrong version. Any other edit beside it goes back as a full round.
 8. Answer a reviewer's question by a read or a run, sent back. A question about what the request means, or what callers or users should get, goes to the operator under Waiting on with the reviewer's recommendation. Until they answer, the change keeps what the base gives.
 9. A run the reviewer was refused is a run it didn't make. Report it as the reviewer's Unchecked, never as your run in its place.
 10. A claim the reviewer returns untraced or contradicted, or a run of its that yours contradicts, goes back as a round, never into the report as settled.
-11. An edit or claim made after the last round goes back as a round before the report, except a fix applied as given.
+11. An edit or claim made after the last round goes back as a round before the report.
 
 ## When to stop
 

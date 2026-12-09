@@ -65,6 +65,7 @@ ADRs 10, 11, 12, 14, 15, 16, 17, 18, 27 and 28 are superseded; the rows below ci
 | [32](../docs/adr/0032-checks-a-script-can-make-are-made-by-a-script.md) | A check a script can make is made by a script | Proposed |
 | [33](../docs/adr/0033-every-item-has-a-number.md) | Every rule, step and list item of the charter and skills has a number | Proposed |
 | [34](../docs/adr/0034-plumb-checks-each-transition-on-real-hosts.md) | Plumb checks the work at each transition, and proves its hooks on the real hosts | Proposed |
+| [35](../docs/adr/0035-an-answer-is-the-answer-and-menu-items-close.md) | A reply that changes nothing is the answer, and a menu item can close | Proposed |
 
 ## Charter: Who decides
 

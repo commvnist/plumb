@@ -200,6 +200,24 @@ class CharterGate(unittest.TestCase):
         refused = {"type": "tool_result", "is_error": True, "content": hold["permissionDecisionReason"]}
         self.assertFalse(held("Edit", {"file_path": "a.py"}, ["fix it", refused, quoted]))
 
+    def test_passes_after_a_compaction_where_the_host_gives_the_skills_back_whole(self):
+        # Claude Code 2.1.340 re-attaches each skill invoked before an in-process compaction, whole, in one
+        # invoked_skills entry after its boundary; session-start.sh's compaction line comes after that entry. Read
+        # as a second compaction, the line dropped the skills the agent held, and each edit was held for a reload
+        # of text already in context (field report, 2026-12-09).
+        with open(os.path.join(ROOT, "skills", "plumb", "SKILL.md")) as f:
+            charter = f.read().split("---\n", 2)[2]
+        boundary = {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}
+        attached = {"type": "attachment", "attachment": {"type": "invoked_skills", "skills": [
+            {"name": "plumb:plumb", "path": "plugin:plumb:plumb", "content": "Base directory for this skill: /p\n\n" + charter}]}}
+        note = {"type": "attachment", "attachment": {"type": "hook_success", "hookEvent": "SessionStart", "content":
+                "The conversation was just " "compacted, so plumb skills loaded before it may be cut short or gone"}}
+        self.assertFalse(held("Edit", {"file_path": "a.py"}, [LOADED, boundary, attached, note, "go on"]))
+        # A skill the host did not give back is still missing.
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, boundary, note, "go on"]))
+        # Where the host writes no boundary (Codex), the line still marks the compaction.
+        self.assertTrue(held("Edit", {"file_path": "a.py"}, [LOADED, note, "go on"]))
+
     def test_reads_a_subagents_own_transcript(self):
         # A subagent's call carries the session's transcript path and the agent's id.
         loaded = LOADED

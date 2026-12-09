@@ -1,16 +1,16 @@
 ---
 name: plumb-explain
 description: |
-  Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way": walks the operator through code, a diff or a decision, traced through one real case, and why. Changes nothing. A dispute of a choice the agent made is the charter's "When challenged", not this skill; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
+  Use for "explain this", "walk me through", "how does this work", "how do I run this", "onboard me", "why did you do it this way", "find out", "who calls", "what does it need", or any question answered by reading and read-only probes (an investigation, of this project or another team's system): walks the operator through code, a diff, a decision or a system, traced through one real case, and why. Changes nothing. A defect it finds is plumb-debug's. A dispute of a choice the agent made is the charter's "When challenged", not this skill; a reply posted to a pull request or issue is plumb-ship's or plumb-jira's.
 ---
 
 # Plumb: explain
 
-This skill produces an explanation of code, a diff or a decision: one real case traced through it, the reasons behind it, and one check the operator can run.
+This skill produces an explanation of code, a diff, a decision or a running system: one real case traced through it, the reasons behind it, and one check the operator can run.
 
 Load `plumb`, the charter, before the first step if it isn't loaded.
 
-An explanation changes nothing, the working tree included. Run every test, script and build in a scratch copy of the tree, its uncommitted edits included, and remove it after. Save the operator's `git diff HEAD --binary` and `git status --porcelain --ignored --untracked-files=all` before the first run, and show by `cmp` that both read the same after the last. Status alone misses a further edit to a changed file, and caches a run writes.
+An explanation changes nothing, the working tree included. A read needs no guard, and a fetch, which moves only remote-tracking refs, counts as one. Run every test, script and build in a scratch copy of the tree, its uncommitted edits included, and remove it after. Only where such a run was made, save the operator's `git diff HEAD --binary` and `git status --porcelain --ignored --untracked-files=all` before it, and show by `cmp` that both read the same after the last: status alone misses a further edit to a changed file, and caches a run writes. On another system, probe only by bounded reads (charter, What needs a yes 1).
 
 ## Steps
 
@@ -18,6 +18,7 @@ An explanation changes nothing, the working tree included. Run every test, scrip
    - 1.1 "How does this work" or "why": trace one case and give its reasons.
    - 1.2 "How do I run this" or "onboard me": map the project, one plain sentence per area at its file:line. Run first the test command its contributors run. List the other checks its CI runs under Unchecked, with their commands. Show a documented setup step that fails with its run, and offer the docs fix. Trace the main entry point.
    - 1.3 A diff: give every changed file one line, saying what it changes in behaviour at file:line, or that it changes none. Then trace the case through the changed path before and after the diff.
+   - 1.4 A question about a system ("who pulls as whom", "what does the grant need"), this project's or another team's: answer it from what the system shows (its configuration, logs and read-only probes, a remote job's too), each step of the answer cited. A defect found goes to plumb-debug; a change it needs, to the skill of that phase.
 2. **Read before explaining:** the code, and each place the project records reasons. That means its docs, contributing guide and decision records, the history and review threads of the lines traced, and your own earlier reports.
 3. **Trace one real case** by file:line, with the values it carries. Run it, then again where the path differs. Quote each run whole; save a script longer than one line beside the scratch copy and give it under its V line. A run given only by description is no evidence.
 4. **Give the reasons:** each choice, its alternative and what decided it, cited to the record, commit or review thread that states it; where no record does, the sentence `No record gives the reason (searched: <the places read>).` stands in its place. Then name the test or contract that pins the choice, at its file:line.
@@ -26,7 +27,7 @@ An explanation changes nothing, the working tree included. Run every test, scrip
 
 ## Report
 
-The reply has the charter's opening sentence, a body and the labelled lines. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
+The reply takes the charter's form for a reply that changes nothing: the opening sentence answers the question, then a body only where the question needs one, then the labelled lines. Each part of the body opens with a plain sentence, never a heading. For a whole-project question, the map and the checks' results come first. Then the trace, one hop per line (T1, T2, …), each a file:line and what it does with the case's values. Then the reasons, each cited, else step 4's sentence. Define each project term at its first use.
 
 The body is the explanation's why, so the reply has no Why line. It ends with these lines, those it has, in this order:
 

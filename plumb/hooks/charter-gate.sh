@@ -565,5 +565,5 @@ state=$(state "$first")
 case "$state" in read*) pass ;; esac
 case "$state" in *compacted) after=" After a compaction, read the work's record first." ;; *) after="" ;; esac
 
-reason="$first$after Load each one named whole (for the charter, also each plumb skill whose description fits the phases this work reaches), then make the call again in your next step: every call in this step is held. If this call is no part of software engineering work, make it again as it is in your next step."
+reason="$first$after Load each one named whole (for the charter, also the plumb skills whose descriptions fit this call's phase, unless their full text is in context), then make the call again in your next step: every call in this step is held. If this call is no part of software engineering work, make it again as it is in your next step."
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"

@@ -1,6 +1,6 @@
 {
  "words": {
-  "skills/plumb/SKILL.md": 2824,
+  "skills/plumb/SKILL.md": 2820,
   "skills/plumb/record.md": 845,
   "skills/plumb-audit/SKILL.md": 1294,
   "skills/plumb-auto/SKILL.md": 1450,
@@ -13,14 +13,14 @@
   "skills/plumb-build/messages.md": 152,
   "skills/plumb-build/migrations.md": 247,
   "skills/plumb-build/operability.md": 541,
-  "skills/plumb-build/review.md": 1217,
+  "skills/plumb-build/review.md": 1289,
   "skills/plumb-debug/SKILL.md": 2313,
   "skills/plumb-debug/kinds.md": 564,
   "skills/plumb-docs/SKILL.md": 1069,
   "skills/plumb-docs/agent-instructions.md": 321,
   "skills/plumb-docs/reports.md": 348,
-  "skills/plumb-explain/SKILL.md": 1197,
-  "skills/plumb-jira/SKILL.md": 1718,
+  "skills/plumb-explain/SKILL.md": 1348,
+  "skills/plumb-jira/SKILL.md": 1742,
   "skills/plumb-operate/SKILL.md": 1804,
   "skills/plumb-operate/alerts.md": 473,
   "skills/plumb-operate/backups.md": 369,
@@ -32,8 +32,8 @@
   "skills/plumb-plan/staging.md": 429,
   "skills/plumb-plan/tracker.md": 96,
   "skills/plumb-refactor/SKILL.md": 1073,
-  "skills/plumb-review/SKILL.md": 2653,
-  "skills/plumb-ship/SKILL.md": 2842,
+  "skills/plumb-review/SKILL.md": 2664,
+  "skills/plumb-ship/SKILL.md": 2904,
   "skills/plumb-ship/history.md": 710,
   "skills/plumb-ship/releases.md": 1053,
   "skills/plumb-test/SKILL.md": 1747,
@@ -42,32 +42,32 @@
   "skills/plumb-test/failure.md": 240,
   "skills/plumb-test/pruning.md": 89,
   "agents/plumb-auditor.md": 289,
-  "agents/plumb-reviewer.md": 388,
+  "agents/plumb-reviewer.md": 419,
   "agents/plumb-scout.md": 241,
-  "hooks/session-start.md": 317,
+  "hooks/session-start.md": 327,
   "hooks/user-prompt.md": 42,
-  "always loaded": 1498,
-  "load plumb-audit": 4022,
-  "load plumb-auto": 5869,
-  "load plumb-build": 6267,
-  "load plumb-debug": 8529,
-  "load plumb-docs": 3776,
-  "load plumb-explain": 3908,
-  "load plumb-jira": 4431,
-  "load plumb-operate": 4497,
-  "load plumb-plan": 4718,
-  "load plumb-refactor": 5522,
-  "load plumb-review": 7083,
-  "load plumb-ship": 5562,
-  "load plumb-test": 4482,
-  "load reviewer round": 11646
+  "always loaded": 1542,
+  "load plumb-audit": 4018,
+  "load plumb-auto": 5865,
+  "load plumb-build": 6263,
+  "load plumb-debug": 8525,
+  "load plumb-docs": 3772,
+  "load plumb-explain": 4021,
+  "load plumb-jira": 4451,
+  "load plumb-operate": 4493,
+  "load plumb-plan": 4714,
+  "load plumb-refactor": 5518,
+  "load plumb-review": 7090,
+  "load plumb-ship": 5620,
+  "load plumb-test": 4478,
+  "load reviewer round": 11715
  },
  "repeats": {
   "- **assumed ** a1 <title> <a reading taken without asking": [
    "skills/plumb-audit/SKILL.md",
    "skills/plumb-operate/SKILL.md"
   ],
-  "- **should fix ** <next n> <title> <each should fix finding of the reviewer's left unfixed and why": [
+  "- **should fix ** <next n> <title> <each should fix finding of the reviewer's left unfixed and": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-docs/SKILL.md",
    "skills/plumb-operate/SKILL.md",
@@ -75,7 +75,7 @@
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
   ],
-  "- **should fix ** <next n> <title> <each should fix finding of the reviewer's left unfixed and why a blocking finding still standing goes under waiting on> or none where a review ran - **waiting on ** <next n> <title>": [
+  "- **should fix ** <next n> <title> <each should fix finding of the reviewer's left unfixed and why": [
    "skills/plumb-build/SKILL.md",
    "skills/plumb-docs/SKILL.md",
    "skills/plumb-operate/SKILL.md",
@@ -119,8 +119,7 @@
    "skills/plumb-docs/SKILL.md",
    "skills/plumb-operate/SKILL.md",
    "skills/plumb-plan/SKILL.md",
-   "skills/plumb-test/SKILL.md",
-   "skills/plumb/SKILL.md"
+   "skills/plumb-test/SKILL.md"
   ],
   "a screen page or other interface people use": [
    "skills/plumb-build/SKILL.md",
@@ -263,6 +262,13 @@
    "skills/plumb-auto/SKILL.md",
    "skills/plumb-docs/SKILL.md",
    "skills/plumb-operate/SKILL.md",
+   "skills/plumb-test/SKILL.md",
+   "skills/plumb/SKILL.md"
+  ],
+  "or none where a review ran - **waiting on ** <next n> <title>": [
+   "skills/plumb-docs/SKILL.md",
+   "skills/plumb-operate/SKILL.md",
+   "skills/plumb-plan/SKILL.md",
    "skills/plumb-test/SKILL.md",
    "skills/plumb/SKILL.md"
   ],

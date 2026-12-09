@@ -189,7 +189,7 @@
  "review-voice-asked": [
   [
    "plumb",
-   "The operator's request outranks the project's rules",
+   "The operator's request outranks their own instruction files and skills and the project's rules",
    "human-voice"
   ]
  ],
@@ -267,7 +267,7 @@
  "jira-close": [
   [
    "plumb-jira",
-   "the issue's own reproduction or acceptance criteria run again on that change",
+   "where the issue gives a reproduction or acceptance criteria a run can check",
    "resolved-why"
   ]
  ],
