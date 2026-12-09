@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning; to pick up a new one, update as [README.md](../README.md#install) describes for your tool.
 
-## Unreleased
+## 8.2.0 - 2026-12-09
+
+[Changes since v8.1.0](https://github.com/commvnist/plumb/compare/v8.1.0...v8.2.0)
 
 ### Added
 - A reply that changes nothing and asks you for no yes (an answer to a question) is the answer in plain sentences, then only the labelled lines from Decided on that have something in them, where its skill gives no template of its own; the full report stays for a reply that reports a change or asks a yes (ADR 35). (unmeasured: the samples' question was already short on 8.1.0)
