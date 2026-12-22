@@ -1,0 +1,36 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+  # The release workflow runs these before it publishes.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # The guard hook runs on users' Macs as well as Linux.
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: python3 scripts/check.py
+
+  # Whether a pull request releases, and whether its changelog says so, is decided by scripts/release.py,
+  # the same code the release job runs on main.
+  changelog:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/release.py --check-pr "$BASE"

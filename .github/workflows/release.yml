@@ -2,7 +2,7 @@ name: release
 
 # On each push to main, scripts/release.py works out the next version from the commits since the
 # last tag; when there is one, this commits the bump, publishes the release and attaches the
-# cleaned zip. See docs/adr/0005-release-from-conventional-commits.md.
+# cleaned zip. See CONTRIBUTING.md.
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ permissions:
 jobs:
   # Nothing is published that the project's own checks haven't passed on.
   checks:
-    uses: ./.github/workflows/check-refs.yml
+    uses: ./.github/workflows/checks.yml
 
   release:
     needs: checks
@@ -55,8 +55,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet; then
             # The bump commit is checked like any other before it lands.
-            python3 scripts/check_refs.py
-            python3 scripts/build_codex.py --check
+            python3 scripts/check.py
             git commit -qam "chore(release): ${TAG#v}"
             git push origin HEAD:main
           fi

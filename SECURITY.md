@@ -6,7 +6,7 @@ Report a vulnerability privately through GitHub's private vulnerability reportin
 
 In scope:
 
-- The hooks in `plumb/hooks/`, which run `sh` on users' machines (see [What the hooks run and read](README.md#what-the-hooks-run-and-read)).
+- The hooks in `plumb/hooks/`, which run on users' machines.
 - Text in the skills and agents that leads an agent to expose a secret or personal data, run code it was told not to trust, or act without the operator's approval.
 - The release workflow and the published release zip, including its attestation.
 
