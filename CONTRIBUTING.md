@@ -1,6 +1,6 @@
 # Contributing
 
-A change to the text of a skill, guide or agent is measured by the five questions in [PRINCIPLES.md](PRINCIPLES.md#4-how-a-change-is-measured). The pull request answers them for each rule it adds or changes. A change that removes a rule says which cause is still blocked without it, and by what.
+A change to the text of a skill, guide or agent is measured by the five questions in [PRINCIPLES.md](PRINCIPLES.md#5-how-a-change-is-measured). The pull request answers them for each rule it adds or changes. A change that removes a rule says what still stops its cause without it.
 
 A change to a script or hook is code. It needs a test only where a realistic later edit would break something people rely on and nothing else would show it.
 

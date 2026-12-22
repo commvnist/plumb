@@ -1,8 +1,8 @@
 # plumb
 
-A plugin for Claude Code and Codex that holds an agent's work, in any field, to what the most demanding expert in that field would accept.
+**Whatever you ask for, plumb gives you work you can build on:** it does the job, it's right, it holds, and it's yours.
 
-It covers code, debugging, research, analysis, documents, design, automation and operations, and it works out the standard for a field it has no guide for. What it does and why is in [plumb/README.md](plumb/README.md). The reasoning behind the rules is in [PRINCIPLES.md](PRINCIPLES.md).
+It's a plugin for Claude Code and Codex. It has guides for code, research, data, writing, visual work, operations and review, and works out the standard for any other field. What it does is in [plumb/README.md](plumb/README.md). How its rules follow from that goal is in [PRINCIPLES.md](PRINCIPLES.md).
 
 ## Install
 
