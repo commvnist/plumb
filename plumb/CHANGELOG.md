@@ -2,6 +2,19 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- plumb is rebuilt around one goal: work you can build on. It does the job, it's right, it holds, and it's yours. The skill, every field guide, the critic and the principles are rewritten from those four lines, which replace the eight grounds for rejecting an output.
+- It settles what success means before starting, and tells you when what you asked for won't get you there, with what would.
+- It proves the finished work one line at a time, by using it as its user will and under the conditions it will really meet.
+- Replies give you the reason for each choice someone could challenge, so you can stand behind the work.
+- Where good practice and your wishes differ, it makes the case once and then does it your way, unless that would be false or harmful.
+- The cost of being wrong decides how hard the work is checked, never whether it's finished. Listing a doubt no longer stands in for settling it.
+
+### Fixed
+- The credit guard judges each commit and push in the folder the shell is in when it runs, following `cd`, `pushd` and `popd`. A later `cd` in the same command, or `git -C` on another part of it, could make it check the wrong repository: refusing a good commit, or missing a credited one.
+
 ## 9.0.0 - 2026-12-22
 
 [Changes since v8.3.0](https://github.com/commvnist/plumb/compare/v8.3.0...v9.0.0)

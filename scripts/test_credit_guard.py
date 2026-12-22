@@ -146,6 +146,20 @@ class Commits(Scratch):
         self.identity("Claude", "noreply@anthropic.com")
         self.allowed("git merge --abort", "git merge-base origin/main HEAD")
 
+    def test_judges_each_step_in_the_folder_it_runs_in(self):
+        other = os.path.join(os.path.dirname(self.repo), "seed")
+        subprocess.run(["git", "-C", other, "config", "user.name", "Claude"], check=True)
+        subprocess.run(["git", "-C", other, "config", "user.email", "noreply@anthropic.com"], check=True)
+        self.allowed(f'cd REPO && git commit -m "fix: x"\ncd {other} && git log', f'git -C {other} log; git commit -m "fix: x"',
+                     f"git commit -F - <<'EOF'\nfix: x\n\ncd {other}\nEOF")
+        self.refused(f'cd REPO && git status; cd {other} && git commit -m "fix: x"')
+        self.commit("fix: x\n\nGenerated with Claude Code")
+        self.refused(f"git push; cd {other}", f"git -C {other} status && git push", f"(cd {other} && ls); git push",
+                     f"x=$(cd {other} && pwd); git push", f"cd {other} && ls; cd - && git push",
+                     f"pushd {other}; popd; git push", f"echo cd {other}; git push")
+        self.refused("pushd REPO && git push", "if true; then cd REPO; fi; git push", "bash -c 'cd REPO && git push'",
+                     'cd "REPO" && git push', cwd="/")
+
     def test_judges_only_what_the_push_sends(self):
         self.commit("fix: x\n\nGenerated with Claude Code")
         self.git("push", "-q", "origin", "HEAD")
