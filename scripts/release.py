@@ -1,9 +1,9 @@
 """Works out plumb's next release from the commits since the last tag, and writes it into the files.
 
 The bump comes from each commit's Conventional Commits subject, after the leading issue key in
-brackets that plumb-ship gives a pull request title, such as `[PROJ-123] `: a `!` or a BREAKING
+brackets that plumb gives a pull request title, such as `[PROJ-123] `: a `!` or a BREAKING
 CHANGE footer is major, feat is minor, fix and perf are patch. Any other commit that changes a file the plugin installs (everything under plumb/ but its
-evals and changelog) is patch, since users install from main's head; the rest release nothing. A
+changelog) is patch, since users install from main's head; the rest release nothing. A
 `release:major|minor|patch` label on the commit's pull request overrides both; `release:none` holds back
 only a change that installs nothing. The largest bump across the commits wins. When the version in the
 files has no tag yet (it was bumped by hand), that version is released as it is.
@@ -14,7 +14,7 @@ the release job asks about the commits on main; a branch footer that makes the c
 title or a label, which the squash commit the release job reads keeps. The release job applies the changelog
 checks the pull request passed to the section it is about to publish, and publishes nothing when one fails.
 
-Writes the version into the plugin manifest and Codex files, turns the changelog's "## Unreleased"
+Writes the version into both plugin manifests, turns the changelog's "## Unreleased"
 section into the version's section, writes that section to NOTES_PATH as the release notes, and prints
 the version. Prints nothing and changes nothing when there is nothing to release; refuses to release
 with no entry under Unreleased, since a commit list is not release notes.
@@ -30,14 +30,14 @@ import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-MANIFEST = os.path.join(ROOT, "plumb", ".claude-plugin", "plugin.json")
+MANIFESTS = [os.path.join(ROOT, "plumb", folder, "plugin.json") for folder in (".claude-plugin", ".codex-plugin")]
 CHANGELOG = os.path.join(ROOT, "plumb", "CHANGELOG.md")
-# plumb-ship leads a pull request title, so its squash subject, with the issue key in brackets: "[PROJ-123] fix: ... (#12)".
+# plumb leads a pull request title, so its squash subject, with the issue key in brackets: "[PROJ-123] fix: ... (#12)".
 SUBJECT = re.compile(r"^(?:\[[A-Z][A-Z0-9_]*-\d+\] )?(\w+)(\([^)]*\))?(!)?: ")
 BREAKING = re.compile(r"^BREAKING[ -]CHANGE: ", re.M)
 TYPE_BUMPS = {"feat": "minor", "fix": "patch", "perf": "patch"}
 ORDER = [None, "patch", "minor", "major"]
-NOT_INSTALLED = ("plumb/evals/", "plumb/CHANGELOG.md")
+NOT_INSTALLED = ("plumb/CHANGELOG.md",)
 
 
 def installed(path):
@@ -152,7 +152,7 @@ def pr_labels(sha):
 
 
 def main(notes_path):
-    with open(MANIFEST) as f:
+    with open(MANIFESTS[0]) as f:
         manifest = json.load(f)
     current = manifest["version"]
     last_tag = git("describe", "--tags", "--abbrev=0", "--match", "v*").strip()
@@ -174,11 +174,12 @@ def main(notes_path):
     else:
         version = current
 
-    manifest["version"] = version
-    with open(MANIFEST, "w") as f:
-        f.write(json.dumps(manifest, indent=2) + "\n")
-    subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "build_codex.py")], check=True,
-                   stdout=subprocess.DEVNULL)
+    for path in MANIFESTS:
+        with open(path) as f:
+            manifest = json.load(f)
+        manifest["version"] = version
+        with open(path, "w") as f:
+            f.write(json.dumps(manifest, indent=2) + "\n")
     compare = (last_tag, f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/compare/{last_tag}...v{version}")
     try:
         text, notes = changelog_for(log_text, version, compare=compare)

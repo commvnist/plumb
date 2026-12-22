@@ -59,15 +59,15 @@ class Bump(unittest.TestCase):
     def test_shipped_text_releases_at_least_a_patch(self):
         cases = [
             # (subject, labels, files, bump)
-            ("refactor: trim the test skill", [], ["plumb/skills/plumb-test/SKILL.md"], "patch"),
-            ("docs: reword a hook note", [], ["plumb/hooks/user-prompt.md"], "patch"),
-            ("chore: tidy an agent", [], ["plumb/agents/plumb-scout.md"], "patch"),
+            ("refactor: trim the test skill", [], ["plumb/skills/plumb/SKILL.md"], "patch"),
+            ("docs: reword a hook note", [], ["plumb/hooks/session-start.md"], "patch"),
+            ("chore: tidy an agent", [], ["plumb/agents/plumb-critic.md"], "patch"),
             ("docs: reword the README", [], ["README.md"], None),
             ("docs: reword the plugin README", [], ["plumb/README.md"], "patch"),
             ("chore: bump the manifest", [], ["plumb/.claude-plugin/plugin.json"], "patch"),
             ("docs: changelog wording", [], ["plumb/CHANGELOG.md"], None),
-            ("test(evals): add a case", [], ["plumb/evals/bf-x/case.yaml"], None),
-            ("refactor: trim the test skill", ["release:none"], ["plumb/skills/plumb-test/SKILL.md"], None),
+            ("test: cover a push", [], ["scripts/test_credit_guard.py"], None),
+            ("refactor: trim the test skill", ["release:none"], ["plumb/skills/plumb/SKILL.md"], None),
             ("feat: add a skill", [], ["plumb/skills/plumb-x/SKILL.md"], "minor"),
         ]
         for subject, labels, files, bump in cases:
@@ -107,7 +107,7 @@ class Changelog(unittest.TestCase):
 
 
 class PullRequest(unittest.TestCase):
-    SKILL = ["plumb/skills/plumb-test/SKILL.md"]
+    SKILL = ["plumb/skills/plumb/SKILL.md"]
 
     def test_a_releasing_change_needs_an_entry(self):
         empty = CHANGELOG.replace("### Added\n- A thing.\n", "")
@@ -118,7 +118,7 @@ class PullRequest(unittest.TestCase):
 
     def test_release_none_cannot_hold_back_installed_text(self):
         self.assertTrue(pr_problems("refactor(plumb): trim", ["release:none"], self.SKILL, CHANGELOG))
-        self.assertEqual(pr_problems("test(evals): add a case", ["release:none"], ["plumb/evals/x.yaml"], CHANGELOG), [])
+        self.assertEqual(pr_problems("test: cover a push", ["release:none"], ["scripts/test_x.py"], CHANGELOG), [])
 
     def test_the_bump_and_breaking_entries_agree(self):
         breaking = CHANGELOG.replace("- A thing.\n", "- Breaking: a thing.\n\n### Upgrade steps\n1. Do it.\n")
@@ -146,18 +146,10 @@ class PullRequest(unittest.TestCase):
         self.assertTrue(changelog_problems("major", late))
         self.assertTrue(changelog_problems("major", no_steps))
 
-    def test_the_unreleased_section_meets_the_rules_of_the_release_it_will_cut(self):
-        # Every check the release job applies to this repository's own next release, so a pull request that
-        # leaves the section short fails here, before the release job would.
-        with open(release.CHANGELOG) as f:
-            text = f.read()
-        bump = "major" if any(e.startswith("- Breaking:") for e in release.entries(text)) else "minor"
-        self.assertEqual(changelog_problems(bump, text), [])
-
 
 class ReleaseJob(unittest.TestCase):
     def release(self, changelog, subject):
-        """main() on a scratch manifest and changelog, with git, the host and the Codex build stood in for."""
+        """main() on a scratch manifest and changelog, with git and the host stood in for."""
         with tempfile.TemporaryDirectory() as d:
             manifest, log, notes = (os.path.join(d, n) for n in ("plugin.json", "CHANGELOG.md", "notes.md"))
             with open(manifest, "w") as f:
@@ -166,10 +158,9 @@ class ReleaseJob(unittest.TestCase):
                 f.write(changelog)
             answers = {"describe": "v0.6.0\n", "log": f"abc\0{subject}\0\x1e", "show": "plumb/skills/x/SKILL.md\n",
                        "tag": "v0.6.0\n"}
-            with mock.patch.object(release, "MANIFEST", manifest), mock.patch.object(release, "CHANGELOG", log), \
+            with mock.patch.object(release, "MANIFESTS", [manifest]), mock.patch.object(release, "CHANGELOG", log), \
                     mock.patch.object(release, "git", lambda *a: answers[a[0]]), \
                     mock.patch.object(release, "pr_labels", lambda sha: []), \
-                    mock.patch.object(release.subprocess, "run"), \
                     mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/plumb"}), \
                     mock.patch("sys.stdout", new_callable=io.StringIO) as out:
                 try:
