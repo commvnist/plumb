@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 9.1.0 - 2026-12-22
+
+[Changes since v9.0.0](https://github.com/commvnist/plumb/compare/v9.0.0...v9.1.0)
 
 ### Changed
 - plumb is rebuilt around one goal: work you can build on. It does the job, it's right, it holds, and it's yours. The skill, every field guide, the critic and the principles are rewritten from those four lines, which replace the eight grounds for rejecting an output.
