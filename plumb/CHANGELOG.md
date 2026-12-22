@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 9.0.0 - 2026-12-22
+
+[Changes since v8.3.0](https://github.com/commvnist/plumb/compare/v8.3.0...v9.0.0)
 
 ### Changed
 - Breaking: plumb is now one skill, `plumb`, for any kind of work: code, research, analysis, documents, design, automation, operations and more. The skills `plumb-plan`, `plumb-build`, `plumb-test`, `plumb-debug`, `plumb-refactor`, `plumb-review`, `plumb-audit`, `plumb-ship`, `plumb-operate`, `plumb-docs`, `plumb-explain`, `plumb-jira` and `plumb-auto` are removed. Ask for the work in plain words and the right guide loads.
