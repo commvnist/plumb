@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 9.2.0 - 2026-12-23
+
+[Changes since v9.1.0](https://github.com/commvnist/plumb/compare/v9.1.0...v9.2.0)
 
 ### Added
 - A guide for work split between agents: who owns which files, what each agent must be told, which version a review covers, what must land together, and sharing one machine.
