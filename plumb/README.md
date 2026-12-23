@@ -28,6 +28,7 @@ What you'll notice:
 - **It rarely asks questions.** It finds the answer or takes the best-supported reading, and tells you which.
 - **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly decision also gets an independent critic that never sees the reasoning behind the work.
 - **It tells you why.** The reply gives the result, the reasons you'd need if someone challenged it, what couldn't be settled, and what waits for your yes.
+- **It keeps you posted on long work without a running commentary.** It writes when something is finished, a decision is needed or the plan changes.
 - **It offers extras instead of adding them.**
 
 ## What's in it
@@ -35,7 +36,7 @@ What you'll notice:
 | Part | For |
 |---|---|
 | [`plumb`](skills/plumb/SKILL.md) | The method, for any kind of work |
-| [Field guides](skills/plumb/references) | What the four lines mean in code, research, data, writing, visual work, operations and review, each loaded only when needed |
+| [Field guides](skills/plumb/references) | What the four lines mean in code, research, data, writing, visual work, operations, review and splitting work between agents, each loaded only when needed |
 | [`plumb-critic`](agents/plumb-critic.md) | The independent check |
 | [Credit guard](hooks/credit_guard.py) | A hook that refuses to publish an AI credit |
 
@@ -49,7 +50,7 @@ Nothing plumb produces says or hints that AI was involved. The rule covers all o
 
 A commit and its push must be two separate commands, so the commit can be read before it leaves.
 
-It doesn't catch text posted by a script, encoded text, a credit inside a committed file, a looser mention such as "I used Claude for this", the tags sent by `git push --tags`, or a push from a folder named by a shell variable. There, only the written rule applies. In work that is about AI, a line that reads exactly like a credit is refused too; quote it inside a sentence. The hook needs `python3`.
+It doesn't catch text posted by a script, encoded text, a credit inside a committed file, a looser mention such as "I used Claude for this", the tags sent by `git push --tags`, a post made with PowerShell's `Invoke-RestMethod`, a push after `Set-Location` to a quoted path ending in a backslash, or a push from a folder named by a shell variable. There, only the written rule applies. In work that is about AI, a line that reads exactly like a credit is refused too; quote it inside a sentence. The hook needs Python 3, as `python3`, `python` or `py`. Without it, commands run unchecked.
 
 To stop Claude Code adding its own credit in the first place, set this in `settings.json`:
 
@@ -65,4 +66,4 @@ It asks before anything that reaches other people, spends money, changes a live 
 
 ## Hosts
 
-The hooks were run on Claude Code 2.1.354. Codex reads the same skill and guides, but the hooks haven't been run there.
+The hooks were run in Claude Code 2.1.354 at version 9.1.0. The guard's command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. Codex reads the same skill and guides, but the hooks haven't been run there.
