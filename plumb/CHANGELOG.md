@@ -2,6 +2,24 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Added
+- A guide for work split between agents: who owns which files, what each agent must be told, which version a review covers, what must land together, and sharing one machine.
+- plumb cleans up the processes, containers and scratch files its work made, and removes nothing it can't show is its own.
+- In long work it writes when something is finished, a decision is needed or the plan changes, and lists the choices made since.
+
+### Changed
+- Independent review goes on until a round finds nothing that must be fixed, instead of stopping after two. Each later critic gets the earlier findings and what was done about them. A finding still disputed after two rounds comes to you, as before.
+- It counts the checks that ran, so one that never ran isn't taken for a pass.
+- When a key word in your request could mean two different jobs, it tells you its reading before starting on it.
+- It hands over a finished part that is useful alone instead of holding it for the rest.
+
+### Fixed
+- The credit guard did nothing on Windows machines where `python3` is only the Microsoft Store placeholder. It now tries `python` and `py` as well.
+- The guard now checks commands run in Claude Code's PowerShell tool, and follows `Set-Location`, `Push-Location` and `Pop-Location`, with or without Git Bash installed.
+- On Windows, the guard missed a credit line that opens with an emoji, as Claude Code's default one does. It also missed repositories and message files named the Git Bash way, such as `/c/work`.
+
 ## 9.1.0 - 2026-12-22
 
 [Changes since v9.0.0](https://github.com/commvnist/plumb/compare/v9.0.0...v9.1.0)

@@ -2,7 +2,7 @@
 
 **Whatever you ask for, plumb gives you work you can build on:** it does the job, it's right, it holds, and it's yours.
 
-It's a plugin for Claude Code and Codex. It has guides for code, research, data, writing, visual work, operations and review, and works out the standard for any other field. What it does is in [plumb/README.md](plumb/README.md). How its rules follow from that goal is in [PRINCIPLES.md](PRINCIPLES.md).
+It's a plugin for Claude Code and Codex. It has guides for code, research, data, writing, visual work, operations, review and splitting work between agents, and works out the standard for any other field. What it does is in [plumb/README.md](plumb/README.md). How its rules follow from that goal is in [PRINCIPLES.md](PRINCIPLES.md).
 
 ## Install
 

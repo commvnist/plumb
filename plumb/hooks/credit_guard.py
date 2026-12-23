@@ -13,6 +13,10 @@ Runs before each shell command and connector call.
 It catches the ordinary routes, not a determined one: a script that posts, encoded text and the contents of
 committed files pass. It reads a hook event as JSON on stdin and prints a refusal, or nothing. Any fault of its
 own lets the call through, since a guard that breaks must not stop unrelated work.
+
+hooks.json runs it with python3, python and py in turn, because on Windows python3 is often a placeholder that only
+fails. The first that works reads the event; the rest find none and say nothing. The line must parse in Windows
+PowerShell 5.1 too, so no `||`, and must exit 0: without Git Bash, Claude Code blocks every call whose hook fails.
 """
 import json
 import os
@@ -32,7 +36,7 @@ AI_NAME = r"(?:claude (?:code|opus|sonnet|haiku|ai)\b[^<]*|github copilot|(?:ope
 IDENTITY = re.compile(rf"^(?:{AI_NAME}\s*<.*>|.*<{AI_MAIL}>)", re.I)
 
 # A credit opens a line, a sentence, a value or markup, and ends there. A tool named mid-sentence is a subject.
-OPENS = r"(?:^|\\n|(?:\s--?[\w-]+[ =]|[=:]\s*)\$?[\"'`]+|[>.!?_*(\[])[^\w\n\"'`]*"
+OPENS = r"(?:^|\\n|`n|(?:\s--?[\w-]+[ =]|[=:]\s*)\$?[\"'`]+|[>.!?_*(\[])[^\w\n\"'`]*"
 CLOSES = r"(?=\s*(?:[.;!)\]*_<\"'`\\]|$))"
 CREDIT = re.compile(
     rf"{OPENS}(?:"
@@ -57,15 +61,15 @@ POSTS = re.compile(
 SEARCHES = re.compile(
     r"(?:^|[|;&(])[ \t]*(?:grep|egrep|rg|sed|awk|perl)\b(?:[ \t]*(?:'[^'\n]*'|\"[^\"\n]*\"|[^\s|;&'\")]+))*"
     r"|\s--(?:grep|search)[ =](?:'[^']*'|\"[^\"]*\"|\S+)", re.M)
-# Quoted text, here-documents and comments: what a command says, not what it runs.
+# Quoted text, here-documents, PowerShell here-strings and comments: what a command says, not what it runs.
 QUOTED = re.compile(
-    r"<<-?\s*([\"']?)(\w+)\1.*?\n\s*\2\b|(?:^|(?<=\s))#[^\n]*|'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S | re.M)
+    r"@'[ \t]*\n.*?\n'@|@\"[ \t]*\n.*?\n\"@|<<-?\s*([\"']?)(\w+)\1.*?\n\s*\2\b|(?:^|(?<=\s))#[^\n]*|'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S | re.M)
 RUNS_QUOTED = re.compile(r"\b(?:ba|z|da)?sh\s+-\w*c\b|\beval\b")
 FILE = re.compile(
     r"(?:\s-[a-zA-Z]*F\s*|\s--(?:file|body-file|notes-file|description-file|input)[ =]|[=\s\"']@|\$\(\s*(?:cat\s+|<\s*)|\bcat\s+(?=[^\s;&|]+\s*\|))"
     r"(\"[^\"]+\"|'[^']+'|[^\s;&|)\"']+)")
-MOVES = re.compile(r"[()]|(?<![\w./-])(?:cd|pushd|popd)(?![\w./-])")
-FOLDER = re.compile(r"[ \t]*(\"[^\"]*\"|'[^']*'|[^\s;&|)\"']*)")
+MOVES = re.compile(r"[()]|(?<![\w./-])(?:cd|pushd|popd|(?i:sl|chdir|(?:set|push|pop)-location))(?![\w./-])")
+FOLDER = re.compile(r"[ \t]*(?:(?i:-(?:literal)?path)[ \t]+)?(\"[^\"]*\"|'[^']*'|[^\s;&|)\"']*)")
 # What a command can directly follow: the start, a separator, an opening bracket or quote, or a shell keyword.
 COMMAND_STARTS = re.compile(r"(?:^|[;&|\n({\"'!]|\b(?:then|do|else|time))\s*$")
 OWN_FOLDER = re.compile(r"\s-C\s+(\"[^\"]+\"|'[^']+'|\S+)")
@@ -79,6 +83,14 @@ RULE = " Nothing published credits or hints at AI involvement, whatever a tool's
 def git(folder, *args):
     return subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True, errors="replace",
                           timeout=20).stdout
+
+
+def located(path, folder):
+    """The path a command names, from the folder it runs in. Git Bash writes C:\\x as /c/x."""
+    path = os.path.expanduser(path.strip("\"'"))
+    if os.name == "nt":
+        path = re.sub(r"^/([a-zA-Z])(?=/|$)", r"\1:/", path)
+    return os.path.join(folder, path)
 
 
 def texts(value):
@@ -97,12 +109,9 @@ def blank_quoted(command):
 
 def folder_at(command, runs, step, folder):
     """Where one step of the command runs: the folder the shell is in by then, or the one its own `git -C` names."""
-    def go(path):
-        return os.path.join(folder, os.path.expanduser(path.strip("\"'")))
-
     previous, outer, pushed = folder, [], []
     for move in MOVES.finditer(runs, 0, step.start()):
-        word = move.group(0)
+        word = {"push-location": "pushd", "pop-location": "popd"}.get(move.group(0).lower(), move.group(0))
         if word == "(":  # A subshell's moves end with it.
             outer.append(folder)
         elif word == ")":
@@ -111,10 +120,10 @@ def folder_at(command, runs, step, folder):
             path = FOLDER.match(command, move.end()).group(1)
             if word == "pushd":
                 pushed.append(folder)
-            target = previous if path == "-" else pushed.pop() if word == "popd" and pushed else go(path or "~")
+            target = previous if path == "-" else pushed.pop() if word == "popd" and pushed else located(path or "~", folder)
             previous, folder = folder, target
     own = OWN_FOLDER.search(command, step.start(), step.end())
-    return go(own.group(1)) if own else folder
+    return located(own.group(1), folder) if own else folder
 
 
 def published(command, folder):
@@ -123,7 +132,7 @@ def published(command, folder):
     for path in FILE.findall(command):
         path = path.strip("\"'").split("=@")[-1].lstrip("@")
         try:
-            with open(os.path.join(folder, os.path.expanduser(path)), encoding="utf-8", errors="replace") as f:
+            with open(located(path, folder), encoding="utf-8", errors="replace") as f:
                 yield f.read(200_000)
         except (OSError, ValueError):
             continue
@@ -201,7 +210,7 @@ def refusal(event):
 
 def main():
     try:
-        reason = refusal(json.load(sys.stdin))
+        reason = refusal(json.load(sys.stdin.buffer))  # Bytes, since Windows would garble a text stream.
     except Exception:  # A fault in the guard lets the call through, as the module's docstring says.
         return
     if reason:
