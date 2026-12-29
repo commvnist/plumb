@@ -1,6 +1,6 @@
 {
   "name": "plumb",
-  "version": "10.0.0",
+  "version": "11.0.0",
   "description": "Guidance for using Beads, Context7, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
   "keywords": [
     "beads",

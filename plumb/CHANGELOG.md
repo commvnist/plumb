@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 11.0.0 - 2026-12-29
+
+[Changes since v10.0.0](https://github.com/commvnist/plumb/compare/v10.0.0...v11.0.0)
 
 ### Changed
 - Breaking: plumb is now guidance for using four tools: Beads, Context7, Serena and Semgrep. It says when each one helps, how to use it, and how to offer to install it. The method for writing, debugging, testing, reviewing, releasing and operating software is removed, with its guides.
