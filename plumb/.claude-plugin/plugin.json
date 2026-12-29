@@ -1,14 +1,14 @@
 {
   "name": "plumb",
   "version": "10.0.0",
-  "description": "Software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software.",
+  "description": "Guidance for using Beads, Context7, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
   "keywords": [
-    "quality",
-    "verification",
-    "review",
-    "code",
-    "testing",
-    "debugging",
+    "beads",
+    "context7",
+    "serena",
+    "semgrep",
+    "tools",
+    "mcp",
     "software-engineering"
   ],
   "author": {

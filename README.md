@@ -1,8 +1,8 @@
 # plumb
 
-**Plumb gives you software you can build on:** it does the job, it's right, it holds, and it's yours.
+**Plumb teaches a coding agent to use four tools, and to offer to install the ones you don't have:** Beads, Context7, Serena and Semgrep.
 
-It's a plugin for Claude Code and Codex. It covers software engineering: writing, debugging, testing, reviewing, releasing and operating software, and splitting that work between agents. What it does is in [plumb/README.md](plumb/README.md). How its rules follow from that goal is in [PRINCIPLES.md](PRINCIPLES.md).
+It's a plugin for Claude Code and Codex. What each tool is for, and what it does on your machine, is in [plumb/README.md](plumb/README.md). It also keeps AI credits out of what you publish.
 
 ## Install
 

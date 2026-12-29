@@ -7,10 +7,10 @@
     {
       "name": "plumb",
       "source": "./plumb",
-      "description": "Software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software."
+      "description": "Guidance for using Beads, Context7, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
     }
   ],
   "metadata": {
-    "description": "plumb: software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software."
+    "description": "plumb: guidance for using Beads, Context7, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
   }
 }

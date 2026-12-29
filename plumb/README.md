@@ -1,13 +1,13 @@
 # plumb
 
-**Plumb gives you software you can build on.**
+**Plumb teaches a coding agent to use four tools, and to offer to install the ones you don't have.**
 
-- **It does the job.** It achieves what you actually needed, for the people who'll use it, with nothing missing and nothing extra.
-- **It's right.** What it claims is true, and it's done the way the principal engineer who maintains the code would want.
-- **It holds.** It works in real use for as long as you need it, and leaves everything else unharmed.
-- **It's yours.** You can see why it is the way it is, overturn any choice in it, and know what couldn't be settled.
-
-Experts set the bar; you make the calls. The cost of being wrong decides how hard the work is checked, never whether it's finished. And plumb would sooner tell you something unwelcome than hand you something false or harmful.
+| Tool | What the agent uses it for | Before you add it |
+|---|---|---|
+| [Beads](https://github.com/gastownhall/beads) | A task list that outlasts the session, and that several agents can share | It keeps the tasks in your project, and reports which commands were run to its makers unless you turn that off |
+| [Context7](https://github.com/upstash/context7) | A library's current docs, for your version or the nearest it has | Each question goes to its servers |
+| [Serena](https://github.com/oraios/serena) | Finding a function or type and everything that uses it, and renaming it | It can change files and run commands on your machine, and reports usage to its makers unless you turn that off |
+| [Semgrep](https://github.com/semgrep/semgrep) | Finding security bugs, and other copies of a bug, by the shape of the code | It scans on your machine and downloads its rules. The commands plumb gives turn its reporting off |
 
 ## Install
 
@@ -20,35 +20,17 @@ In Claude Code:
 
 ## Use
 
-There is no command to learn. Ask for what you want in plain words. Plumb loads for software engineering work, or when you say "plumb" about it. It stays out of other work, apart from the no-credit rule below.
+There is no command to learn. Ask for what you want in plain words, and the agent uses the tools that fit the work. Small jobs use none of them.
 
-What you'll notice:
-
-- **It may question the request.** If a premise is false, or what you asked for won't get you what you're after, it shows you why and what would.
-- **It rarely asks questions.** It finds the answer or takes the best-supported reading, and tells you which.
-- **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly or risky change also gets an independent critic that never sees the reasoning behind the work. After two rounds you get the work with what is left named, unless it would do harm, and more rounds are yours to ask for.
-- **It tells you why.** The reply gives the result, the reasons you'd need if someone challenged it, what couldn't be settled, and what waits for your yes.
-- **It keeps you posted on long work without a running commentary.** It writes when something is finished, a decision is needed or the plan changes.
-- **It offers extras instead of adding them.**
+Where a tool is missing and would have helped, the agent finishes the job without it, then offers once to install it. The offer gives the exact commands, what they change, and what leaves your machine. It installs nothing, and sets nothing up in a project, without your yes. You can also ask: "set up Semgrep".
 
 ## What's in it
 
 | Part | For |
 |---|---|
-| [`plumb`](skills/plumb/SKILL.md) | The method, from first reading to pull request |
-| [Field guides](skills/plumb/references) | Review, live systems, splitting work between agents, and setting up the tools below, each loaded only when needed |
-| [`plumb-critic`](agents/plumb-critic.md) | The independent check |
+| [`plumb`](skills/plumb/SKILL.md) | When to use each tool, how, and how to offer a missing one |
+| [Set-up guide](skills/plumb/references/setup.md) | Install, connect and remove commands, and what each tool does on your machine. Loaded only when a tool is being offered or installed |
 | [Credit guard](hooks/credit_guard.py) | A hook that refuses to publish an AI credit |
-
-## Works with
-
-Plumb uses three other tools when you have them, and works without them when you don't. Where one is missing and would have helped, it offers once to install it, with the exact commands and what they change. It installs nothing, and sets nothing up in a project, without your yes.
-
-| Tool | What plumb uses it for | Before you add it |
-|---|---|---|
-| [Serena](https://github.com/oraios/serena) | Finding a function or type, everything that uses it, and renaming it | It runs on your machine, can change files and run commands, and reports usage to its makers unless you turn that off |
-| [Beads](https://github.com/gastownhall/beads) | The task list for long work, in a project that already tracks its work there | Items can be read by everyone who can read where they're stored, and it reports usage to its makers unless you turn that off |
-| [Context7](https://github.com/upstash/context7) | A library's docs, for your version or the nearest it has | Each question goes to its servers |
 
 ## No AI credit
 
@@ -70,10 +52,6 @@ To stop Claude Code adding its own credit in the first place, set this in `setti
 
 Plumb stays silent about AI; it doesn't lie about it. If a place you're submitting to requires disclosure, plumb tells you, and you add the disclosure yourself, since the hook would refuse it.
 
-## What it won't do without asking
+## What was tested
 
-It asks before anything that reaches other people, spends money, changes a live system or can't be undone, unless you asked for that exact step. These are instructions to the agent, not locks. Use your tool's permission settings to put something truly out of reach.
-
-## Hosts
-
-The hooks were run in Claude Code 2.1.354 at version 9.1.0. The guard's command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. Codex reads the same skill and guides, but the hooks haven't been run there.
+The install and connect commands were run on Linux in December 2026, with Claude Code 2.1.358 and Codex 0.180.0. The `brew` and `pipx` forms, the Windows notes and Context7's answers come from each tool's own docs. The credit guard's hook was run in Claude Code 2.1.354 at version 9.1.0. Its command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. It hasn't been run in Codex.
