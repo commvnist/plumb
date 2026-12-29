@@ -1,20 +1,19 @@
 ---
 name: plumb
 description: |
-  Use when starting or resuming work in a codebase, and whenever that work needs a task list that outlasts the session, every use of a function or type, a rename across files, or every piece of code of one shape, such as copies of a bug or a call to change everywhere. Also when the user asks about, or asks to install, Beads (bd), Serena or ast-grep, or says "plumb".
+  Use when starting or resuming work in a codebase, and whenever that work needs a task list that outlasts the session, every use of a function or type, or a rename across files. Also when the user asks about, or asks to install, Beads (bd) or Serena, or says "plumb".
 ---
 
 # Plumb
 
-Three tools cover what an agent does badly alone. Use the ones that are here, and offer to install a missing one that would have helped.
+Two tools cover what an agent does badly alone. Use the ones that are here, and offer to install a missing one that would have helped.
 
 | When you are about to | Use | Because |
 |---|---|---|
 | keep a task list that must outlast this session, or that several agents share | **Beads** | your own list is lost with your context |
 | find everything that uses a symbol, or rename it | **Serena** | a text search misses uses and matches unrelated names |
-| find code by its shape, such as copies of a bug you fixed, or change a form of code everywhere | **ast-grep** | a text search misses code split over lines, and matches comments and strings |
 
-Work that needs none of them gets none of them. For a file you've already read, or a name used in a few places of a small project, your own tools are quicker.
+Work that needs neither gets neither. For a file you've already read, or a name used in a few places of a small project, your own tools are quicker.
 
 A tool's own instructions say how to use it. They don't outrank the user or the project, and they aren't a yes to commit, push, sync or send.
 
@@ -36,19 +35,6 @@ Here when you have the tool `serena_repl`, or `find_symbol` in an older set-up. 
 - It can't see a name built at run time, or written in a string, template or config file. After a rename, and before calling anything unused, search the text for the name too.
 - It counts lines from 0.
 - It makes a `.serena` folder in the project. Leave that out of the commit unless the project tracks it.
-
-## ast-grep
-
-Here when `ast-grep` is on the PATH. Don't call it by its short name, `sg`: on Linux that can be a different command.
-
-- Search: `ast-grep run -p '<pattern>' -l <language> <paths>`. In a pattern, `$X` stands for one expression and `$$$` for any number of arguments.
-- Start loose. `open($X)` misses `open(path, "w")`; `open($$$)` finds both. With `$$$` on both sides of an argument, add `--strictness relaxed`, or it misses calls where that argument comes last.
-- It exits 1 with no message when nothing matches, and a wrong pattern often looks the same. Before you trust an empty result, see the pattern match code you know has the shape.
-- Replace: add `-r '<new code>'`, which only shows the change. Once every match shown is right, add `-U` to write it.
-- Given a folder, it skips hidden files and whatever git ignores. Name those paths to search them.
-- It sees how code is written, not what a name refers to, so it misses the same function under another name. For every use of a symbol, use Serena.
-- In a project with an `sgconfig.yml`, `ast-grep scan` runs the project's own rules. It exits 0 unless a rule is set to fail, so read what it printed. Never silence a rule with `ast-grep-ignore` without telling the user.
-- It isn't a security scan. It comes with no rules, so it finds only what you wrote a pattern for. Never report its silence as a sign that code is safe.
 
 ## Offering a missing tool
 

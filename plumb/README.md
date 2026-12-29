@@ -1,14 +1,13 @@
 # plumb
 
-**Plumb teaches a coding agent to use three tools, and to offer to install the ones you don't have.**
+**Plumb teaches a coding agent to use two tools, and to offer to install the ones you don't have.**
 
 | Tool | What the agent uses it for | Before you add it |
 |---|---|---|
 | [Beads](https://github.com/gastownhall/beads) | A task list that outlasts the session, and that several agents can share | It keeps the tasks in your project, and reports which commands were run to its makers unless you turn that off |
 | [Serena](https://github.com/oraios/serena) | Finding a function or type and everything that uses it, and renaming it | It can change files and run commands on your machine, and reports usage to its makers unless you turn that off |
-| [ast-grep](https://github.com/ast-grep/ast-grep) | Finding code by its shape, such as other copies of a bug, and changing it everywhere | It runs on your machine and sends nothing. It isn't a security scan: it finds only what the agent writes a pattern for |
 
-All three are free and open source. Beads and Serena also have a commercial product from their makers, Beads Cloud and a JetBrains plugin. Plumb doesn't use or offer either.
+Both are free and open source. Their makers also sell a commercial product each, Beads Cloud and a JetBrains plugin. Plumb doesn't use or offer either.
 
 ## Install
 
@@ -21,9 +20,9 @@ In Claude Code:
 
 ## Use
 
-There is no command to learn. Ask for what you want in plain words, and the agent uses the tools that fit the work. Small jobs use none of them.
+There is no command to learn. Ask for what you want in plain words, and the agent uses the tools that fit the work. Small jobs use neither.
 
-Where a tool is missing and would have helped, the agent finishes the job without it, then offers once to install it. The offer gives the exact commands, what they change, and what leaves your machine. It installs nothing, and sets nothing up in a project, without your yes. You can also ask: "set up ast-grep".
+Where a tool is missing and would have helped, the agent finishes the job without it, then offers once to install it. The offer gives the exact commands, what they change, and what leaves your machine. It installs nothing, and sets nothing up in a project, without your yes. You can also ask: "set up Serena".
 
 ## What's in it
 
@@ -55,4 +54,4 @@ Plumb stays silent about AI; it doesn't lie about it. If a place you're submitti
 
 ## What was tested
 
-The install and connect commands were run on Linux in December 2026, with Claude Code 2.1.358 and Codex 0.180.0. The `brew` forms come from each tool's own docs. The credit guard's hook was run in Claude Code 2.1.354 at version 9.1.0. Its command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. It hasn't been run in Codex.
+The install and connect commands were run on Linux in December 2026, with Claude Code 2.1.358 and Codex 0.180.0. The `brew` forms come from Beads' own docs. The credit guard's hook was run in Claude Code 2.1.354 at version 9.1.0. Its command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. It hasn't been run in Codex.

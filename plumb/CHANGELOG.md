@@ -5,13 +5,12 @@ What changes for people using plumb. Versions follow semantic versioning. Notes 
 ## Unreleased
 
 ### Changed
-- Breaking: ast-grep replaces Semgrep, which has a paid version behind it. The agent uses ast-grep to find code by its shape, such as other copies of a bug, and to change it everywhere. Plumb no longer has the agent scan for security bugs, since ast-grep has no ready-made rules.
-- The set-up guide tells the agent not to suggest Beads Cloud or Serena's JetBrains plugin, which are commercial products. The free parts of both tools work as before.
+- Breaking: plumb no longer covers Semgrep. It doesn't tell the agent to scan code for security bugs or to use Semgrep, and doesn't offer to install it. How it uses Beads and Serena, and the credit guard, are unchanged.
+- The set-up guide tells the agent not to suggest Beads Cloud or Serena's JetBrains plugin, which are commercial products.
 
 ### Upgrade steps
 1. Update the plugin and restart your tool.
 2. A copy of Semgrep that you already have stays installed, and your agent may still use it. To remove it, run `uv tool uninstall semgrep`, or `pipx uninstall semgrep`, and delete the `.semgrep` folder in your home.
-3. If you relied on the security scan, keep Semgrep and ask for it in your own instructions file, or use another scanner.
 
 ## 12.0.0 - 2026-12-29
 
