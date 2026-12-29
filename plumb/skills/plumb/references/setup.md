@@ -1,6 +1,6 @@
 # Setting up the tools
 
-Checked in December 2026 with Beads 1.4.2, Serena 2.1.0, Semgrep 1.190.0, Claude Code 2.1.358 and Codex 0.180.0. If a command fails or behaves differently, go by the tool's own install page.
+Checked in December 2026 with Beads 1.4.2, Serena 2.1.0, ast-grep 0.51.4, Claude Code 2.1.358 and Codex 0.180.0. If a command fails or behaves differently, go by the tool's own install page.
 
 Look for what's already there first. If `serena` is on the PATH but you have no Serena tools, only the connect step is missing.
 
@@ -10,7 +10,9 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
 |---|---|---|---|
 | [Beads](https://github.com/gastownhall/beads) | `npm install -g @beads/bd`, or `brew install beads` | nothing to connect | nothing to connect |
 | [Serena](https://github.com/oraios/serena) | [uv](https://docs.astral.sh/uv/getting-started/installation/), then `uv tool install -p 3.13 serena-agent`, then `serena init` | `serena setup claude-code` | `serena setup codex` |
-| [Semgrep](https://github.com/semgrep/semgrep) | `uv tool install semgrep`, or `pipx install semgrep` | nothing to connect | nothing to connect |
+| [ast-grep](https://github.com/ast-grep/ast-grep) | `uv tool install ast-grep-cli`, or `npm install -g @ast-grep/cli`, or `brew install ast-grep` | nothing to connect | nothing to connect |
+
+Offer only what the table installs, which is free and open source. Beads Cloud and Serena's JetBrains plugin are commercial products: don't suggest either, even where a tool's own page does.
 
 ## What to tell the user
 
@@ -29,15 +31,14 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
   - `codex mcp add serena --env SERENA_USAGE_REPORTING=false -- serena start-mcp-server --context codex --project-from-cwd`
 - Its makers say not to install it from a plugin marketplace, because the commands there are outdated.
 
-**Semgrep** scans on the machine.
+**ast-grep** runs on the machine. It needs no account, and sends and downloads nothing.
 
-- It downloads rules from semgrep.dev, and by default reports how those scans went and checks for a newer version. The flags in SKILL.md turn both off.
-- It needs no account. The scans its Claude Code plugin runs by itself do, so offer the command line tool.
-- On Windows its makers call it a beta, and it needs `PYTHONUTF8=1`. Set that only in the shell that runs the scan: `$env:PYTHONUTF8 = "1"`. Their instructions set it for the whole user account, which changes how every Python program there reads files.
+- It has no ready-made rules, so it doesn't check code for security bugs by itself.
+- It also installs the short name `sg`. On Linux that can hide the system's own `sg`, which runs a command as another group. Say so to someone who uses it.
 
 ## Finish
 
-1. **Prove each one works.** `bd version` answers. `semgrep scan -e '$X == $X' --lang python --metrics=off --disable-version-check .` finishes. Serena finds a symbol you know is there; it appears only after the host is restarted, so say so and check it then.
+1. **Prove each one works.** `bd version` answers. `echo 'f(1)' | ast-grep run -p 'f($X)' -l python --stdin` prints a match. Serena finds a symbol you know is there; it appears only after the host is restarted, so say so and check it then.
 2. **If a step fails,** undo what it left and say what happened. Don't try route after route on someone's machine.
 3. **Tell the user** what was installed, at which version, and how to remove it:
 
@@ -45,4 +46,4 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
 |---|---|
 | Beads | `npm uninstall -g @beads/bd`, or `brew uninstall beads`. In a stealth project, delete its `.beads` folder, which deletes the tasks. After a plain `bd init`, follow [Beads' own steps](https://github.com/gastownhall/beads/blob/main/docs/recovery/uninstalling.md). |
 | Serena | `claude mcp remove serena --scope user`, or `codex mcp remove serena`. Then `uv tool uninstall serena-agent`, and delete the `.serena` folders in the user's home and in each project. |
-| Semgrep | `uv tool uninstall semgrep`, or `pipx uninstall semgrep`, and delete the `.semgrep` folder in the user's home |
+| ast-grep | `uv tool uninstall ast-grep-cli`, or `npm uninstall -g @ast-grep/cli`, or `brew uninstall ast-grep` |

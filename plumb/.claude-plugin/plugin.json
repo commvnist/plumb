@@ -1,11 +1,11 @@
 {
   "name": "plumb",
   "version": "12.0.0",
-  "description": "Guidance for using Beads, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
+  "description": "Guidance for using Beads, Serena and ast-grep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
   "keywords": [
     "beads",
     "serena",
-    "semgrep",
+    "ast-grep",
     "tools",
     "mcp",
     "software-engineering"

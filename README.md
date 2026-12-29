@@ -1,6 +1,6 @@
 # plumb
 
-**Plumb teaches a coding agent to use three tools, and to offer to install the ones you don't have:** Beads, Serena and Semgrep.
+**Plumb teaches a coding agent to use three tools, and to offer to install the ones you don't have:** Beads, Serena and ast-grep.
 
 It's a plugin for Claude Code and Codex. What each tool is for, and what it does on your machine, is in [plumb/README.md](plumb/README.md). It also keeps AI credits out of what you publish.
 
