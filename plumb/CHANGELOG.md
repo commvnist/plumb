@@ -2,6 +2,15 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- Breaking: plumb no longer covers Context7 or Playwright CLI. It doesn't tell the agent to use them, and doesn't offer to install them. Beads, Serena, Semgrep and the credit guard are unchanged.
+
+### Upgrade steps
+1. Update the plugin and restart your tool.
+2. A copy of either tool that you already have stays installed, and your agent may still use it. To remove Context7, run `claude mcp remove context7 --scope user`, or `codex mcp remove context7`. To remove Playwright CLI, run `npm uninstall -g @playwright/cli`, and delete the `.playwright-cli` folder in each project.
+
 ## 11.1.0 - 2026-12-29
 
 [Changes since v11.0.0](https://github.com/commvnist/plumb/compare/v11.0.0...v11.1.0)

@@ -7,10 +7,10 @@
     {
       "name": "plumb",
       "source": "./plumb",
-      "description": "Guidance for using Beads, Context7, Serena, Semgrep and Playwright CLI: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
+      "description": "Guidance for using Beads, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
     }
   ],
   "metadata": {
-    "description": "plumb: guidance for using Beads, Context7, Serena, Semgrep and Playwright CLI: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
+    "description": "plumb: guidance for using Beads, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit."
   }
 }

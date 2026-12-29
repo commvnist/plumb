@@ -1,17 +1,15 @@
 {
   "name": "plumb",
   "version": "11.1.0",
-  "description": "Guidance for using Beads, Context7, Serena, Semgrep and Playwright CLI: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
+  "description": "Guidance for using Beads, Serena and Semgrep: when each one helps, how to use it, and how to offer to install it. Also refuses to publish an AI credit.",
   "author": {
     "name": "commvnist"
   },
   "license": "GPL-3.0-or-later",
   "keywords": [
     "beads",
-    "context7",
     "serena",
     "semgrep",
-    "playwright",
     "tools",
     "mcp",
     "software-engineering"
