@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 13.0.0 - 2026-12-29
+
+[Changes since v12.0.0](https://github.com/commvnist/plumb/compare/v12.0.0...v13.0.0)
 
 ### Changed
 - Breaking: plumb no longer covers Semgrep. It doesn't tell the agent to scan code for security bugs or to use Semgrep, and doesn't offer to install it. How it uses Beads and Serena, and the credit guard, are unchanged.
