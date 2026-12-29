@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 11.1.0 - 2026-12-29
+
+[Changes since v11.0.0](https://github.com/commvnist/plumb/compare/v11.0.0...v11.1.0)
 
 ### Added
 - Playwright CLI: opening a web page in a real browser to see that it works, where the project's own tests don't show it.
