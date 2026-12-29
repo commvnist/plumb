@@ -1,32 +1,55 @@
 # Setting up the tools
 
-For offering Beads, Serena and Context7 where they're missing. The bar is a user who knows afterwards what was put on their machine, and can take it off again.
+Checked in December 2026 with Beads 1.4.2, Serena 2.1.0, Semgrep 1.190.0, Claude Code 2.1.358 and Codex 0.180.0. If a command fails or behaves differently, go by the tool's own install page.
 
-## Offer
+Look for what's already there first. If `serena` is on the PATH but you have no Serena tools, only the connect step is missing.
 
-- Check what is there first: `bd version`, `serena --help`, `uv --version`, and the host's list of MCP servers (`claude mcp list`, `codex mcp list`).
-- Offer only what this work would gain from: Beads for work that outlasts a session, Serena for a large codebase, Context7 for libraries whose details matter. Leave out what an equal tool already does.
-- Look for an earlier no first. Offer once, when the work in hand is delivered, never as a condition for it. If the user asks for the tools, do it then, showing the same things first. In one message give each tool's use, the exact commands, what they change, and what leaves the machine. The user picks. A no, or silence, stands: don't raise it again, and note it where the host keeps lasting notes. Where it keeps none, give the user the line for their own instructions file that stops the offer.
-- A yes covers the tools and commands shown, on this machine. Setting Beads up in a project changes files others share, so it is asked for by itself.
-
-## Install
-
-Take the commands below as a start. Confirm each at the tool's own install page first, and look there for what it commits, starts or sends without being asked, since both change. Use the package manager the user already has. Don't pipe a script from the web into a shell, or ask for administrator rights, without saying so in the offer.
+Install on the system the agent runs in: Windows and WSL each need their own copy. Use the package manager the user already has. If one is missing, installing it is part of the offer. Don't pipe a script from the web into a shell, or ask for administrator rights, without saying so.
 
 | Tool | Install | Connect to Claude Code | Connect to Codex |
 |---|---|---|---|
-| [Beads](https://github.com/gastownhall/beads) | `brew install beads`, or `npm install -g @beads/bd`, or the release file for this system, checked against its `checksums.txt` | none needed: it is a command | none needed |
+| [Beads](https://github.com/gastownhall/beads) | `npm install -g @beads/bd`, or `brew install beads` | nothing to connect | nothing to connect |
+| [Context7](https://github.com/upstash/context7) | nothing on the machine | `claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp` | `codex mcp add context7 --url https://mcp.context7.com/mcp` |
 | [Serena](https://github.com/oraios/serena) | [uv](https://docs.astral.sh/uv/getting-started/installation/), then `uv tool install -p 3.13 serena-agent`, then `serena init` | `serena setup claude-code` | `serena setup codex` |
-| [Context7](https://github.com/upstash/context7) | nothing on the machine | `claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp` | in `~/.codex/config.toml`: `[mcp_servers.context7]` with `url = "https://mcp.context7.com/mcp"` |
+| [Semgrep](https://github.com/semgrep/semgrep) | `uv tool install semgrep`, or `pipx install semgrep` | nothing to connect | nothing to connect |
 
-What to tell the user with them:
+## What to tell the user
 
-- **Beads** stores the project's tasks. In a project use `bd init --stealth`, which keeps everything out of git. Plain `bd init` commits what it writes, along with anything already staged, past the project's own hooks, and adds a hook that signs an agent's commits with an `Executed-By:` line. A team that wants to share its tasks chooses that itself, from Beads' docs. It reports the commands run, its version and the system to its makers; `bd metrics off` stops that.
-- **Serena** runs on the machine, can change files and run commands, and downloads a language server for each language it meets. It reports the system, its version and some settings to its makers at each start, unless the environment variable `SERENA_USAGE_REPORTING` is `false`. It opens a dashboard window at each start unless `web_dashboard_open_on_launch: False` is set in its global configuration.
-- **Context7** gets each question asked. It works without a key, with lower limits. A key is a secret: the user makes it and enters it themselves, never in the chat.
+**Beads** keeps the project's tasks in a database in the project.
+
+- It reports each command's name, its version and the operating system to its makers. `bd metrics off` stops that; run it right after installing.
+- In a project, offer `bd init --stealth`. It keeps everything out of git, on this machine only.
+- Plain `bd init` is for a team that has chosen to share its tasks. It commits at once, takes anything already staged into that commit, and skips the project's own commit hooks. It writes `AGENTS.md`, `CLAUDE.md` and settings for Claude Code, Codex and Cursor, takes over the git hooks, and sets the project's own remote as the place tasks are pushed to.
+
+**Context7** answers from its own servers.
+
+- They get each question, the library's name, the program asking and a session ID. They keep questions, without a name attached, to test answers.
+- It works without an account, with lower limits. For higher ones the user makes a key and enters it themselves, never in the chat. `npx ctx7 setup` signs them in and adds a rule and a skill of its own, so leave that to them.
+
+**Serena** runs on the machine, and can change files and run commands there.
+
+- It downloads a language server for each language it meets.
+- It opens a dashboard window at each start, unless `web_dashboard_open_on_launch: false` is set in `.serena/serena_config.yml` in the user's home.
+- It reports its version, the operating system and a few settings to its makers at each start. To stop that, connect it with one of these instead of `serena setup`:
+  - `claude mcp add serena --scope user --env SERENA_USAGE_REPORTING=false -- serena start-mcp-server --context claude-code --project-from-cwd`
+  - `codex mcp add serena --env SERENA_USAGE_REPORTING=false -- serena start-mcp-server --context codex --project-from-cwd`
+- Its makers say not to install it from a plugin marketplace, because the commands there are outdated.
+
+**Semgrep** scans on the machine.
+
+- It downloads rules from semgrep.dev, and by default reports how those scans went and checks for a newer version. The flags in SKILL.md turn both off.
+- It needs no account. The scans its Claude Code plugin runs by itself do, so offer the command line tool.
+- On Windows its makers call it a beta, and it needs `PYTHONUTF8=1`. Set that only in the shell that runs the scan: `$env:PYTHONUTF8 = "1"`. Their instructions set it for the whole user account, which changes how every Python program there reads files.
 
 ## Finish
 
-- Prove each one: `bd version`; Serena finds a symbol known to be there; Context7 answers a question about a library in use. A new MCP server usually appears only after the host is restarted, so say so and check it then.
-- If a step fails, undo what it left and say what happened. Don't try route after route on someone's machine.
-- Say what was installed, at which version and where, and how to remove it. Beads: `brew uninstall beads`, `npm uninstall -g @beads/bd`, or delete the `bd` file; in a project `bd admin reset` shows what it would delete, tasks included, and `--force` does it. Serena: `uv tool uninstall serena-agent`, then the `.serena` folder in the user's home. Servers: `claude mcp remove` with the name, or their block in `~/.codex/config.toml`.
+1. **Prove each one works.** `bd version` answers. `semgrep scan -e '$X == $X' --lang python --metrics=off --disable-version-check .` finishes. Serena finds a symbol you know is there, and Context7 answers about a library in use; both appear only after the host is restarted, so say so and check them then.
+2. **If a step fails,** undo what it left and say what happened. Don't try route after route on someone's machine.
+3. **Tell the user** what was installed, at which version, and how to remove it:
+
+| Tool | Remove |
+|---|---|
+| Beads | `npm uninstall -g @beads/bd`, or `brew uninstall beads`. In a stealth project, delete its `.beads` folder, which deletes the tasks. After a plain `bd init`, follow [Beads' own steps](https://github.com/gastownhall/beads/blob/main/docs/recovery/uninstalling.md). |
+| Context7 | `claude mcp remove context7 --scope user`, or `codex mcp remove context7` |
+| Serena | `claude mcp remove serena --scope user`, or `codex mcp remove serena`. Then `uv tool uninstall serena-agent`, and delete the `.serena` folders in the user's home and in each project. |
+| Semgrep | `uv tool uninstall semgrep`, or `pipx uninstall semgrep`, and delete the `.semgrep` folder in the user's home |

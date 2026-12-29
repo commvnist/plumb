@@ -2,6 +2,25 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- Breaking: plumb is now guidance for using four tools: Beads, Context7, Serena and Semgrep. It says when each one helps, how to use it, and how to offer to install it. The method for writing, debugging, testing, reviewing, releasing and operating software is removed, with its guides.
+- Breaking: the agent `plumb-critic` is removed.
+- About 1,050 words load for a job, down from about 2,000.
+- The set-up guide is checked against current versions of the tools. It now says how to connect Serena with its usage reports off, and that plain `bd init` commits whatever is already staged and skips the project's commit hooks.
+
+### Added
+- Semgrep: scanning a change for security bugs, and finding other copies of a bug, with its reporting turned off.
+
+### Fixed
+- The set-up guide gave `bd admin reset` to remove Beads from a project. It doesn't work in Beads' default mode.
+
+### Upgrade steps
+1. Update the plugin and restart your tool.
+2. Remove `plumb-critic` from your own instruction files.
+3. If you relied on plumb's method for software work, stay on 10.0.0 or use another skill for it.
+
 ## 10.0.0 - 2026-12-29
 
 [Changes since v9.3.0](https://github.com/commvnist/plumb/compare/v9.3.0...v10.0.0)
