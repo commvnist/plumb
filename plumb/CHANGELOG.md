@@ -2,6 +2,16 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- Breaking: plumb no longer covers Semgrep. It doesn't tell the agent to scan code for security bugs or to use Semgrep, and doesn't offer to install it. How it uses Beads and Serena, and the credit guard, are unchanged.
+- The set-up guide tells the agent not to suggest Beads Cloud or Serena's JetBrains plugin, which are commercial products.
+
+### Upgrade steps
+1. Update the plugin and restart your tool.
+2. A copy of Semgrep that you already have stays installed, and your agent may still use it. To remove it, run `uv tool uninstall semgrep`, or `pipx uninstall semgrep`, and delete the `.semgrep` folder in your home.
+
 ## 12.0.0 - 2026-12-29
 
 [Changes since v11.1.0](https://github.com/commvnist/plumb/compare/v11.1.0...v12.0.0)

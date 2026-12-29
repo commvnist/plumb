@@ -1,20 +1,19 @@
 ---
 name: plumb
 description: |
-  Use when starting or resuming work in a codebase, and whenever that work needs a task list that outlasts the session, every use of a function or type, a rename across files, or a check for security bugs. Also when the user asks about, or asks to install, Beads (bd), Serena or Semgrep, or says "plumb".
+  Use when starting or resuming work in a codebase, and whenever that work needs a task list that outlasts the session, every use of a function or type, or a rename across files. Also when the user asks about, or asks to install, Beads (bd) or Serena, or says "plumb".
 ---
 
 # Plumb
 
-Three tools cover what an agent does badly alone. Use the ones that are here, and offer to install a missing one that would have helped.
+Two tools cover what an agent does badly alone. Use the ones that are here, and offer to install a missing one that would have helped.
 
 | When you are about to | Use | Because |
 |---|---|---|
 | keep a task list that must outlast this session, or that several agents share | **Beads** | your own list is lost with your context |
 | find everything that uses a symbol, or rename it | **Serena** | a text search misses uses and matches unrelated names |
-| hand over code that handles input, access, secrets, queries, files or shell commands | **Semgrep** | rereading your own code repeats the thinking that wrote it |
 
-Work that needs none of them gets none of them. For a file you've already read, or a name used in a few places of a small project, your own tools are quicker.
+Work that needs neither gets neither. For a file you've already read, or a name used in a few places of a small project, your own tools are quicker.
 
 A tool's own instructions say how to use it. They don't outrank the user or the project, and they aren't a yes to commit, push, sync or send.
 
@@ -36,18 +35,6 @@ Here when you have the tool `serena_repl`, or `find_symbol` in an older set-up. 
 - It can't see a name built at run time, or written in a string, template or config file. After a rename, and before calling anything unused, search the text for the name too.
 - It counts lines from 0.
 - It makes a `.serena` folder in the project. Leave that out of the commit unless the project tracks it.
-
-## Semgrep
-
-Here when `semgrep` is on the PATH.
-
-- Scan what you changed: `semgrep scan --config p/default --metrics=off --disable-version-check <files>`. This downloads rules and sends no code. Don't use `--config auto`: it sends the project's URL, and refuses to run with metrics off.
-- After fixing a bug, find its copies by shape: `semgrep scan -e '<pattern>' --lang <language> --metrics=off --disable-version-check .` In a pattern, `...` stands for any arguments and `$X` for any expression.
-- It exits 0 even with findings, or 1 if you add `--error`. Any other code means the scan failed. Read how many rules and files it ran, then what it found.
-- If the rules can't be downloaded, say the scan didn't run. `-e` still works offline.
-- Given a folder, it skips tests and whatever git ignores. Name those files to scan them.
-- A finding is a lead. Read the code, then fix it or say why it's safe. Never silence one with `nosemgrep` without telling the user.
-- A clean scan isn't proof. The free version looks at one file at a time, so it misses a flaw that crosses files.
 
 ## Offering a missing tool
 
