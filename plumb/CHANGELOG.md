@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 9.3.0 - 2026-12-29
+
+[Changes since v9.2.0](https://github.com/commvnist/plumb/compare/v9.2.0...v9.3.0)
 
 ### Changed
 - Independent review ends after two rounds instead of going on until a round finds nothing. In 9.2.0 a strict critic could keep large work from ever arriving. You now get the work with what is left named, and are told if the last fix had no independent check. It is held back only where you or anyone else would be worse off with it than without it. More rounds are yours to ask for.
