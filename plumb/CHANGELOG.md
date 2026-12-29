@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 10.0.0 - 2026-12-29
+
+[Changes since v9.3.0](https://github.com/commvnist/plumb/compare/v9.3.0...v10.0.0)
 
 ### Changed
 - Breaking: plumb is for software engineering only. It no longer loads for research, data analysis, documents, slides, design or other work, and the guides for research, data, writing and visual work are removed.
