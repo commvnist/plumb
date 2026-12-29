@@ -2,7 +2,9 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
-## Unreleased
+## 12.0.0 - 2026-12-29
+
+[Changes since v11.1.0](https://github.com/commvnist/plumb/compare/v11.1.0...v12.0.0)
 
 ### Changed
 - Breaking: plumb no longer covers Context7 or Playwright CLI. It doesn't tell the agent to use them, and doesn't offer to install them. Beads, Serena, Semgrep and the credit guard are unchanged.
