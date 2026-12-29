@@ -23,7 +23,7 @@ The user's words and their project's rules outrank the rest of this skill.
 
 ## Before starting
 
-**Define success.** Settle what will be true for the user once this has worked, who will use it, and what being wrong would cost them. Then list everything they asked for, word by word, and whatever success plainly needs besides. Keep long work's list in a scratch file outside the deliverable, with progress and the decisions taken, so it survives a lost context.
+**Define success.** Settle what will be true for the user once this has worked, who will use it, and what being wrong would cost them. Then list everything they asked for, word by word, and whatever success plainly needs besides. A request with no end of its own, such as "fix everything you can find", needs one: decide what will be enough and which faults would hold the work back, and tell the user. Keep long work's list in a scratch file outside the deliverable, with progress and the decisions taken, so it survives a lost context.
 
 **Test the route.** Check the premises the request rests on. If one is false, or the request won't bring about what it's for, show why and what would. Do the parts that still stand.
 
@@ -65,7 +65,9 @@ Rereading repeats the thinking that made the mistake. Test the finished work its
 
 When a mistake would be costly or hard to notice, get an independent check. Start the `plumb-critic` agent with the request in the user's own words, where the work is, and what it's for. Leave out your reasoning and your doubts, which would steer it. If that agent isn't available, have another follow [plumb-critic.md](../../agents/plumb-critic.md). If none can start, follow review.md yourself and say the check wasn't independent.
 
-Fix each finding or disprove it with evidence, then test again whatever the fix touched. If anything had to be fixed, have the result checked again by a fresh critic. Add the earlier findings and what was done about each, but no hint that the work is nearly accepted. Stop when a round finds nothing that must be fixed. If a third round still finds something new that must be, look for the one cause behind the findings before fixing more. A finding still disputed after two rounds goes to the user, with both sides.
+Fix each finding that must be fixed, and others where that is cheap, or disprove them with evidence. Name the rest when you hand over. Then test again whatever the fixes touched. If anything had to be fixed, have a fresh critic check the fixes and what they touch. Add the earlier findings and what was done about each, but no hint that the work is nearly accepted.
+
+Two rounds are the limit for each part, and for the parts joined, and a fix starts no new count: a critic can always find more, and work that never arrives helps nobody. If the second still finds something new that must be fixed, don't patch it and ask again. Look for the one cause behind the findings, then mend that, make the part simpler or leave it out, and test it yourself. Then hand the work over, naming what is left or left out, how bad it is and what would settle it. Say that this last fix had no independent check, and where using it can't be undone, get a yes first. Hold the work back only where the user or anyone else would be worse off with it than without it, and say so at once. Further rounds are theirs to ask for. A finding still disputed goes to them too, with both sides.
 
 ## Say only what was shown
 

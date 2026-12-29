@@ -2,6 +2,15 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- Independent review ends after two rounds instead of going on until a round finds nothing. In 9.2.0 a strict critic could keep large work from ever arriving. You now get the work with what is left named, and are told if the last fix had no independent check. It is held back only where you or anyone else would be worse off with it than without it. More rounds are yours to ask for.
+- The second critic checks the fixes and what they touch, not the whole work again.
+- A finding counts as "must fix" by how likely it is as well as how bad, and says when what the work replaces has the same fault.
+- A request with no end of its own, such as "fix everything you can find", gets one before work starts, and you're told what it is.
+- Work split between agents is joined part by part as each passes, not all at the end.
+
 ## 9.2.0 - 2026-12-23
 
 [Changes since v9.1.0](https://github.com/commvnist/plumb/compare/v9.1.0...v9.2.0)

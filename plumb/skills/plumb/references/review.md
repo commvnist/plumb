@@ -22,7 +22,7 @@ Take each line of the goal, with the guide for the kind of work:
 ## Findings
 
 - For each: where it is, what goes wrong in a case that can really happen, for whom, the evidence, and the smallest fix. If you can't show the failure, ask a question instead.
-- Rank by harm. **Must fix:** someone would be misled or hurt, or it wouldn't do its job. **Should fix:** it works, but is weaker, riskier or costlier than it needs to be. **Optional:** a real improvement beyond its purpose.
+- Rank by harm and by how likely it is. **Must fix:** in use it will really get, someone would be misled or hurt, or it wouldn't do its job; or a rarer case does harm that can't be undone. Say when what the work replaces has the same fault, since holding the work back then spares nobody. **Should fix:** it works, but is weaker, riskier or costlier than it needs to be. **Optional:** a real improvement beyond its purpose.
 - Taste isn't a finding unless a rule the work must follow settles it. Don't invent faults to look thorough. "Nothing to fix" is a valid result, given with what was checked.
 - Lead with the verdict: accept, accept once fixed, or reject. Then the findings, then what you couldn't check.
 - For a whole codebase, document set or process, rank what to fix first by harm against effort, and include what to delete.

@@ -46,6 +46,7 @@ The lines describe good work. The rules decide what gives way under pressure, wh
 | **Its memory is dated.** | right | "Look it up", at the version and date that apply |
 | **It can't see its own blind spots.** | right, holds | "Prove it": another route, real conditions, the independent critic |
 | **It stops when work looks finished.** | job, right | "Do all of it"; the list, counted at the end; "Clean up what you made" |
+| **It can always look once more.** Another round finds another fault, and the work never arrives. | job | "Define success": an end for a request that has none; "Prove it": two rounds, then hand over with what is left named |
 | **Silence looks like success.** A check that never ran reports no fault. | right | "Prove it": counting what ran |
 | **It avoids the hard part politely,** by asking, listing doubts or offering options. | job, yours | "Answer your own questions"; "Commit to the best way"; settling a doubt before listing it |
 | **It agrees.** | job, right | "Test the route"; the third rule; how it answers a challenge |

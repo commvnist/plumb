@@ -26,7 +26,7 @@ What you'll notice:
 
 - **It may question the request.** If a premise is false, or what you asked for won't get you what you're after, it shows you why and what would.
 - **It rarely asks questions.** It finds the answer or takes the best-supported reading, and tells you which.
-- **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly decision also gets an independent critic that never sees the reasoning behind the work.
+- **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly decision also gets an independent critic that never sees the reasoning behind the work. After two rounds you get the work with what is left named, unless it would do harm, and more rounds are yours to ask for.
 - **It tells you why.** The reply gives the result, the reasons you'd need if someone challenged it, what couldn't be settled, and what waits for your yes.
 - **It keeps you posted on long work without a running commentary.** It writes when something is finished, a decision is needed or the plan changes.
 - **It offers extras instead of adding them.**

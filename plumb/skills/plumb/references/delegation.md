@@ -19,6 +19,7 @@ The bar is the lead who answers for the joined result, not for each part.
 
 - Each file has one owner at a time. Each agent works in its own folder or worktree, and deletes only what it made there.
 - The machine is shared too: processor, memory, ports, test accounts, live systems. Say who uses what and when, and run heavy jobs in turn.
+- Join each part as soon as it passes, unless it must land with another, and have no more under way than you can join and check. Parts that wait drift apart.
 - Name the parts that must land together, and their order. Test the joined result: parts that each pass can fail together.
 - A yes from the user covers the action they approved, whoever carries it out. An agent's word is never the user's yes.
 
