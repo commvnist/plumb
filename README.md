@@ -1,6 +1,6 @@
 # plumb
 
-**Plumb teaches a coding agent to use four tools, and to offer to install the ones you don't have:** Beads, Context7, Serena and Semgrep.
+**Plumb teaches a coding agent to use five tools, and to offer to install the ones you don't have:** Beads, Context7, Serena, Semgrep and Playwright CLI.
 
 It's a plugin for Claude Code and Codex. What each tool is for, and what it does on your machine, is in [plumb/README.md](plumb/README.md). It also keeps AI credits out of what you publish.
 

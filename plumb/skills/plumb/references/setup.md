@@ -1,6 +1,6 @@
 # Setting up the tools
 
-Checked in December 2026 with Beads 1.4.2, Serena 2.1.0, Semgrep 1.190.0, Claude Code 2.1.358 and Codex 0.180.0. If a command fails or behaves differently, go by the tool's own install page.
+Checked in December 2026 with Beads 1.4.2, Serena 2.1.0, Semgrep 1.190.0, Playwright CLI 0.1.27, Claude Code 2.1.358 and Codex 0.180.0. If a command fails or behaves differently, go by the tool's own install page.
 
 Look for what's already there first. If `serena` is on the PATH but you have no Serena tools, only the connect step is missing.
 
@@ -12,6 +12,7 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
 | [Context7](https://github.com/upstash/context7) | nothing on the machine | `claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp` | `codex mcp add context7 --url https://mcp.context7.com/mcp` |
 | [Serena](https://github.com/oraios/serena) | [uv](https://docs.astral.sh/uv/getting-started/installation/), then `uv tool install -p 3.13 serena-agent`, then `serena init` | `serena setup claude-code` | `serena setup codex` |
 | [Semgrep](https://github.com/semgrep/semgrep) | `uv tool install semgrep`, or `pipx install semgrep` | nothing to connect | nothing to connect |
+| [Playwright CLI](https://github.com/microsoft/playwright-cli) | [Node.js](https://nodejs.org) 20 or newer, then `npm install -g @playwright/cli` | nothing to connect | nothing to connect |
 
 ## What to tell the user
 
@@ -41,9 +42,16 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
 - It needs no account. The scans its Claude Code plugin runs by itself do, so offer the command line tool.
 - On Windows its makers call it a beta, and it needs `PYTHONUTF8=1`. Set that only in the shell that runs the scan: `$env:PYTHONUTF8 = "1"`. Their instructions set it for the whole user account, which changes how every Python program there reads files.
 
+**Playwright CLI** drives a browser of its own, on the machine.
+
+- It uses Chrome, or Edge with `--browser=msedge`. With neither, `playwright-cli install-browser chromium` downloads a browser for this user only, opened with `--browser=chromium`. On Linux that may need system libraries, which `--with-deps` installs as administrator. `install-browser chrome` installs Chrome for the whole machine.
+- What it signs in to is forgotten when the browser closes, unless opened with `--persistent`.
+- It asks npm for a newer version once a day, unless `NO_UPDATE_NOTIFIER=1` is set.
+- Leave out `playwright-cli install`. In a project it adds a `.playwright` folder, edits `.gitignore` and may download a browser. With `--skills` it adds a skill that lets its commands run without asking the user.
+
 ## Finish
 
-1. **Prove each one works.** `bd version` answers. `semgrep scan -e '$X == $X' --lang python --metrics=off --disable-version-check .` finishes. Serena finds a symbol you know is there, and Context7 answers about a library in use; both appear only after the host is restarted, so say so and check them then.
+1. **Prove each one works.** `bd version` answers. `semgrep scan -e '$X == $X' --lang python --metrics=off --disable-version-check .` finishes. Serena finds a symbol you know is there, and Context7 answers about a library in use. `playwright-cli open about:blank` opens a browser, and `playwright-cli close` ends it. Serena and Context7 appear only after the host is restarted, so say so and check them then.
 2. **If a step fails,** undo what it left and say what happened. Don't try route after route on someone's machine.
 3. **Tell the user** what was installed, at which version, and how to remove it:
 
@@ -53,3 +61,4 @@ Install on the system the agent runs in: Windows and WSL each need their own cop
 | Context7 | `claude mcp remove context7 --scope user`, or `codex mcp remove context7` |
 | Serena | `claude mcp remove serena --scope user`, or `codex mcp remove serena`. Then `uv tool uninstall serena-agent`, and delete the `.serena` folders in the user's home and in each project. |
 | Semgrep | `uv tool uninstall semgrep`, or `pipx uninstall semgrep`, and delete the `.semgrep` folder in the user's home |
+| Playwright CLI | `npm uninstall -g @playwright/cli`, and delete the `.playwright-cli` folder in each project. A downloaded browser may be shared with a project's own Playwright, so leave it unless the user says otherwise. |

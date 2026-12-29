@@ -1,6 +1,6 @@
 # plumb
 
-**Plumb teaches a coding agent to use four tools, and to offer to install the ones you don't have.**
+**Plumb teaches a coding agent to use five tools, and to offer to install the ones you don't have.**
 
 | Tool | What the agent uses it for | Before you add it |
 |---|---|---|
@@ -8,6 +8,7 @@
 | [Context7](https://github.com/upstash/context7) | A library's current docs, for your version or the nearest it has | Each question goes to its servers |
 | [Serena](https://github.com/oraios/serena) | Finding a function or type and everything that uses it, and renaming it | It can change files and run commands on your machine, and reports usage to its makers unless you turn that off |
 | [Semgrep](https://github.com/semgrep/semgrep) | Finding security bugs, and other copies of a bug, by the shape of the code | It scans on your machine and downloads its rules. The commands plumb gives turn its reporting off |
+| [Playwright CLI](https://github.com/microsoft/playwright-cli) | Opening a web page in a real browser to see that it works, where your own tests don't show it | It saves what pages showed, which can include sign-in details, in a folder in your project. Plumb has the agent keep it out of commits and delete it |
 
 ## Install
 
@@ -54,4 +55,4 @@ Plumb stays silent about AI; it doesn't lie about it. If a place you're submitti
 
 ## What was tested
 
-The install and connect commands were run on Linux in December 2026, with Claude Code 2.1.358 and Codex 0.180.0. The `brew` and `pipx` forms, the Windows notes and Context7's answers come from each tool's own docs. The credit guard's hook was run in Claude Code 2.1.354 at version 9.1.0. Its command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. It hasn't been run in Codex.
+The install and connect commands were run on Linux in December 2026, with Claude Code 2.1.358 and Codex 0.180.0. The `brew` and `pipx` forms, the Windows notes, Context7's answers, and what Playwright CLI does once a browser is open come from each tool's own docs or source. The credit guard's hook was run in Claude Code 2.1.354 at version 9.1.0. Its command has changed since, and was run on its own in Git Bash and Windows PowerShell 5.1. It hasn't been run in Codex.
