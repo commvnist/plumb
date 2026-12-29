@@ -1,15 +1,15 @@
 {
   "name": "plumb",
   "version": "9.3.0",
-  "description": "Whatever you ask for, work you can build on: it does the job, it's right, it holds, and it's yours. For code, research, analysis, documents, design, automation and any other field.",
+  "description": "Software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software.",
   "keywords": [
     "quality",
     "verification",
     "review",
     "code",
-    "research",
-    "writing",
-    "automation"
+    "testing",
+    "debugging",
+    "software-engineering"
   ],
   "author": {
     "name": "commvnist"

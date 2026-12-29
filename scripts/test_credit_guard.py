@@ -190,24 +190,28 @@ class Hook(unittest.TestCase):
         with open(os.path.join(os.path.dirname(GUARD), "hooks.json"), encoding="utf-8") as f:
             hook = json.load(f)["hooks"]["PreToolUse"][0]
         self.assertRegex("PowerShell", f"^(?:{hook['matcher']})$")
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as windows:
             for name, body in (("python3", "exit 49"), ("python", f'exec "{sys.executable}" "$@"')):
                 with open(os.path.join(folder, name), "w", newline="\n") as f:
                     f.write(f"#!/bin/sh\n{body}\n")
                 os.chmod(os.path.join(folder, name), 0o755)
-            # PowerShell can't run the two scripts above, so it needs a folder with a real Python.
-            path = os.pathsep.join([folder, os.path.dirname(sys.executable), os.environ["PATH"]])
-            environment = {**os.environ, "PATH": path,
-                           "CLAUDE_PLUGIN_ROOT": os.path.join(os.path.dirname(GUARD), "..")}
+            # PowerShell on Windows would open the scripts above in a dialog and wait, so it gets its own python3.
+            with open(os.path.join(windows, "python3.cmd"), "w") as f:
+                f.write("@exit /b 49\n")
             for shell in filter(None, map(shutil.which, ("bash", "powershell", "pwsh"))):
                 for command, denials in (("ls", 0), ('gh pr create --body "Generated with Claude Code"', 1)):
                     with self.subTest(shell=shell, command=command):
                         event = json.dumps({"tool_name": "PowerShell", "tool_input": {"command": command}})
                         line = hook["hooks"][0]["command"]
+                        first = folder
                         if "bash" not in os.path.basename(shell).lower():  # As Claude Code rewrites it for PowerShell.
                             line = line.replace("${CLAUDE_PLUGIN_ROOT}", "${env:CLAUDE_PLUGIN_ROOT}")
+                            first = windows if os.name == "nt" else folder
+                        path = os.pathsep.join([first, os.path.dirname(sys.executable), os.environ["PATH"]])
+                        environment = {**os.environ, "PATH": path,
+                                       "CLAUDE_PLUGIN_ROOT": os.path.join(os.path.dirname(GUARD), "..")}
                         done = subprocess.run([shell, "-c", line], input=event, capture_output=True, text=True,
-                                              env=environment)
+                                              env=environment, timeout=60)
                         self.assertEqual((done.returncode, done.stdout.count('"deny"')), (0, denials), done.stderr)
 
 

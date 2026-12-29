@@ -1,4 +1,4 @@
-# Operations and automation
+# Releases, automation and live systems
 
 The bar is the person on call for this system, and the owner of whatever it touches.
 

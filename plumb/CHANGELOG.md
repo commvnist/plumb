@@ -2,6 +2,23 @@
 
 What changes for people using plumb. Versions follow semantic versioning. Notes for 8.3.0 and earlier are on the [releases page](https://github.com/commvnist/plumb/releases).
 
+## Unreleased
+
+### Changed
+- Breaking: plumb is for software engineering only. It no longer loads for research, data analysis, documents, slides, design or other work, and the guides for research, data, writing and visual work are removed.
+- Code work costs less to start: about 2,000 words of rules load for a change, down from about 2,550. The code guide is now part of the skill.
+- When behaviour changes on purpose, its tests change in the same step.
+- A fix that needs another special case is taken as a sign that the design is wrong.
+
+### Added
+- In a project that already tracks its work with Beads, plumb keeps its task list there: it claims an item before starting, records what it finds and doesn't fix, and closes an item only once it's proven.
+- plumb uses Serena to find and rename symbols, and Context7 to look up a library's docs, when you have them. It still confirms what matters in the source or by a run, and puts no code, secret or private name in a question to Context7.
+- Where one of these three tools is missing and would have helped, plumb offers once, at the end of the job, to install it. It shows the exact commands, what they change and what leaves your machine, and installs only what you say yes to. It works without them.
+
+### Upgrade steps
+1. Update the plugin and restart your tool.
+2. If you used plumb for work other than software, stay on 9.3.0 or use another skill for it.
+
 ## 9.3.0 - 2026-12-29
 
 [Changes since v9.2.0](https://github.com/commvnist/plumb/compare/v9.2.0...v9.3.0)

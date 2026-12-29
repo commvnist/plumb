@@ -1,9 +1,9 @@
 # plumb
 
-**Whatever you ask for, plumb gives you work you can build on.**
+**Plumb gives you software you can build on.**
 
 - **It does the job.** It achieves what you actually needed, for the people who'll use it, with nothing missing and nothing extra.
-- **It's right.** What it claims is true, and it's done the best way for the situation, by the standard of the hardest expert in the field.
+- **It's right.** What it claims is true, and it's done the way the principal engineer who maintains the code would want.
 - **It holds.** It works in real use for as long as you need it, and leaves everything else unharmed.
 - **It's yours.** You can see why it is the way it is, overturn any choice in it, and know what couldn't be settled.
 
@@ -20,13 +20,13 @@ In Claude Code:
 
 ## Use
 
-There is no command to learn. Ask for what you want in plain words. Plumb loads whenever the result is something you'll use, send, run, publish or decide on, or when you say "plumb".
+There is no command to learn. Ask for what you want in plain words. Plumb loads for software engineering work, or when you say "plumb" about it. It stays out of other work, apart from the no-credit rule below.
 
 What you'll notice:
 
 - **It may question the request.** If a premise is false, or what you asked for won't get you what you're after, it shows you why and what would.
 - **It rarely asks questions.** It finds the answer or takes the best-supported reading, and tells you which.
-- **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly decision also gets an independent critic that never sees the reasoning behind the work. After two rounds you get the work with what is left named, unless it would do harm, and more rounds are yours to ask for.
+- **It checks harder when being wrong would cost more.** A quick script gets a quick test. A costly or risky change also gets an independent critic that never sees the reasoning behind the work. After two rounds you get the work with what is left named, unless it would do harm, and more rounds are yours to ask for.
 - **It tells you why.** The reply gives the result, the reasons you'd need if someone challenged it, what couldn't be settled, and what waits for your yes.
 - **It keeps you posted on long work without a running commentary.** It writes when something is finished, a decision is needed or the plan changes.
 - **It offers extras instead of adding them.**
@@ -35,10 +35,20 @@ What you'll notice:
 
 | Part | For |
 |---|---|
-| [`plumb`](skills/plumb/SKILL.md) | The method, for any kind of work |
-| [Field guides](skills/plumb/references) | What the four lines mean in code, research, data, writing, visual work, operations, review and splitting work between agents, each loaded only when needed |
+| [`plumb`](skills/plumb/SKILL.md) | The method, from first reading to pull request |
+| [Field guides](skills/plumb/references) | Review, live systems, splitting work between agents, and setting up the tools below, each loaded only when needed |
 | [`plumb-critic`](agents/plumb-critic.md) | The independent check |
 | [Credit guard](hooks/credit_guard.py) | A hook that refuses to publish an AI credit |
+
+## Works with
+
+Plumb uses three other tools when you have them, and works without them when you don't. Where one is missing and would have helped, it offers once to install it, with the exact commands and what they change. It installs nothing, and sets nothing up in a project, without your yes.
+
+| Tool | What plumb uses it for | Before you add it |
+|---|---|---|
+| [Serena](https://github.com/oraios/serena) | Finding a function or type, everything that uses it, and renaming it | It runs on your machine, can change files and run commands, and reports usage to its makers unless you turn that off |
+| [Beads](https://github.com/gastownhall/beads) | The task list for long work, in a project that already tracks its work there | Items can be read by everyone who can read where they're stored, and it reports usage to its makers unless you turn that off |
+| [Context7](https://github.com/upstash/context7) | A library's docs, for your version or the nearest it has | Each question goes to its servers |
 
 ## No AI credit
 

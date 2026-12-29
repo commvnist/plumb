@@ -7,10 +7,10 @@
     {
       "name": "plumb",
       "source": "./plumb",
-      "description": "Whatever you ask for, work you can build on: it does the job, it's right, it holds, and it's yours. For code, research, analysis, documents, design, automation and any other field."
+      "description": "Software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software."
     }
   ],
   "metadata": {
-    "description": "plumb: whatever you ask for, work you can build on: it does the job, it's right, it holds, and it's yours. For code, research, analysis, documents, design, automation and any other field."
+    "description": "plumb: software you can build on: it does the job, it's right, it holds, and it's yours. For writing, debugging, testing, reviewing, releasing and operating software."
   }
 }
